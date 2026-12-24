@@ -1,6 +1,7 @@
-# Takar: Design System v3.7
+# Takar: Design System v3.8
 
-> **Status:** v3.7, 24 Desember 2026. v3.7: toko di mana pun ditandai **ikon warung**, bukan singkatan nama. Panggung Agen jadi **pulau titipan 3D** (three.js, §4.18, §6.9): hanya 15 warung di pulau kecil, maskot berkeliling, cadangan 2D tetap ada. Tur dibuat rata 1,5 dtk per toko dengan gelembung yang terikat ke tokonya, panel di tengah vertikal dengan tinggi tetap, dan kualitas yang turun bertahap di perangkat lemah.
+> **Status:** v3.8, 24 Desember 2026. v3.8: halaman Kiriman mendapat **meja packing 3D** (§4.19, §6.12): dapur Bu Rina dengan satu peti per toko yang isinya mengikuti jumlah Januari dan ikut berubah saat Ibu menekan + atau −. "Jadikan draf" menutup peti lalu memuatnya ke motor. Ikon kiriman diganti **motor** (`motorbike`, bukan truk).
+> v3.7: toko di mana pun ditandai **ikon warung**, bukan singkatan nama. Panggung Agen jadi **pulau titipan 3D** (three.js, §4.18, §6.9): hanya 15 warung di pulau kecil, maskot berkeliling, cadangan 2D tetap ada. Tur dibuat rata 1,5 dtk per toko dengan gelembung yang terikat ke tokonya, panel di tengah vertikal dengan tinggi tetap, dan kualitas yang turun bertahap di perangkat lemah.
 > v3.6: halaman **Tagihan** dengan **toples takar** (§4.17, §6.11), Tagihan masuk navigasi atas,
 > angka "Belum dibayar" di Beranda, tugas telat, dan notifikasi diambil dari data tagihan.
 > v3.5: **maskot agen** sebagai ikon AI Takar (§4.15), halaman Agen jadi "panggung" (§6.9),
@@ -24,14 +25,14 @@
 
 1. **Mudah dibaca dulu, keren kemudian.** Pengguna kita penjual warung yang membuka aplikasi sambil jaga toko.
    Satu kartu = satu tugas. Angka besar tebal, label jelas, kata sehari-hari.
-2. **Hitam, putih, abu, ditambah satu aksen biru kobalt.** Merah hanya untuk peringatan (janggal, telat). Tidak ada warna lain, kecuali air dan rumput yang sangat pudar di adegan 3D Agen (§4.18).
+2. **Hitam, putih, abu, ditambah satu aksen biru kobalt.** Merah hanya untuk peringatan (janggal, telat). Tidak ada warna lain, kecuali air dan rumput yang sangat pudar di adegan 3D Agen (§4.18) dan satu pot tanaman sage di dapur Kiriman (§4.19).
 3. **Satu kartu biru per layar.** Biru penuh hanya untuk hal terpenting di layar itu (Beranda: tugas paling mendesak; Agen: tidak ada kartu biru, panggungnya pulau 3D dengan maskot agen). Selebihnya biru hanya titik kecil, pil, atau tombol agen. Pengecualian: heatmap memakai skala biru.
 4. **Hitam timbul berarti aksi atau "sudah".** Tombol utama, menu aktif, langkah agen yang selesai.
 5. **Hampir tanpa arsir.** Arsir hanya dipakai di satu tempat: kotak heatmap yang belum punya laporan. "Belum lapor" di tempat lain ditandai bingkai putus-putus di latar putih. Toko belum lapor tidak pernah tampil sebagai 0.
 6. **Angka dihitung sistem, bukan AI.** Angka uang dan pcs tidak dianimasikan.
 7. **Pola yang sama diulang.** Kepala kartu, kartu tugas, baris tabel, dan pil status selalu berbentuk sama di semua layar.
 8. **Lega.** Kartu putih tanpa bingkai, celah 16, judul dan angka besar berbobot 600 (bukan 700). Satu kartu menampilkan satu hal.
-9. **Satu elemen khas per halaman.** Agen: pulau titipan 3D dengan maskot yang berkeliling. Persetujuan: nota bertumpuk dengan stempel. Tagihan: toples takar. Kiriman: daftar perubahan. Sekitarnya tetap tenang.
+9. **Satu elemen khas per halaman.** Agen: pulau titipan 3D dengan maskot yang berkeliling. Persetujuan: nota bertumpuk dengan stempel. Tagihan: toples takar. Kiriman: meja packing 3D (daftar perubahan tetap jadi alat kerjanya). Sekitarnya tetap tenang.
 10. **Agen punya wajah.** Di mana pun agen muncul, pakai maskot agen §4.15, bukan ikon bintang/kilau generik.
 11. **Toko ditandai ikon warung, bukan singkatan nama.** Lihat §3 ikon dan avatar.
 
@@ -156,14 +157,14 @@ Menu desktop hanya tulisan (tanpa ikon), seperti referensi 2. Menu HP hanya ikon
 
 | Hal | Ikon |
 |---|---|
-| Menu HP | Beranda `layout-grid`, Laporan sisa `scan-line`, Agen = **maskot agen** §4.15 (bukan ikon Lucide), Persetujuan `stamp`, Kiriman berikutnya `truck` |
+| Menu HP | Beranda `layout-grid`, Laporan sisa `scan-line`, Agen = **maskot agen** §4.15 (bukan ikon Lucide), Persetujuan `stamp`, Kiriman berikutnya `motorbike` |
 | Tagihan | `receipt-text` (menu akun, palet perintah) |
 | Agen di tempat lain | Selalu maskot agen §4.15: tombol "Rekap dan tagih", kepala kartu Agen, palet perintah. `sparkles` tidak dipakai lagi |
 | Tugas | periksa selisih `scale`, cek foto `scan-line`, minta laporan `message-circle`, tagih ulang `hourglass` |
 | Produk | balado `flame`, original `wheat`, nastar `cookie`, kastengel `croissant`, rempeyek `nut`, opak `disc-3` |
 | Angka utama dan kartu | Siap ditagih `wallet`, Laporan sisa `clipboard-check`, Terjual `package`, Belum dibayar `hourglass`, Perlu tindakan `bell-ring`, Heatmap `grid-3x3` |
 | Status | janggal `triangle-alert`, belum lapor `clock`, terkirim `send`, disetujui `check` |
-| Tool agen | `truck`, `clipboard-list`, `calculator`, `scan-search`, `receipt-text`, `stamp` |
+| Tool agen | `motorbike`, `clipboard-list`, `calculator`, `scan-search`, `receipt-text`, `stamp` |
 
 ### 3.6 Gerak
 
@@ -426,6 +427,40 @@ supaya mata langsung ke warung dan warnanya. Arah gaya: maket tanah liat yang te
 - **Cadangan:** tanpa WebGL, gagal memuat three.js, atau di luar jaringan → panggung 2D gelap dengan empat jalur (v3.6) tetap dipakai (tanpa bilah kemajuan; jalurnya sudah menunjukkan kemajuan). Gerak dikurangi → tanpa lompatan, warna langsung berganti.
 - Komponen React: `<AgentIsland lanes stores step running error />` (dimuat malas lewat `React.lazy`, cadangannya `<AgentLanes />`).
 
+### 4.19 Meja packing (adegan 3D Kiriman)
+Adegan kedua, **sengaja beda dari pulau Agen**: bukan maket yang mengapung, tapi **di dalam dapur Bu Rina**. Lantai dan dinding melewati tepi kanvas,
+kamera lebih tinggi (kemiringan 0,8 rad) supaya isi peti terlihat, dan label peti berbentuk **tanda gantung** (persegi membulat dengan lubang tali), bukan pin bulat.
+Pertanyaan halaman ini adalah **berapa banyak** yang dikirim, jadi adegannya memperlihatkan jumlah, bukan rute (rute di peta baru ada di Fase 3 PRD).
+- **Isi adegan:** dinding belakang dan kiri `#F1F2F5` dengan ubin kobalt pucat `#DCE3F8` setinggi 4,5 dan list putih, lantai ubin abu muda,
+  jendela dengan pot tanaman, papan tulis "Kiriman Januari" (Hitung usulan ✓, Kemas peti ✓, Muat ke motor: tercentang saat draf dibuat), jam dinding, pintu terbuka dengan keset.
+  **Meja packing hitam** `#2B2F36` di tengah (kontras untuk peti putih dan kobalt), rak bawah berisi kardus lipat, di ujung meja **timbangan dengan satu pak** dan dispenser lakban.
+  **Motor antar** parkir di ujung meja menghadap pintu, tanpa pengendara, helm kobalt di jok, kotak muatan putih berpita kobalt.
+- **Peti = satu toko.** 12 toko yang bisa dihitung ada di meja (4 × 3, urut seperti daftar toko). 3 toko yang belum bisa dihitung = peti abu kosong di lantai, label "?".
+  Warna peti mengikuti keputusan: **naik** kobalt `#3E68EF`, **tetap** putih, **turun** kobalt pucat `#BFCCF6`, **berhenti titip** merah (peti kosong). Berganti warna halus 0,34 dtk.
+- **Isi peti:** pak keripik (bantal putih berpita kobalt), **1 pak = 5 pcs**, 2 pak per lapis, jadi 44 dan 88 pcs terlihat jelas bedanya.
+  Pak teratas mengikuti sisa pcs (tinggi 30–100%), jadi **setiap + atau − terlihat**: pak baru jatuh ke peti, pak yang dikurangi terangkat dan mengecil,
+  dan kalau jumlah pak tidak berubah, pak teratas melompat kecil. Tampilan dibatasi 40 pak (200 pcs); angka di label tetap angka sebenarnya.
+- **Label peti:** angka pcs Januari. Label yang bertabrakan disembunyikan (label terpilih menang, lalu peti paling depan); petinya tetap bisa diketuk. Di HP label setinggi 26 px, tombol stepper 36 px.
+  Peti terpilih: label hitam berisi nama toko + angka, peti terangkat sedikit. Label dan peti bisa diklik (memilih toko di panel kanan);
+  label adalah tombol dengan `aria-label` "Nama: 69 pcs Januari, Desember 64 pcs. Pilih untuk melihat detail toko." Peti berhenti titip berlabel "Berhenti" merah.
+- **Gerak (semua mengikuti keadaan, bukan linimasa):** tiap peti punya target isi, tutup, posisi, dan warna; nilai tampil selalu mengejar target dari nilainya sekarang.
+  Klik cepat, membatalkan di tengah, atau pindah halaman tidak pernah membuat tampilan salah.
+  - **Isi ulang** (otomatis saat halaman pertama dibuka, lalu lewat tombol "Isi ulang"): peti jatuh ke meja bergiliran 75 ms, pak berjatuhan 38 ms per pak, total sekitar 2,2 dtk. "Lewati" langsung ke akhir.
+  - **Jadikan draf:** tutup putih berlakban kobalt turun ke tiap peti (bergiliran 70 ms), lalu peti terbang melengkung satu per satu (120 ms) dan **ditumpuk di motor** (dua kolom, skala 0,42).
+    Lampu depan motor menyala, muncul label kobalt "12 peti, 666 pcs". Motor **tidak berangkat**: draf belum dikirim (dock: "Ubah lagi kapan saja sebelum dikirim").
+  - **Ubah lagi** atau mengubah angka: peti turun dari tumpukan teratas lebih dulu, kembali ke meja, lalu tutupnya terangkat.
+  - Perubahan saat panggung tidak terlihat (misalnya di HP, panel toko ada jauh di bawah) diterapkan **langsung tanpa gerak**, jadi saat panggung terlihat lagi tidak ada tayangan basi.
+- **Kalimat status** (`role="status"`): toko terpilih "Kantin SMPN 3: 69 pcs, naik 5 dari Desember."; selama isi ulang "Mengisi 12 peti sesuai usulan Januari…";
+  setelah draf "Draf dibuat. 12 peti dimuat ke motor, menunggu dikirim."; memuat "Menyiapkan meja packing…"; galat "Peti belum bisa diisi. Data penjualan Desember gagal dimuat."
+- **Keterangan** (pil di kiri bawah): Naik n · Tetap n · Turun n · Berhenti titip n (kalau ada) · Belum bisa dihitung n · "1 pak = 5 pcs". Jumlahnya selalu sama dengan dock.
+- **Satu renderer, satu kanvas** dengan pulau Agen: kanvas pindah ke halaman yang dibuka, tiap halaman punya adegan, kamera, cahaya, dan titik batas sendiri.
+  Aturan ringan §4.18 berlaku sama (gambar hanya saat berubah, kualitas turun bertahap, termasuk bayangan dapur). Pak tidak menjatuhkan bayangan; peta bayangan
+  dihitung ulang hanya saat peti atau tutup bergerak. Hasil ukur (isi ulang + draf + ubah lagi + 8 klik): laptop 1× 99,7% bingkai di bawah 20 ms;
+  CPU 4× 98%; layar 2× 92% di rasio 1,5; HP layar 3× CPU 4× 97%; HP CPU 6× 88% dengan mode hemat menyala.
+- **Cadangan:** tanpa WebGL, gagal memuat three.js, atau di luar jaringan → **kisi peti 2D** (4 kolom, HP 3) dari data yang sama: tiap kotak berbingkai warna keputusan,
+  terisi dari bawah sebanding jumlah pcs, angka + nama toko. Gerak dikurangi → tanpa isi ulang dan tanpa terbang; semua keadaan langsung tampil, tombol "Isi ulang" disembunyikan.
+- Komponen React: `<PackingTable stores selected done onSelect />` (dimuat malas, cadangannya `<CrateGrid />`).
+
 ## 5. Kerangka dan navigasi
 
 ```
@@ -567,13 +602,15 @@ Elemen khas: toples takar §4.17.
 ### 6.12 Kiriman berikutnya (Rekomendasi) ★
 Tujuan: memutuskan kiriman Januari per toko. Aksi utama: **Jadikan draf kiriman** (dock).
 Kepala: judul + "Usulan jumlah titip Januari dari penjualan Desember. Ibu tetap yang memutuskan." + segmen **Daftar perubahan | Peta laku**.
+- **Kiri (8), paling atas: meja packing §4.19** (tinggi 460, layar laptop yang pendek (tinggi ≤ 780): 420; panggung sempit < 720 px: 560 dengan judul di atas). Diletakkan di kolom kiri, sejajar panel kanan,
+  supaya tombol + dan − di panel kanan dan peti yang berubah **terlihat bersamaan** di laptop 1280 × 720 ke atas.
 - **Kiri (8), tampilan Daftar:** "Perlu diubah" (§4.8a, diurutkan dari perubahan terbesar) → "Disarankan berhenti titip" (**tidak dicentang otomatis**: keputusan
   menghentikan titipan harus dipilih Ibu sendiri; tanpa centang tertulis "belum diputuskan" dan jumlah Desember dipakai) → tombol lipat "n toko tetap seperti Desember"
   → catatan toko yang belum bisa dihitung (belum lapor atau ditahan). Kosong: "Semua toko laku seperti biasa. Tidak ada kiriman yang perlu diubah."
 - **Kiri (8), tampilan Peta laku:** Heatmap §4.5.
 - **Kanan (4), menempel:** Panel kiriman toko §4.8b. Tinggi maks `100vh − 128px` dengan gulir sendiri supaya tidak tertutup dock. HP: memilih baris atau kotak menggulir ke panel.
   Setelah memilih, fokus keyboard tetap di nama toko atau kotak yang sama.
-- **Dock:** ikon truk + "7 toko pakai usulan · Januari 666 pcs · Desember 653 pcs" + tombol kobalt "Jadikan draf kiriman" (HP: "Jadikan draf").
+- **Dock:** ikon motor + "7 toko pakai usulan · Januari 666 pcs · Desember 653 pcs" + tombol kobalt "Jadikan draf kiriman" (HP: "Jadikan draf").
   Setelah ditekan, dock sendiri berubah jadi konfirmasi "Draf kiriman Januari dibuat" + tombol putih "Ubah lagi". Mengubah angka atau centang membatalkan status "dibuat".
 - **Keadaan** (semua bisa dilihat di sampel lewat "Contoh keadaan", §4.16):
   memuat = kerangka abu dengan bentuk baris yang sama (5 baris) dan panel kosong berbingkai, `aria-busy` di wilayahnya;
@@ -727,4 +764,6 @@ Ikon `lucide-react`. Adegan 3D: `npm i three@0.188`, dipisah ke chunk sendiri (`
 - Ikon Lucide dimuat dari CDN. Jika gagal dimuat, halaman tetap jalan tanpa ikon. Di aplikasi pakai `lucide-react` agar tidak bergantung jaringan.
 - Layar 6.1, 6.3–6.6, 6.8, 6.13 belum ada di sampel; ikuti komponen di §4. Item menu akun Toko & produk, Riwayat, Pengaturan di sampel hanya menampilkan toast.
 - Komponen §4.13 di sampel adalah port tanpa React. Saat membangun versi React, salin sumber aslinya lewat MCP Arc/BeUI dan sesuaikan ke Tailwind 3 (atau naikkan ke Tailwind 4 lebih dulu).
+- Ikon `motorbike` belum ada di Lucide 0.469 yang dipakai sampel; sampel memakai SVG sendiri bergaya Lucide (garis 2, ujung bulat). Di aplikasi, pakai `Bike` atau ikon kustom yang sama.
+- Meja packing tidak menampilkan rute antar. Urutan dan rute di peta masuk Fase 3 PRD; jangan menulis km, perkiraan waktu, atau "rute tercepat" sebelum datanya ada.
 - Aturan usulan kiriman (§4.8b) masih aturan sederhana untuk demo; `hitung_rekomendasi` di backend yang menentukan angka finalnya.
