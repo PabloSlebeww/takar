@@ -11,7 +11,7 @@
 > v3.3: arsiran dikurangi, elemen bawaan browser diganti komponen gaya Arc/BeUI (§4.13), Persetujuan dan Agen dirapikan.
 > v3.2: Arah "clean": tata letak seperti referensi 2, 7, 9 (navigasi pil di atas, sapaan besar dengan angka utama di sebelahnya,
 > kartu putih polos di latar abu muda), dengan detail komponen dari referensi 8 (tombol hitam timbul).
-> Versi lama: `DESIGN-v1.md` … `DESIGN-v3.6.md` (sampelnya `design/pratinjau-v1.html`, `design/sampel-v2.html`, `design/sampel-v3.html`, `design/sampel-v3.1.html` … `design/sampel-v3.6.html`).
+> **Sampel interaktif:** `docs/design/sampel.html` (buka langsung di browser). Versi lama sudah dihapus; riwayatnya ada di git.
 > **Acuan perilaku dan data:** `PRD Agen Konsinyasi UMKM - Tech League 2026 (4).md`.
 > **Referensi gaya:** `docs/referensi-gambar-design/`.
 > **Sampel hidup:** `docs/design/sampel.html`. Buka di browser, pindah layar lewat navigasi atas
