@@ -976,6 +976,11 @@ button.jw{cursor:pointer}button.jw svg.lucide:last-child{width:14px;height:14px;
 /* kisi peti 2D (cadangan tanpa 3D): isi peti = tinggi warna dari bawah */
 .k2d{position:absolute;left:322px;right:16px;top:16px;bottom:62px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px}
 .k3 .k2d{display:none}
+/* menunggu three.js: panggung sudah berukuran dan berwarna 3D, isi cadangan 2D belum ditampilkan (tidak ada lompatan saat halaman dimuat ulang) */
+.stage.k3w{padding:0;height:580px;overflow:hidden;background:linear-gradient(180deg,#D5DFF1 0%,#C7D4EC 100%);border:1px solid #C9D3E6;box-shadow:none}
+main[data-screen=agen]{container-type:inline-size}@container (max-width:899.98px){.stage.k3w{height:700px}}
+.stage.k3w>*,.kst.k3w>.k2d,.kst.k3w>.kpan .kact{visibility:hidden}
+.k3in>.kc,.k3in>.kov,.stage.k3in>.stg-top,.stage.k3in>.lanes{animation:k3in .32s cubic-bezier(.2,.7,.2,1) both}@keyframes k3in{from{opacity:0}}
 .k2t{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;padding:8px 10px;border-radius:12px;background:linear-gradient(to top,var(--kf) calc(var(--f)*100%),#fff 0);box-shadow:inset 0 0 0 1.5px var(--kb),0 1px 2px rgba(17,18,20,.05)}
 .k2t b{font-size:15px;line-height:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .k2t small{overflow:hidden;font-size:11.5px;line-height:15px;color:var(--ink2);text-overflow:ellipsis;white-space:nowrap}
@@ -1215,7 +1220,7 @@ button.jw{cursor:pointer}button.jw svg.lucide:last-child{width:14px;height:14px;
 
     <!-- ═════════ AGEN ═════════ -->
     <main data-screen="agen">
-      <section class="stage" id="stage" aria-label="Agen sedang bekerja">
+      <section class="stage k3w" id="stage" aria-label="Agen sedang bekerja">
         <div class="stg-top">
           <div class="stg-bot" id="agBot"></div>
           <div class="stg-m">
@@ -1294,7 +1299,7 @@ button.jw{cursor:pointer}button.jw svg.lucide:last-child{width:14px;height:14px;
       </div>
       <div class="grid">
         <div class="c8 kcol">
-          <section class="kst" id="kStage" aria-labelledby="kTitle">
+          <section class="kst k3w" id="kStage" aria-labelledby="kTitle">
             <div class="kpan">
               <span class="kpl"><i data-lucide="motorbike"></i>Draf kiriman Januari</span>
               <h2 id="kTitle">Meja packing</h2>
@@ -2110,7 +2115,9 @@ $('demoSeg').addEventListener('click',e=>{const b=e.target.closest('[data-demo]'
 document.querySelectorAll('[data-bot]').forEach(e=>{e.outerHTML=bot(+e.dataset.bot)});
 /* ── Navigasi ── */
 let ran=false,scanned=false,kotaOk=false;addEventListener('kota',()=>kotaOk=true,{once:true});
-function when3D(fn){if(kotaOk){fn();return}let ok=false;const f=()=>{if(ok)return;ok=true;fn()};addEventListener('kota',f,{once:true});setTimeout(f,3500)}const NAMES={beranda:'Beranda',foto:'Laporan sisa',agen:'Agen',persetujuan:'Persetujuan',tagihan:'Tagihan',rekomendasi:'Kiriman berikutnya'};
+/* tanda tunggu 3D dilepas saat three.js siap atau gagal, paling lama 3,5 dtk (lalu cadangan 2D) */
+const k3wOff=()=>document.querySelectorAll('.k3w').forEach(e=>e.classList.remove('k3w'));addEventListener('kota',k3wOff,{once:true});setTimeout(k3wOff,3500);
+function when3D(fn){if(kotaOk){fn();return}let ok=false;const f=()=>{if(ok)return;ok=true;k3wOff();fn()};addEventListener('kota',f,{once:true});setTimeout(f,3500)}const NAMES={beranda:'Beranda',foto:'Laporan sisa',agen:'Agen',persetujuan:'Persetujuan',tagihan:'Tagihan',rekomendasi:'Kiriman berikutnya'};
 function route(){const h=(location.hash||'#beranda').slice(1),scr=NAMES[h]?h:'beranda';
   document.querySelectorAll('[data-screen]').forEach(m=>m.classList.toggle('on',m.dataset.screen==scr));window.kota?.show(scr);
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav==scr)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -2506,7 +2513,7 @@ cv.addEventListener('pointermove',e=>{if(act!==K||e.pointerType!='mouse')return;
 ringO.visible=true;shadow.visible=true;R.compile(scene,C);ringO.visible=false;shadow.visible=false;R.compile(KS,KC);
 document.fonts?.ready.then(()=>{bdDraw(!!bdDone);dirty=true;go()});
 const VI=new Map(),ro=new ResizeObserver(()=>{if(act&&fit()){warm=20;go()}}),io=new IntersectionObserver(es=>{es.forEach(e=>VI.set(e.target,e.isIntersecting));inView=!!act&&VI.get(act.el)!==false;if(inView){warm=20;dirty=true;go()}});
-const hook=(v,panel)=>{v.el.classList.add('k3');if(LOW)v.el.classList.add('lo');v.el.append(v.ov);if(v.hint)v.el.append(v.hint);ro.observe(v.el);ro.observe(v.el.querySelector(panel));io.observe(v.el)};
+const hook=(v,panel)=>{if(v.el.classList.contains('k3w'))v.el.classList.add('k3in');v.el.classList.add('k3');if(LOW)v.el.classList.add('lo');v.el.append(v.ov);if(v.hint)v.el.append(v.hint);ro.observe(v.el);ro.observe(v.el.querySelector(panel));io.observe(v.el)};
 if(K.on)hook(K,'.kpan');
 /* Agen: tidak pernah berganti dari panggung 2D ke pulau di tengah tayangan */
 const actA=()=>{A.on=true;hook(A,'.stg-top');A.ov.append(document.getElementById('agBot'));show((location.hash||'#beranda').slice(1))};

@@ -422,7 +422,8 @@ supaya mata langsung ke warung dan warnanya. Arah gaya: maket tanah liat yang te
     laptop 1× → 99,8% bingkai di bawah 20 ms; laptop 1× CPU 4× → 96%, tetap rasio 1; laptop layar 2× → berhenti di rasio 1,5, 95%;
     HP layar 3× CPU 4× → 99%, di rasio 1,5; HP CPU 6× → median 60 fps tapi sekitar 40% bingkai sekitar 30 fps, 2% di atas 34 ms (mode hemat menyala).
   - Di sampel, `icons()` hanya mengubah `<i data-lucide>` yang belum jadi SVG (`createIcons` bawaan Lucide ikut membuat ulang semua ikon yang sudah jadi, 7,6 ms per panggilan).
-- **Memuat:** tayangan pertama menunggu peta siap paling lama 3,5 dtk. Kalau three.js gagal dimuat, langsung jalan dengan panggung 2D tanpa menunggu.
+- **Memuat:** selama three.js dimuat, panggung (Agen dan Kiriman) sudah memakai tinggi dan warna latar 3D dengan isi disembunyikan, lalu adegan muncul memudar 0,32 dtk. Cadangan 2D baru tampil kalau three.js gagal atau belum tiba setelah 3,5 dtk, jadi memuat ulang halaman tidak membuat panggung melompat dari 2D ke 3D.
+  Tayangan pertama menunggu peta siap paling lama 3,5 dtk. Kalau three.js gagal dimuat, langsung jalan dengan panggung 2D tanpa menunggu.
   Kalau three.js baru tiba saat tayangan 2D sedang jalan, panggung **tidak berganti di tengah tayangan**; pulau dipasang setelah tayangan selesai.
 - **Cadangan:** tanpa WebGL, gagal memuat three.js, atau di luar jaringan → panggung 2D gelap dengan empat jalur (v3.6) tetap dipakai (tanpa bilah kemajuan; jalurnya sudah menunjukkan kemajuan). Gerak dikurangi → tanpa lompatan, warna langsung berganti.
 - Komponen React: `<AgentIsland lanes stores step running error />` (dimuat malas lewat `React.lazy`, cadangannya `<AgentLanes />`).
