@@ -160,15 +160,21 @@ small{font-size:13px;color:var(--ink3);font-weight:500;line-height:18px}
 .td:hover,.td:focus-visible{transform:scale(1.1)}
 .td.w{background:var(--warn)}
 .td.n{background:#fff;color:var(--ink2);border:1.5px dashed #B3B7C0}
+@media (min-width:1100px){.td{max-width:56px}.tdots{flex:1 0 auto;align-content:space-evenly;row-gap:8px}}
 .cap{font-size:13px;line-height:19px;color:var(--ink2);min-height:38px}
 .cap b{color:var(--ink);font-weight:600}
 .cf{display:flex;align-items:center;gap:8px 16px;margin-top:auto;padding-top:12px;flex-wrap:wrap}
 .lg2{font-size:12.5px;color:var(--ink2);font-weight:600}
 .lg2 span{display:inline-flex;align-items:center;gap:6px}
 .lg2 i{width:9px;height:9px;border-radius:50%;background:#E3E5EA}.lg2 i.k{background:var(--ink2)}
-.dm{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:18px 0 6px;max-width:196px}
+.dm{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(6px,2.3cqi,10px);margin:16px 0 4px}.b-dm{container-type:inline-size}
 .dm i{aspect-ratio:1;border-radius:50%;background:#E6E8EC}
 .dm i.on{background:var(--ink2)}
+/* Titipan terjual: sekali saat kartu pertama terlihat, titik terjual mengisi berurutan dari kiri bawah (gaya Arc waffle-chart) */
+.dm i{transition:background-color .3s var(--ease)}
+.dm.go i.on{animation:dmIn .36s cubic-bezier(.34,1.45,.55,1) both}
+@keyframes dmIn{0%{transform:scale(1);background-color:#E6E8EC}35%{transform:scale(.55);background-color:#E6E8EC}55%{background-color:var(--ink2)}100%{transform:scale(1);background-color:var(--ink2)}}
+.big .dmv{font-variant-numeric:tabular-nums}
 .cq{container-type:inline-size}
 .plot{display:grid;grid-template-columns:52px minmax(0,1fr);flex:1;min-height:250px;margin-top:4px}
 .yax{position:relative}
@@ -458,7 +464,7 @@ button.hc:hover{transform:scale(1.06)}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:5}
 .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700}.ring b svg{width:16px;height:16px;transform:none}
-.dock .t{font-size:12.5px;color:rgba(255,255,255,.6);line-height:17px;min-width:0}
+.dock .t{font-size:12.5px;color:rgba(255,255,255,.6);line-height:17px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dock .t b{display:block;color:#fff;font-size:15px;line-height:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dock .btn{margin-left:auto}
 .sticky{position:sticky;top:24px;align-self:start}
@@ -1062,6 +1068,7 @@ main[data-screen=agen]{container-type:inline-size}@container (max-width:899.98px
   .toast{top:12px}
   dialog{margin:auto 8px 8px;width:calc(100% - 16px);max-width:none}
   .dock{gap:10px;height:60px}.dock .ring{width:40px;height:40px}.dock .t{flex:1}.dock .btn{padding:0 14px}
+  @media (max-width:379.98px){.dock .btn>svg{display:none}.dock .btn{padding:0 12px}}
 }
 @media (max-width:767px){
   .rr{grid-template-columns:22px minmax(0,1fr) auto;gap:10px;padding:12px 10px}.rr>.av{display:none}
@@ -1174,7 +1181,7 @@ main[data-screen=agen]{container-type:inline-size}@container (max-width:899.98px
         </section>
         <section class="card c3 b-dm col">
           <div class="ch"><span class="tile"><i data-lucide="package"></i></span><h2>Titipan terjual</h2><div class="r"><button class="ib sm rd" aria-label="Opsi titipan terjual" data-pop="mdm" aria-haspopup="menu" aria-expanded="false"><i data-lucide="ellipsis"></i></button></div></div>
-          <div class="big" id="dmN"></div><small id="dmS"></small>
+          <div class="big" id="dmN"><span class="dmv" aria-hidden="true"></span><span class="sr"></span></div><small id="dmS"></small>
           <div class="dm" id="dm" aria-hidden="true"></div>
           <div class="cf lg2"><span><i class="k"></i>Terjual</span><span><i></i>Masih di toko</span></div>
         </section>
@@ -1448,6 +1455,23 @@ function renderTasks(){
     <div class="tk-f"><div><span class="sp"><span class="d ${o.d}"></span>${o.s}</span></div><a class="ib rd ink" data-tip="${o.h}" href="${o.href}" ${o.ext?'target="_blank" rel="noopener"':''} ${o.pick!=null?`data-pick="${o.pick}"`:''} aria-label="${o.h}: ${o.x.n}">${ico('arrow-right')}</a></div></article>`}).join('')||'<p class="emp2">Semua beres. Tidak ada yang perlu Ibu kerjakan.</p>';
   icons()}
 const capDef=()=>{const bl=cnt('belum'),th=cnt('tahan');return (bl||th?`${bl?`<b>${bl} belum lapor</b>`:''}${bl&&th?', ':''}${th?`<b>${th} janggal</b>`:''}. `:'<b>Semua toko sudah lapor.</b> ')+'Arahkan ke titik untuk melihat tokonya.'};
+/* Titipan terjual: 100 titik tetap (1 titik = 1%), terisi dari baris bawah ke atas.
+   Pertama kali kartu terlihat: titik terjual mengisi berurutan (8 ms per titik) dan persen naik bersamaan, sekitar 1 dtk, sekali saja.
+   Setelah itu perubahan angka hanya mengganti warna titik. Gerak dikurangi: langsung tampil. */
+let dmPct=0,dmPlayed=false,dmIO=null,dmRaf=0,dmSeen=false,dmCalm=false;
+/* tunggu halaman tenang (selesai dimuat, ikon dan 3D sudah disiapkan) supaya gerak tidak tersendat atau terlewat */
+const dmGo=()=>{if(dmSeen&&dmCalm&&!dmPlayed)dmPlay()};
+addEventListener('load',()=>setTimeout(()=>(window.requestIdleCallback||setTimeout)(()=>{dmCalm=true;dmGo()},{timeout:600}),250),{once:true});setTimeout(()=>{dmCalm=true;dmGo()},2000);
+const dmNum=v=>{$('dmN').firstChild.textContent=v+'%'};
+function dmCells(pct,go){const g=$('dm');[...g.children].forEach((e,k)=>{const f=(9-Math.floor(k/10))*10+k%10,on=f<pct;if(e.classList.contains('on')!=on)e.classList.toggle('on',on);e.style.animationDelay=go&&on?f*8+'ms':''})}
+function dmPlay(){dmPlayed=true;dmIO?.disconnect();const g=$('dm'),p=dmPct,T=380+p*8,t0=performance.now();
+  g.classList.remove('go');void g.offsetWidth;dmCells(p,true);g.classList.add('go');
+  const st=now=>{const el=now-t0,k=Math.min(1,el/T);/* angka mengikuti titik yang sudah berwarna */dmNum(Math.max(0,Math.min(p,Math.floor((el-200)/8)+1)));if(k<1)dmRaf=requestAnimationFrame(st);else{g.classList.remove('go');dmCells(dmPct,false);dmNum(dmPct)}};
+  cancelAnimationFrame(dmRaf);dmRaf=requestAnimationFrame(st)}
+function dmSet(pct){const g=$('dm');if(g.children.length!=100)g.innerHTML='<i></i>'.repeat(100);dmPct=pct;$('dmN').lastChild.textContent=pct+'% titipan terjual';
+  if(dmPlayed||reduced()){dmPlayed=true;if(!g.classList.contains('go')){dmCells(pct,false);dmNum(pct)}return}
+  dmCells(0,false);dmNum(0);
+  if(!dmIO){dmIO=new IntersectionObserver(es=>{dmSeen=es.some(e=>e.isIntersecting)&&!document.hidden;dmGo()},{threshold:.6});dmIO.observe(g)}}
 function renderHome(){
     /* dibanding November untuk toko yang sama (data tagihan) */
   const ready=S.filter(x=>READY.includes(x.st)),t=ready.reduce((a,x)=>a+tot(x),0),bl=cnt('belum'),prev=ready.reduce((a,x)=>a+tq(INV.nov[S.indexOf(x)].q),0),d=Math.round((t-prev)/prev*100);
@@ -1459,8 +1483,7 @@ function renderHome(){
   $('tdCap').innerHTML=capDef();$('remind').style.display=bl?'':'none';
   const ps=prodStats(),so=ps.reduce((a,o)=>a+o.sold,0),le=ps.reduce((a,o)=>a+o.left,0),r=so/(so+le),pct=Math.round(r*100);
   /* 100 titik, 1 titik = 1%. Terisi dari baris bawah ke atas. */
-  $('dm').innerHTML=[...Array(100).keys()].map(k=>`<i class="${(9-Math.floor(k/10))*10+k%10<pct?'on':''}"></i>`).join('');
-  $('dmN').textContent=pct+'%';$('dmS').textContent=`${le} pcs masih di toko · 1 titik = 1%`;
+  dmSet(pct);$('dmS').textContent=`${le} pcs masih di toko · 1 titik = 1%`;
   const th=cnt('tahan');
   $('agl').innerHTML=`<li>${ico('check')}${15-bl} toko sudah direkap</li>${th?`<li class="w">${ico('triangle-alert')}${th} toko ditahan karena selisih janggal</li>`:''}<li>${ico('trending-down')}Toko Sumber Rejeki sepi 3 bulan</li>`;
   renderChart();renderTasks();
@@ -1653,6 +1676,8 @@ const STEPS=[
 const NOW=['Mengambil data kiriman Desember…','Membaca laporan sisa 15 toko…','Menghitung terjual dan tagihan tiap toko…','Memeriksa selisih yang janggal…','Membuat draf tagihan…','Mengajukan tagihan ke Ibu…'];
 let timers=[],done=0,open=-1,running=false,shown=0,agErr=-1,cur=-1;const vis=new Set(),fSeen=new Set();
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* intro Agen dan Kiriman cukup sekali per sesi tab; muat ulang langsung ke hasil akhir (tombol Putar ulang / Isi ulang tetap ada) */
+const iSeen=k=>{try{return sessionStorage.getItem('takar:intro:'+k)=='1'}catch(e){return false}},iMark=k=>{try{sessionStorage.setItem('takar:intro:'+k,'1')}catch(e){}};
 const hl=o=>JSON.stringify(o,null,2).replace(/"([^"]+)":/g,'<span class="k">"$1"</span>:').replace(/: "([^"]*)"/g,': <span class="s">"$1"</span>').replace(/: (\d+)/g,': <span class="nm">$1</span>');
 /* maskot dan token toko dibuat sekali; setelah itu hanya atributnya yang diubah supaya animasinya tidak mulai ulang */
 $('agBot').innerHTML=bot(0,'idle',{glow:1,fill:0});
@@ -1744,10 +1769,10 @@ function tourTick(){agProg();const t=nowT(3);if($('agNow').textContent!=t)$('agN
   const sx=$('steps').querySelector('.st.run .sx');if(sx&&sx.textContent!=t)sx.textContent=t;
   layoutLanes();const n=S.filter((x,i)=>(x.st=='tahan'||x.st=='belum')&&vis.has(i)).length;if(n!=fN){renderFind();icons()}
   window.kota?.sync()}
-function agSkip(){timers.forEach(clearTimeout);timers=[];
+function agSkip(nf){timers.forEach(clearTimeout);timers=[];
   if(DEMO.agen=='galat'){done=3;agErr=3;cur=3;TOUR.slice(0,TOUR.indexOf(3)).forEach(i=>vis.add(i))}else{done=6;cur=-1;TOUR.forEach(i=>vis.add(i))}
-  running=false;renderAgent();$('replay').focus()}
-function runAgent(){open=-1;shown=0;runFrom(0)}
+  running=false;renderAgent();if(nf!==true)$('replay').focus()}
+function runAgent(){open=-1;shown=0;iMark('agen');runFrom(0)}
 $('replay').onclick=runAgent;$('agSkip').onclick=agSkip;
 
 /* ── Persetujuan ── */
@@ -1793,7 +1818,7 @@ function renderAp(){
   renderRcpt();
   const pickN=sc.filter(i=>checked.has(i)),decided=S.filter(x=>['ok','kirim','tolak'].includes(x.st)).length,C=2*Math.PI*19;
   $('dock').innerHTML=`<div class="ring"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" stroke="rgba(255,255,255,.14)"/><circle cx="23" cy="23" r="19" stroke="#5A7FFF" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-(sc.length?pickN.length/sc.length:1))}" style="transition:stroke-dashoffset .5s"/></svg><b>${sc.length?pickN.length:ico('check')}</b></div>
-    ${sc.length?`<span class="t"><b>${pickN.length} tagihan dipilih</b>${rp(pickN.reduce((a,i)=>a+tot(S[i]),0))}${decided?`<span class="h-m"> · ${decided} sudah diputuskan</span>`:''}</span><button class="btn acc lg" id="okSel" ${pickN.length?'':'disabled'}>${ico('check-check')}Setujui ${pickN.length} tagihan</button>`:`<span class="t"><b>Semua diputuskan</b>Kirim lewat WA dari daftar</span><a class="btn w" href="#beranda">Ke Beranda</a>`}`;
+    ${sc.length?`<span class="t"><b>${pickN.length} tagihan dipilih</b>${rp(pickN.reduce((a,i)=>a+tot(S[i]),0))}${decided?`<span class="h-m"> · ${decided} sudah diputuskan</span>`:''}</span><button class="btn acc lg" id="okSel" aria-label="Setujui ${pickN.length} tagihan" ${pickN.length?'':'disabled'}>${ico('check-check')}Setujui<span class="h-m">&nbsp;${pickN.length} tagihan</span></button>`:`<span class="t"><b>Semua diputuskan</b>Kirim lewat WA dari daftar</span><a class="btn w" href="#beranda">Ke Beranda</a>`}`;
   icons()}
 function renderRcpt(){const x=S[sel],w=$('rcpt'),prim=!dockOn();
   const head=notaHead(x.n,x.a,`DES-2026-${String(sel+1).padStart(2,'0')}`,'Desember 2026');
@@ -2123,7 +2148,7 @@ function route(){const h=(location.hash||'#beranda').slice(1),scr=NAMES[h]?h:'be
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav==scr)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('mcrumb').textContent=NAMES[scr];window.scrollTo(0,0);
   if(scr=='beranda')requestAnimationFrame(()=>{placeTip();glide($('cSeg'))});
-  if(scr=='agen'){if(!ran){ran=true;renderAgent();when3D(runAgent)}else renderAgent()}
+  if(scr=='agen'){if(!ran){ran=true;if(iSeen('agen')){shown=6;agSkip(true)}else{renderAgent();when3D(runAgent)}}else renderAgent()}
   if(scr=='foto'&&!scanned){scanned=true;setTimeout(scan,250)}
   if(scr=='rekomendasi')renderRec();
   if(scr=='persetujuan')renderAp();
@@ -2393,7 +2418,7 @@ A.dom=(now,rm)=>{const bot=document.getElementById('agBot'),[bx,by]=scr(botP.x,b
 /* ═══ Kiriman: meja packing. Semua gerak mengikuti keadaan, bukan linimasa: tiap peti punya target isi, tutup, posisi, dan warna.
    Nilai tampil selalu mengejar target dari nilainya sekarang, jadi klik cepat, batal di tengah, atau pindah halaman tidak membuat tampilan salah.
    Isi ulang: peti jatuh ke meja bergiliran lalu pak berjatuhan. Draf dibuat: tutup peti, lalu peti dimuat ke motor satu per satu. ═══ */
-const K={...mkOv(hK),on:!!hK&&!!window.packSnap,snap:null,played:false,wasDone:false,scene:KS,cam:KC,tags:[],nw:720};K.hint=null;
+const K={...mkOv(hK),on:!!hK&&!!window.packSnap,snap:null,played:iSeen('kiriman'),wasDone:false,scene:KS,cam:KC,tags:[],nw:720};K.hint=null;
 const KCOL={up:0x3E68EF,same:0xF5F6F8,down:0xBFCCF6,stop:0xE5484D,wait:0xDCDFE4};
 const eOut=e=>1-Math.pow(1-e,3),eIO=e=>e<.5?4*e*e*e:1-Math.pow(-2*e+2,3)/2;
 const tw=v=>({f:v,t:v,t0:0,d:0,ez:eOut});
@@ -2475,10 +2500,10 @@ function kTags(){const sn=K.snap,ok=!!sn&&sn.state=='ok';
     e.style.zIndex=sel?400:100+Math.round(c.sx+c.sz+40)});
   const n=ok?sn.items.filter(x=>x.kind!='wait'&&x.q>0):[],t=`${n.length} peti, ${n.reduce((a,x)=>a+x.q,0)} pcs`;kMt.hidden=!(ok&&sn.done);if(kMt.lastChild.textContent!=t){kMt.lastChild.textContent=t;kMtW=0}}
 function kSettle(){CR.forEach(c=>{[c.pop,c.pose,c.sel,c.lid,c.cc,...c.pk].forEach(o=>tin(o,o.t));c.hop=-1e9;c.need=true});tin(hlT,hlT.t);hlT.wb=true}
-K.play=()=>{const sn=K.snap;if(act!==K||!sn||sn.state!='ok'||sn.done||reduced())return;K.played=true;kRun=true;kApply('intro');kTags();tick(true);dirty=true;go()};
+K.play=()=>{const sn=K.snap;if(act!==K||!sn||sn.state!='ok'||sn.done||reduced())return;K.played=true;iMark('kiriman');kRun=true;kApply('intro');kTags();tick(true);dirty=true;go()};
 K.skip=()=>{if(!kRun)return;kSettle();kRun=false;tick(false);dirty=true;go()};
 K.sync=enter=>{if(!K.on)return;K.snap=window.packSnap();if(act!==K)return;const sn=K.snap,ok=sn.state=='ok',rm=reduced();
-  if(ok&&!K.played&&!sn.done&&!rm&&inView){K.played=true;kRun=true;kApply('intro');tick(true)}
+  if(ok&&!K.played&&!sn.done&&!rm&&inView){K.played=true;iMark('kiriman');kRun=true;kApply('intro');tick(true)}
   else{if(ok)K.played=true;if(kRun&&(rm||!inView||!ok||sn.done)){kSettle();kRun=false;tick(false)}kApply(enter===true||rm||!inView?'inst':'anim')}
   kTags();dirty=true;go()};
 K.frame=(mob,st)=>{const p=hK.querySelector('.kpan').getBoundingClientRect(),lg=hK.querySelector('.klg').getBoundingClientRect(),lt=lg.height?lg.top:st.bottom-12;

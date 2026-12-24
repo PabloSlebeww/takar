@@ -200,12 +200,16 @@ HP: menjadi ubin putih, yang pertama selebar layar, dua lainnya berdampingan.
 
 ### 4.3a Titik toko
 Kartu "Laporan sisa": angka besar `13 / 15`, lalu **15 lingkaran** (5 × 3, maks 46px) berisi ikon warung; nama toko muncul saat diarahkan.
+Di laptop (≥ 1100) kartu ini sebaris dengan waffle yang lebih tinggi, jadi lingkaran boleh sampai 56px dan sisa tinggi dibagi rata di antara baris; tidak ada ruang kosong di atas tombol.
 Hitam = sudah lapor, merah = janggal, putih berbingkai putus-putus = belum lapor. Hover/fokus menulis "Nama toko, status" di keterangan di bawahnya (`aria-live`).
 Klik: toko belum lapor membuka foto nota atau menyiapkan pengingat WA; toko lain membuka tagihannya di Persetujuan. Tombol putih "Ingatkan yang belum" hilang jika semua sudah lapor.
 
 ### 4.3b Grid titik (Arc waffle-chart)
 Kartu "Titipan terjual": angka besar persen + kalimat "241 pcs masih di toko · 1 titik = 1%" (angka pcs terjual sudah ada di kepala halaman, jadi tidak diulang),
-lalu **10 × 10 titik** (lebar maks 196, celah 6). Titik `tinta-2` (bukan hitam pekat, supaya kartu tidak berat) terisi dari baris bawah ke atas sebanyak persen terjual; sisanya abu `#E6E8EC`. Legenda Terjual / Masih di toko.
+lalu **10 × 10 titik** (selebar isi kartu supaya tidak ada ruang kosong di kanan; celah ikut lebar kartu, 6 sampai 10 px; di HP tetap 120 px di samping angka). Titik `tinta-2` (bukan hitam pekat, supaya kartu tidak berat) terisi dari baris bawah ke atas sebanyak persen terjual; sisanya abu `#E6E8EC`. Legenda Terjual / Masih di toko.
+**Gerak (sekali, gaya Arc waffle-chart):** saat kartu pertama kali terlihat (60% masuk layar, setelah halaman selesai dimuat), titik terjual mengisi berurutan dari kiri bawah, 8 ms per titik:
+  tiap titik mengecil ke 0,55 lalu kembali penuh sambil berganti warna (0,36 dtk). Angka persen naik dari 0 mengikuti titik yang sudah berwarna, total sekitar 0,9 dtk.
+  Tidak diulang saat kembali ke Beranda; perubahan data setelahnya hanya mengganti warna titik (0,3 dtk). Gerak dikurangi: langsung tampil. Pembaca layar mendapat "63% titipan terjual" (angka yang bergerak disembunyikan dari pembaca layar).
 HP: titik pindah ke kanan angka (kolom 120px, celah 4) dan legenda bertumpuk di bawah angka, supaya Beranda tidak terlalu panjang.
 Tombol `••` di kepala kartu membuka menu kecil (§4.13).
 
@@ -298,7 +302,7 @@ Gerak dikurangi: tanpa stempel jatuh dan tanpa geser, langsung pindah.
 ### 4.12 Lain-lain
 - **Segmen:** wadah `#ECEDF0`, item aktif putih berbayang kecil yang **meluncur** ke pilihan baru (Arc segmented-control), jumlah di pil (aktif = kobalt).
 - **Rangkaian tahap** (foto): pil putih berbingkai, nomor di kotak 28 r 9 (selesai hitam timbul, aktif kobalt timbul).
-- **Dock persetujuan:** pita gelap timbul r 18 menempel di bawah: cincin biru berisi jumlah yang dicentang (penuh = semua yang siap terpilih), "12 tagihan dipilih" + total, tombol agen besar "Setujui 12 tagihan". Setelah semua diputuskan: cincin berisi centang, "Semua diputuskan", tombol putih "Ke Beranda".
+- **Dock persetujuan:** pita gelap timbul r 18 menempel di bawah: cincin biru berisi jumlah yang dicentang (penuh = semua yang siap terpilih), "12 tagihan dipilih" + total, tombol agen besar "Setujui 12 tagihan" (di HP cukup "Setujui", jumlahnya sudah ada di cincin dan judul; label pembaca layar tetap lengkap). Teks dock satu baris, tidak patah. Di bawah 380 px ikon tombol dock disembunyikan supaya judul muat. Setelah semua diputuskan: cincin berisi centang, "Semua diputuskan", tombol putih "Ke Beranda".
 - **Toast:** pil gelap timbul di **atas tengah** (tidak menimpa dock atau navigasi bawah), bulatan kobalt. Kata kerjanya sama dengan tombol.
 - **Dialog:** `<dialog>` bawaan (perangkap fokus dan Esc gratis) tetapi digayakan: r 20 di tengah layar, masuk dengan naik dan membesar sedikit (HP: lembar bawah 8px dari tepi yang naik dari bawah), ubin merah lembut.
   Alasan tolak dipilih dari **kartu pilihan** (Arc radio-cards): Jumlah tidak cocok, Retur belum dicatat, Alasan lain (membuka textarea). Panah atas/bawah berpindah pilihan. Tombol "Tolak tagihan" aktif setelah alasan dipilih.
@@ -446,7 +450,7 @@ Pertanyaan halaman ini adalah **berapa banyak** yang dikirim, jadi adegannya mem
   label adalah tombol dengan `aria-label` "Nama: 69 pcs Januari, Desember 64 pcs. Pilih untuk melihat detail toko." Peti berhenti titip berlabel "Berhenti" merah.
 - **Gerak (semua mengikuti keadaan, bukan linimasa):** tiap peti punya target isi, tutup, posisi, dan warna; nilai tampil selalu mengejar target dari nilainya sekarang.
   Klik cepat, membatalkan di tengah, atau pindah halaman tidak pernah membuat tampilan salah.
-  - **Isi ulang** (otomatis saat halaman pertama dibuka, lalu lewat tombol "Isi ulang"): peti jatuh ke meja bergiliran 75 ms, pak berjatuhan 38 ms per pak, total sekitar 2,2 dtk. "Lewati" langsung ke akhir.
+  - **Isi ulang** (otomatis saat halaman pertama dibuka, **sekali per sesi tab**; muat ulang langsung ke keadaan akhir; selebihnya lewat tombol "Isi ulang"): peti jatuh ke meja bergiliran 75 ms, pak berjatuhan 38 ms per pak, total sekitar 2,2 dtk. "Lewati" langsung ke akhir.
   - **Jadikan draf:** tutup putih berlakban kobalt turun ke tiap peti (bergiliran 70 ms), lalu peti terbang melengkung satu per satu (120 ms) dan **ditumpuk di motor** (dua kolom, skala 0,42).
     Lampu depan motor menyala, muncul label kobalt "12 peti, 666 pcs". Motor **tidak berangkat**: draf belum dikirim (dock: "Ubah lagi kapan saja sebelum dikirim").
   - **Ubah lagi** atau mengubah angka: peti turun dari tumpukan teratas lebih dulu, kembali ke meja, lalu tutupnya terangkat.
@@ -542,6 +546,7 @@ Tujuan: melihat agen bekerja lalu menyerahkan keputusan ke Ibu. Aksi utama: "Buk
     Kalimat status ikut menghitung: "Memeriksa toko 4 dari 15: Kedai Mang Ujang…". Setelah selesai: "Selesai. 12 tagihan menunggu keputusan Ibu."
     (waktu asli tiap langkah tetap tertulis di Jejak kerja). **Tombol putih "Lewati"** muncul selama agen bekerja dan langsung menampilkan hasil akhir.
     Tayangan hanya diputar saat agen sedang jalan atau saat "Putar ulang"; membuka halaman setelah selesai langsung menampilkan hasil.
+    Di sampel, tayangan pembuka diputar **sekali per sesi tab** (`sessionStorage`); muat ulang halaman langsung ke hasil akhir, tab baru memutarnya lagi.
     "Yang ditemukan agen" terisi satu per satu begitu toko bermasalah dikunjungi.
   - **Legenda pil kanan bawah:** Belum dicek · Siap ditagih · Perlu dicek · Belum lapor dengan jumlahnya ("12 · Rp 5.038.000" kobalt). Jumlah 0 dipudarkan.
     Sempit: legenda 2 kolom selebar panggung, Siap ditagih satu baris penuh.
