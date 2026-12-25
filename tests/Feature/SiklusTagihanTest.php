@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Support\AgenTakar;
+use App\Support\GudangSesi;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +15,13 @@ use Tests\TestCase;
 class SiklusTagihanTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** Semua layar Takar butuh login. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_semua_halaman_siklus_terbuka(): void
     {
@@ -53,6 +63,21 @@ class SiklusTagihanTest extends TestCase
             ->where('tagihan', fn ($t) => collect($t)->where('keadaan', 'telat')->count() === 2
                 && collect($t)->sum('total') === 6030000
                 && collect($t)->where('keadaan', 'lunas')->sum('total') === 3890000));
+    }
+
+    public function test_kaleng_dibuka_di_november_dan_yang_baru_lunas_ditandai(): void
+    {
+        // Periode awal = bulan yang masih punya uang belum masuk (bukan Desember yang masih draf).
+        $this->get('/tagihan')->assertInertia(fn ($page) => $page
+            ->where('periode.kode', '2026-11')
+            ->where('periode.telat', 2)
+            ->where('periode.terbuka', 2140000)
+            ->where('tagihan', fn ($t) => collect($t)->where('baruLunas', true)->isEmpty()));
+        // Yang ditandai lunas hari ini diberi baruLunas: kaleng menaruhnya di atas tumpukan lunas tanpa mengacak yang lama.
+        $this->post('/tagihan/9/2026-11/lunas')->assertRedirect('/tagihan?periode=2026-11');
+        $this->get('/tagihan?periode=2026-11')->assertInertia(fn ($page) => $page
+            ->where('tagihan', fn ($t) => collect($t)->where('baruLunas', true)->pluck('id')->all() === [9]
+                && collect($t)->where('keadaan', 'lunas')->sum('total') === 4376000));
     }
 
     public function test_tandai_lunas_lalu_batalkan(): void
@@ -158,5 +183,55 @@ class SiklusTagihanTest extends TestCase
             ->where('toko', fn ($t) => collect($t)->firstWhere('id', 1)['tagihan']['status'] === 'paid'
                 && collect($t)->firstWhere('id', 2)['tagihan']['status'] === 'approved'
                 && collect($t)->filter(fn ($x) => ($x['tagihan']['status'] ?? null) === 'draft')->count() === 10));
+    }
+
+    public function test_pilihan_kalimat_agen_dibaca_sama_oleh_agen(): void
+    {
+        $pilihan = null;
+        $this->get('/agen')->assertInertia(function ($page) use (&$pilihan) {
+            $page->component('Agen/Index')
+                // Desember sudah ditagih di #24, jadi awalnya usulan kiriman Januari 2027.
+                ->where('awal', ['jenis' => 'rekomendasi', 'periode' => '2027-01'])
+                ->where('urutan', AgenTakar::URUTAN)
+                ->where('tugas.0.alat', AgenTakar::URUTAN['tagih'])
+                ->where('tugas', fn ($t) => collect($t)->firstWhere('id', 21)['alat'] === ['ambil_pengiriman', 'ambil_laporan_sisa'])
+                ->where('pilihan.tagih.0.tugas.id', 24)
+                ->where('pilihan.tagih.0.alat', AgenTakar::URUTAN['tagih'])
+                // November sudah diputuskan semua: agen berhenti setelah membuat draf (5 langkah).
+                ->where('pilihan.tagih.1.kosong', 'diputuskan')
+                ->where('pilihan.tagih.1.alat', array_slice(AgenTakar::URUTAN['tagih'], 0, 5));
+            $pilihan = $page->toArray()['props']['pilihan'];
+        });
+        foreach ($pilihan as $jenis => $opsi) {
+            foreach ($opsi as $o) {
+                // Kalimat dari pilihan harus dipahami agen sebagai jenis dan bulan yang sama.
+                $this->assertSame(['jenis' => $jenis, 'periode' => $o['periode']], AgenTakar::pahami($o['kalimat'], '2026-12'), $o['kalimat']);
+            }
+        }
+        $this->assertSame('Berapa yang harus dikirim ke tiap toko bulan Januari?', $pilihan['rekomendasi'][0]['kalimat']);
+    }
+
+    public function test_urutan_langkah_sama_dengan_rencana_agen(): void
+    {
+        $d = app(GudangSesi::class)->semua();
+        foreach (['Rekap dan tagih semua toko bulan Desember' => 'tagih', 'Berapa yang harus dikirim ke tiap toko bulan Januari?' => 'rekomendasi'] as $k => $jenis) {
+            $r = AgenTakar::rencana($d, $k, '2026-12');
+            $this->assertSame(AgenTakar::URUTAN[$jenis], array_column($r['langkah'], 'tool'), $k);
+        }
+    }
+
+    public function test_bulan_tanpa_laporan_tidak_dianggap_sudah_diputuskan(): void
+    {
+        // Januari sudah dikirimi tapi belum ada laporan sisa: tagih Januari belum siap, bukan "sudah diputuskan".
+        // Formulir menolak tanggal yang belum terjadi, jadi kiriman ditulis langsung ke gudang sesi.
+        $this->get('/agen');
+        app(GudangSesi::class)->simpanKiriman(null, ['tokoId' => 1, 'tanggal' => '2027-01-05', 'status' => 'dikirim', 'item' => [['produkId' => 1, 'qty' => 10]]]);
+        $this->get('/agen')->assertInertia(fn ($page) => $page
+            ->where('pilihan.tagih.0.periode', '2027-01')
+            ->where('pilihan.tagih.0.kosong', 'belumSiap')
+            ->where('pilihan.tagih.2.kosong', 'diputuskan')
+            ->where('pilihan.rekomendasi.0.periode', '2027-02')
+            ->where('pilihan.rekomendasi.0.kosong', 'belumSiap')
+            ->where('awal', ['jenis' => 'rekomendasi', 'periode' => '2027-01']));
     }
 }

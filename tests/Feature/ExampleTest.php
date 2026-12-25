@@ -2,12 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** Semua layar Takar butuh login. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_halaman_utama_mengarah_ke_beranda(): void
     {
@@ -16,7 +24,6 @@ class ExampleTest extends TestCase
 
     public function test_beranda_memuat_ringkasan_contoh(): void
     {
-        // Tahap frontend: Beranda terbuka tanpa login.
         $this->get('/beranda')
             ->assertOk()
             ->assertInertia(fn ($page) => $page

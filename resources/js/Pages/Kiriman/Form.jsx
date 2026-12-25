@@ -142,7 +142,7 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
                                 {galatItem}
                             </p>
                         )}
-                        <ul className="kp" aria-label="Jumlah per produk">
+                        <ul className="kp-l" aria-label="Jumlah per produk">
                             {produk.map((p) => (
                                 <li key={p.id} className={`kp-r ${d.qty[p.id] > 0 ? 'on' : ''}`}>
                                     <span className="tile pt" aria-hidden="true">

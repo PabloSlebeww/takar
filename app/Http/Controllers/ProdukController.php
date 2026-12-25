@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProdukRequest;
 use App\Support\GudangSesi;
+use App\Support\Performa;
 use App\Support\Ringkasan;
 use App\Support\Siklus;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +31,9 @@ class ProdukController extends Controller
             }
         }
 
-        $produk = array_map(function (array $p) use ($kirimanBulanIni, $terjual) {
+        $laku = Performa::produk($this->gudang->semua(), Performa::rekap($this->gudang->semua(), $bulan));
+
+        $produk = array_map(function (array $p) use ($kirimanBulanIni, $terjual, $laku) {
             $toko = [];
             $pcs = 0;
             foreach ($kirimanBulanIni as $k) {
@@ -42,7 +45,7 @@ class ProdukController extends Controller
                 }
             }
 
-            return [...$p, 'tokoBulanIni' => count($toko), 'pcsBulanIni' => $pcs, 'terjualBulanIni' => $terjual[$p['id']] ?? 0];
+            return [...$p, 'tokoBulanIni' => count($toko), 'pcsBulanIni' => $pcs, 'terjualBulanIni' => $terjual[$p['id']] ?? 0, 'laku' => $laku[$p['id']] ?? null];
         }, $this->gudang->produk());
 
         return Inertia::render('Produk/Index', [

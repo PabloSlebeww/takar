@@ -3,23 +3,21 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Akun demo Takar (config/takar.php). Data usaha tahap frontend ada di sesi (GudangSesi), bukan di database.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $demo = config('takar.demo');
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::updateOrCreate(
+            ['email' => $demo['email']],
+            ['name' => $demo['nama'], 'password' => Hash::make($demo['password']), 'email_verified_at' => now()],
+        );
     }
 }

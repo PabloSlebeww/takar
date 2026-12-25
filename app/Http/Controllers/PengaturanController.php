@@ -17,7 +17,7 @@ use Inertia\Response;
  */
 class PengaturanController extends Controller
 {
-    public const VARIABEL = ['toko', 'periode', 'usaha', 'rincian', 'total', 'jatuh_tempo'];
+    public const VARIABEL = ['pemilik', 'toko', 'periode', 'usaha', 'rincian', 'total', 'jatuh_tempo'];
 
     public function edit(GudangSesi $gudang): Response
     {
@@ -29,6 +29,7 @@ class PengaturanController extends Controller
             'variabel' => self::VARIABEL,
             // Nilai contoh untuk pratinjau pesan di browser, dari tagihan nyata terakhir.
             'contoh' => $contoh ? [
+                'pemilik' => \App\Support\Ringkasan::sapaan($d['toko'][$contoh['tokoId']]),
                 'toko' => $d['toko'][$contoh['tokoId']]['nama'],
                 'periode' => \App\Support\Siklus::namaPeriode($contoh['periode']),
                 'rincian' => implode("\n", array_map(fn ($i) => '- '.($d['produk'][$i['produkId']]['nama'] ?? 'Produk').": {$i['terjual']} × ".Rupiah::tulis($i['harga']).' = '.Rupiah::tulis($i['subtotal']),

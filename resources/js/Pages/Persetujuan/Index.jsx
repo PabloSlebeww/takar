@@ -378,7 +378,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                             </span>
                             <button type="button" className="btn acc lg" aria-label={`Setujui ${pilihSiap.length} tagihan`} disabled={!pilihSiap.length || sibuk} onClick={() => setujui(pilihSiap, false)}>
                                 <Ikon nama="check" />
-                                Setujui<span className="h-m">&nbsp;{pilihSiap.length} tagihan</span>
+                                <span>Setujui<span className="h-m"> {pilihSiap.length} tagihan</span></span>
                             </button>
                         </>
                     ) : (
@@ -419,7 +419,7 @@ function Cincin({ n, dari }) {
     return (
         <div className="ring" aria-hidden="true">
             <svg viewBox="0 0 46 46">
-                <circle cx="23" cy="23" r="19" stroke="rgba(255,255,255,.14)" />
+                <circle className="ring-j" cx="23" cy="23" r="19" />
                 <circle cx="23" cy="23" r="19" stroke="#5A7FFF" strokeLinecap="round" strokeDasharray={K} strokeDashoffset={K * (1 - (dari ? n / dari : 1))} style={{ transition: 'stroke-dashoffset .5s' }} />
             </svg>
             <b>{dari ? n : <Ikon nama="check" />}</b>

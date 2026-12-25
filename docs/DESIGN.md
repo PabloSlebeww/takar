@@ -1,6 +1,7 @@
-# Takar: Design System v3.9
+# Takar: Design System v3.10
 
-> **Status:** v3.9, 25 Desember 2026. v3.9: layar data **Produk, Toko, Kiriman** (§6.3–6.5) dibangun di React untuk produksi: tabel §4.6, lembar samping 440 (HP: lembar bawah), keadaan kosong, galat di kolom, gagal simpan dengan "Coba lagi", dan penjaga isian yang belum disimpan. Ciri tiap layar: penggaris masa simpan + batang untung toko (Produk), peta sebaran toko dari koordinat (Toko), surat jalan yang terisi sambil mengisi (Kiriman). Navigasi "Kiriman" kini membuka catatan kiriman §6.5; Kiriman berikutnya §6.12 menyusul sebagai halaman turunannya.
+> **Status:** v3.10, 25 Desember 2026. v3.10: halaman **Tagihan** dirombak jadi **kaleng tagihan 3D** (§4.17, §6.11): kaleng kerupuk kaca di meja warung, satu bungkus per toko setinggi rupiahnya, bungkus jatuh lewat mulut kaleng saat ditandai lunas, tutup terpasang saat lunas semua; lembar "Ingatkan yang telat"; urutan HP ringkasan → daftar → kaleng.
+> v3.9, 25 Desember 2026. v3.9: layar data **Produk, Toko, Kiriman** (§6.3–6.5) dibangun di React untuk produksi: tabel §4.6, lembar samping 440 (HP: lembar bawah), keadaan kosong, galat di kolom, gagal simpan dengan "Coba lagi", dan penjaga isian yang belum disimpan. Ciri tiap layar: penggaris masa simpan + batang untung toko (Produk), peta sebaran toko dari koordinat (Toko), surat jalan yang terisi sambil mengisi (Kiriman). Navigasi "Kiriman" kini membuka catatan kiriman §6.5; Kiriman berikutnya §6.12 menyusul sebagai halaman turunannya.
 > v3.8, 24 Desember 2026. v3.8: halaman Kiriman mendapat **meja packing 3D** (§4.19, §6.12): dapur Bu Rina dengan satu peti per toko yang isinya mengikuti jumlah Januari dan ikut berubah saat Ibu menekan + atau −. "Jadikan draf" menutup peti lalu memuatnya ke motor. Ikon kiriman diganti **motor** (`motorbike`, bukan truk).
 > v3.7: toko di mana pun ditandai **ikon warung**, bukan singkatan nama. Panggung Agen jadi **pulau titipan 3D** (three.js, §4.18, §6.9): hanya 15 warung di pulau kecil, maskot berkeliling, cadangan 2D tetap ada. Tur dibuat rata 1,5 dtk per toko dengan gelembung yang terikat ke tokonya, panel di tengah vertikal dengan tinggi tetap, dan kualitas yang turun bertahap di perangkat lemah.
 > v3.6: halaman **Tagihan** dengan **toples takar** (§4.17, §6.11), Tagihan masuk navigasi atas,
@@ -33,7 +34,7 @@
 6. **Angka dihitung sistem, bukan AI.** Angka uang dan pcs tidak dianimasikan.
 7. **Pola yang sama diulang.** Kepala kartu, kartu tugas, baris tabel, dan pil status selalu berbentuk sama di semua layar.
 8. **Lega.** Kartu putih tanpa bingkai, celah 16, judul dan angka besar berbobot 600 (bukan 700). Satu kartu menampilkan satu hal.
-9. **Satu elemen khas per halaman.** Agen: pulau titipan 3D dengan maskot yang berkeliling. Persetujuan: nota bertumpuk dengan stempel. Tagihan: toples takar. Kiriman: meja packing 3D (daftar perubahan tetap jadi alat kerjanya). Sekitarnya tetap tenang.
+9. **Satu elemen khas per halaman.** Agen: kabar dari agen, ucapan maskot dengan satu tindakan di sampingnya (§6.8). Detail tugas agen: pulau titipan 3D dengan maskot yang berkeliling. Persetujuan: nota bertumpuk dengan stempel. Tagihan: kaleng kerupuk kaca 3D. Kiriman: meja packing 3D (daftar perubahan tetap jadi alat kerjanya). Sekitarnya tetap tenang.
 10. **Agen punya wajah.** Di mana pun agen muncul, pakai maskot agen §4.15, bukan ikon bintang/kilau generik.
 11. **Toko ditandai ikon warung, bukan singkatan nama.** Lihat §3 ikon dan avatar.
 
@@ -372,20 +373,28 @@ Ikon AI milik Takar sendiri, terinspirasi gaya maskot squircle bermata dua, teta
 - **Di sampel:** kontrol "Contoh keadaan · Hanya ada di sampel ini" di bawah bingkai aplikasi (Agen: Normal/Galat; Persetujuan: Normal/Memuat/Galat;
   Kiriman: Normal/Memuat/Galat/Gagal simpan), atau parameter `?keadaan=memuat|galat|gagal`. Kontrol ini **tidak** dibuat di aplikasi.
 
-### 4.17 Toples takar (Tagihan)
-Grafik uang masuk berbentuk toples kue, karena Bu Rina menjual kue dalam toples dan Takar berarti menakar. Ini grafik sungguhan, bukan hiasan.
-- **Ukuran:** satu toples = satu periode. Tinggi isi penuh = total yang ditagih. Tiap toko satu blok yang **luasnya sebanding rupiahnya**
-  (baris berisi 3 blok lunas atau 2 blok belum lunas; tinggi baris = jumlah rupiahnya; baris diseimbangkan supaya tidak ada yang tipis, yang terberat di bawah).
-- **Isi:** lunas = blok kobalt padat dengan kilap atas, mengendap di bawah. Menunggu dibayar = slot putih bergaris putus-putus. Telat = slot merah muda bergaris merah (baris yang berisi tagihan telat diletakkan paling atas).
-  Belum dikirim = slot bergaris titik. Draf (bulan yang belum disetujui) = slot pudar bertitik. Blok berisi ikon warung 14, dan jumlah "463 rb" jika cukup lebar.
-- **Bentuk:** tutup hitam timbul (seperti tombol utama) dengan tanda batang logo; leher kaca; badan kaca putih tembus r 24/40 dengan kilap kiri dan bayangan di rak.
-  Rak = blok abu `lekuk`. Di kanan: garis ukur tiap 1 jt (500 rb jika total kecil), label atas putih "Ditagih 6,0 jt", dan label kobalt "Masuk 3,9 jt" di tinggi uang masuk,
-  dengan garis putus-putus kobalt melintang di dalam kaca. Toples penuh: tutup mendapat tanda centang kobalt.
-- **Gerak:** pindah periode = blok berjatuhan masuk per baris dari bawah (jeda 80 ms per baris). Tandai lunas = blok jatuh makin cepat ke tumpukan lunas,
-  berubah kobalt saat mendarat, memipih sebentar (0,34 dtk), blok lain bergeser (0,55 dtk). Blok dibuat sekali dan dipindah (bukan dibangun ulang). Angka rupiah tidak dianimasikan.
+### 4.17 Kaleng tagihan (Tagihan, 3D)
+Grafik uang masuk berbentuk **kaleng kerupuk kaca** di meja warung: kaleng yang dipakai warung titipan untuk memajang keripik dan kue Bu Rina. Ini grafik sungguhan, bukan hiasan.
+Adegan three.js memakai renderer dan kanvas yang sama dengan pulau Agen dan meja packing (§4.18, §4.19), dibangun hanya saat Tagihan pertama dibuka.
+- **Ukuran:** satu kaleng = satu periode. Tiap toko satu **bungkus** yang **tingginya sebanding rupiahnya**, disusun di **dua lajur** sama lebar (lebih lebar = label terbaca).
+  Garis "Ditagih" ada di tinggi total ÷ 2, garis "Sudah masuk" di tinggi uang lunas ÷ 2; keduanya dihitung dari jumlah persis, bukan dari puncak lajur.
+  Penggaris di kiri kaleng: angka total rupiah tiap 1 jt (500 rb jika total kecil). Fungsi tata letak `lib/toples.js` dipakai bersama oleh 3D dan cadangan 2D.
+- **Susunan:** lunas mengendap di bawah. Yang lama dibagi rata ke dua lajur (terbesar dulu, lalu ditukar sampai selisihnya terkecil), tiap lajur urut tanggal lunas.
+  Yang baru ditandai lunas hari ini (`baruLunas`) ditaruh di atas lajur lunas terendah, jadi tumpukan lama tidak teracak. Di atasnya yang belum dibayar: telat, menunggu, belum dikirim / draf.
+- **Isi:** lunas = bungkus kobalt (tiga nada bergantian) dengan sil atas-bawah lebih gelap. Belum dibayar = bungkus pucat dengan garis putus di muka:
+  menunggu kobalt pucat, **telat merah muda bergaris merah dan sedikit miring**, belum dikirim abu, draf abu pudar. Label tercetak di muka bungkus (nama pendek tanpa "Warung/Kantin/…" + "463 rb") jika cukup tinggi.
+- **Bentuk:** dasar dan rangka kaleng gelap, kaca di keempat sisi (tanpa transmission; kilap miring dipanggang ke tekstur), pelat atas dengan mulut bundar,
+  tutup bundar dengan kenop kobalt. Tutup **tergeletak di meja** selama masih ada yang belum masuk, **terpasang** saat lunas semua. Bayangan di meja dipanggang (tanpa peta bayangan).
+- **Gerak (hanya saat ada aksi):** Tandai lunas = bungkus muncul di atas mulut kaleng, mengecil lewat mulut, jatuh makin cepat ke lajurnya (0,62 dtk), memipih sebentar saat mendarat;
+  bungkus lain bergeser (0,42 dtk), garis "Sudah masuk" naik, angka di ringkasan naik pelan. Batalkan = bungkus terangkat keluar lewat mulut, lalu bayangannya muncul di tempatnya.
+  Lunas semua = tutup melompat ke atas kaleng. Pindah periode langsung tampil tanpa gerak. Kalau panggung sedang di luar layar (HP), perubahan ditahan dan diputar saat terlihat.
   Gerak dikurangi: tanpa jatuh, langsung pindah.
-- **Satu-satunya area kobalt** di halaman ini adalah blok lunas (dan satu tombol utama).
-- Komponen React: `<MeasuringJar invoices total selectedId onSelect />` + `<PeriodJar fill late />` untuk segmen periode.
+- **Sorot:** mengarahkan ke bungkus menyorot barisnya, dan sebaliknya; bungkus maju sedikit dan kartu nama (nama, rupiah, keadaan) muncul di kanan kaleng.
+  Klik bungkus memilih barisnya. Geser dengan mouse memutar kaleng ±0,5 rad (sentuhan tetap menggulir halaman). Panggung `aria-hidden`; daftar adalah jalur keyboard.
+- **Ringan:** primitif tanpa model luar, bungkus InstancedMesh, satu atlas label, digambar hanya saat ada yang bergerak (nol bingkai saat diam), berhenti saat panggung tak terlihat,
+  kualitas turun bertahap di perangkat lemah. Tanpa WebGL atau belum siap 3,5 dtk: **cadangan 2D** dengan tata letak sama (kaleng datar, bungkus bertransisi CSS).
+- **Satu-satunya area kobalt** di halaman ini adalah bungkus lunas (dan satu tombol utama).
+- Komponen: `lib/tiga/mesin.js` (`pasangTagihan`), `lib/toples.js`, `Kaleng2D` di `Pages/Tagihan/Index.jsx`; segmen periode tetap memakai toples kecil `.mj`.
 
 
 ### 4.18 Pulau titipan (adegan 3D Agen)
@@ -504,8 +513,27 @@ Pertanyaan halaman ini adalah **berapa banyak** yang dikirim, jadi adegannya mem
 Layar 9, 10, dan 7 paling sering muncul di video. Layar yang ada di sampel ditandai ★.
 
 ### 6.1 Login
-Kartu putih di tengah `latar`: logo, "Masuk ke Takar", email, password, tombol utama "Masuk", lalu blok `lekuk` "Akun demo untuk juri"
-(salin email dan password, tombol putih "Isi otomatis"). Di sisi kiri (desktop) kartu kobalt berisi kalimat "Takar menghitung, Ibu yang memutuskan."
+Semua layar Takar butuh login (`auth`). Halaman: `Auth/Login.jsx`, gaya `takar-masuk.css` (awalan `msk-`).
+- **Kanan:** kartu putih: "Masuk ke Takar" + "Pakai email dan kata sandi akun usaha Ibu.", Email (ikon surat), Kata sandi (ikon kunci, tombol mata tampil/sembunyi),
+  kotak "Tetap masuk di perangkat ini", tombol utama tinta "Masuk" (lebar penuh), lalu blok `lekuk` **"Akun demo untuk juri"**: siapa akunnya (Bu Rina, data contoh,
+  keluar mengembalikan data seperti awal), baris Email dan Kata sandi masing-masing dengan tombol "Salin" (berubah "Tersalin"), dan tombol putih "Isi otomatis"
+  (mengisi form lalu memindah fokus ke "Masuk"). Akun demo diatur di `config/takar.php` (`TAKAR_DEMO_*`), dibuat `DatabaseSeeder`, dan blok tidak tampil bila `TAKAR_DEMO_TAMPIL=false`.
+- **Panggung malam, Warung Takar 3D** (`lib/tiga/warung.js`, hanya layar ≥ 900px; dimuat setelah halaman tampil, three.js dibagi dengan halaman 3D lain).
+  Kios dilihat lurus dari depan di antara siluet bangunan tetangga: papan nama menyala (logo tiga batang + "Takar · Titipan kue Bu Rina"), kanopi bergaris tinta/putih,
+  **rolling door = takaran form** (terbuka setengah saat kosong, email benar +20%, kata sandi +20%), maskot agen §4.15 (gradasi kobalt menyala) menjaga di balik etalase dan mengintip dari celah pintu,
+  rak toples di dalam, cahaya lampu jalan dari luar bingkai, peti titipan, papan berdiri "Segera buka" → "Buka". Kios diletakkan di kolom kiri dengan ruang kosong di kanannya untuk gelembung ucapan. Intro sekali: papan nama berkedip menyala, lalu pintu naik.
+  - Mata maskot mengikuti kursor (kamera ikut bergeser sedikit, parallax) atau menyusuri ketikan email (masukan terbaru menang); kata sandi diketik = mata terpejam dan menoleh;
+    kata sandi ditampilkan = satu mata mengintip; salah = menggeleng, pintu tersentak turun, titik merah; siap atau akun demo terisi = mata senyum.
+  - Masuk ditekan: pintu terbuka penuh, lampu dalam terang, maskot memantul, kamera maju ke dalam kios dan tirai memudar ke `latar` (POST tidak ditunda; galat membalikkan semuanya).
+  - Gelembung ucapan putih menempel di kanan atas bukaan, dijepit supaya tidak tertutup kartu form.
+  - Ringan: tanpa bayangan real-time, kaca transmisi, atau bloom (cahaya tumpah dan bayangan kontak = tekstur gradasi); toples dan jendela instanced; rasio piksel maks. 1,5 (perangkat lemah 1);
+    digambar hanya saat ada yang bergerak (`data-gambar`), berhenti saat tab tersembunyi; dibuang bersih (renderer, tekstur, konteks GL) saat halaman ditinggal.
+  - Cadangan (memuat, HP/tablet, tanpa WebGL, hemat data): maskot 2D besar (300px, pendar) dengan isi gelas yang naik seiring form terisi dan pil "Takaran n%", reaksi mata yang sama.
+  - Gerak dikurangi: tanpa intro, parallax, geleng, dan kamera maju; keadaan langsung berganti.
+  Di bawah kiri: "Takar menghitung, Ibu yang memutuskan." 48/600 + satu kalimat penjelas di atas aspal gelap. Kartu form putih melayang di kanan panggung.
+- **Tablet dan HP (< 900):** logo → maskot kecil + gelembung berdampingan → kartu form → kalimat Takar di tengah. HP < 480: panggung penuh layar tanpa sudut.
+- Galat dalam bahasa layar: "Email atau kata sandi tidak cocok. Periksa lagi, atau pakai akun demo di bawah.", "Isi email akun usaha Ibu.", "Terlalu banyak percobaan. Coba lagi dalam n detik."
+- Setelah masuk, Ibu kembali ke halaman yang tadi dibuka (bawaan `intended`), atau Beranda. "Keluar" di menu akun mengakhiri sesi, jadi data contoh di sesi kembali seperti awal.
 
 ### 6.2 Beranda ★
 1. **Kepala:** sapaan, kalimat pendek, tombol "Rekap dan tagih" (utama) + "Isi laporan sisa" (putih), angka utama di kanan §4.3.
@@ -514,6 +542,9 @@ Kartu putih di tengah `latar`: logo, "Masuk ke Takar", email, password, tombol u
 Urutan di HTML: tugas, Agen, Laporan sisa, Titipan, grafik; posisi tiap lebar diatur dengan `grid-template-areas` (bukan `order`).
 Sorot kartu tugas (saat diarahkan atau dari titik toko): hanya bingkai 1 hitam transparan (ink 38%), tanpa bayangan.
 Tidak ada tabel tagihan di Beranda; daftar lengkap ada di Persetujuan dan Tagihan. Setiap toko bermasalah muncul satu kali saja (di kartu tugas), titik toko hanya menunjukkan warnanya.
+**Untung kotor** (terjual × (harga setor − harga modal), toko yang sudah lapor; retur tidak dikurangkan) tampil sebagai baris kecil di bawah "Siap ditagih", bukan angka utama keempat.
+Produk yang terjual tapi belum punya harga modal tidak dihitung (bukan dianggap untung penuh) dan ditandai ikon peringatan kecil dengan tooltip namanya.
+Penjualan per produk punya segmen ketiga **Untung**; tooltip batang selalu menampilkan baris "Untung kotor".
 
 ### 6.3 Produk · 6.4 Toko
 Angka utama di kepala (jumlah aktif, rata-rata harga setor, masa simpan terpendek, produk terlaris). Tabel §4.6 dengan ubin ikon produk atau avatar toko.
@@ -529,7 +560,11 @@ Gagal jaringan atau server: kotak merah "Belum tersimpan" di atas tombol, isian 
 **Produk:** kolom Produk · Harga setor · Harga jual saran · Masa simpan · Kiriman bulan ini (≥ 1100).
 - Harga jual saran memakai **batang untung toko**: bagian gelap = setor ke Ibu, bagian kobalt muda = untung toko, dengan teks "toko untung Rp 3.000 (25%)". Kosong = "Toko menentukan sendiri".
 - Masa simpan memakai **penggaris**: semua produk di skala yang sama (kelipatan 30 hari di atas yang terlama), garis bantu putih tiap 30 hari, jadi produk yang cepat basi langsung terlihat pendek.
-- Form: nama, nama pendek (maks 14, untuk grafik dan surat jalan), ikon (16 pilihan, pola radio dengan panah), harga setor + harga jual saran berdampingan dengan pratinjau batang untung, masa simpan + pilihan cepat 30/45/60/90.
+- Kolom Harga setor menampilkan baris kecil "untung Rp 3.000" (harga setor − harga modal), merah "rugi Rp …" bila modal lebih tinggi, abu "modal belum diisi" bila kosong.
+- Form: nama, nama pendek (maks 14, untuk grafik dan surat jalan), ikon (16 pilihan, pola radio dengan panah), **harga modal (opsional)** + harga setor berdampingan, harga jual saran di bawahnya,
+  lalu **rantai harga** satu batang: modal (abu #C9CED8) → untung Ibu (hitam) → untung toko (kobalt muda), dengan legenda nominal dan persen. Modal di atas harga setor tidak ditolak, hanya peringatan merah "Ibu rugi Rp … per pcs".
+  Masa simpan + pilihan cepat 30/45/60/90.
+- Harga modal disalin ke baris tagihan saat tagihan dibuat (seperti harga setor), jadi mengubahnya tidak mengubah untung tagihan lama. Harga modal tidak pernah muncul di nota, pesan WhatsApp, atau timeline agen.
 
 **Toko:** kiri tabel (Toko + alamat · Area · WhatsApp + tombol buka chat saat diarahkan · Kiriman terakhir), kanan kartu **Sebaran toko** 340 menempel.
 - Peta tanpa ubin: titik toko di posisi koordinatnya (bujur dikali cos lintang), latar kisi halus, penanda U. Arahkan ke baris = titiknya membesar kobalt, dan sebaliknya; klik titik membuka lembar toko.
@@ -554,8 +589,13 @@ Kanan 384 menempel: surat jalan yang **terisi sambil mengisi** (baris produk mun
 Pindah halaman dengan isian yang belum disimpan menanyakan "Tinggalkan kiriman ini?". `?toko=id` memilih toko lebih dulu, `?salin=id` menyalin isi kiriman lain.
 
 ### 6.6 Laporan sisa
-Pilih toko + periode, lalu dua kartu pilihan berdampingan: **"Isi manual"** dan **"Foto nota atau rak"** (area seret bergaris putus-putus, JPG/PNG maks 5 MB).
-Isi manual: tabel produk dengan stok awal (baca saja), stepper sisa dan retur. "Konfirmasi laporan" aktif setelah semua terisi.
+**Papan (lebar penuh, tanpa kolom samping).** Kepala halaman tanpa tombol, tanpa strip statistik: semua angka ringkas ada di kartu Tutup buku, supaya tidak ada angka yang muncul dua kali.
+- **Tutup buku:** satu kartu. Kiri: angka besar "12 dari 15 toko beres" + kalimat "n toko lagi sebelum semua tagihan bisa dibuat", lalu deret petak, satu petak satu toko (beres = hitam timbul, perlu dicek = merah dengan ikon segitiga, belum lapor = slot kosong berarsir), petak naik bergantian sekali saat halaman dibuka (tanpa animasi bila reduced motion). Legenda di bawahnya hanya menghitung yang belum beres. Kanan: "Tutup buku Desember, 3 hari lagi" dengan deret tanggal dari hari ini (bingkai hitam) sampai tanggal tutup (hitam penuh), paling banyak 7 hari. Bawah: antrian toko yang belum beres, satu baris satu toko: avatar, nama, satu kalimat masalah ("Angkanya lebih 7 pcs dari stok. Cek sisa Nastar, Rempeyek dan Opak." / "Belum lapor. 50 pcs dititipkan bulan ini."), lalu aksi (WA dan Dari foto sebagai tombol ikon, Isi laporan atau Perbaiki). Hanya baris pertama yang tombolnya hitam. Lebih dari 6 toko: 5 dulu + "Tampilkan n toko lagi". Semua beres: antrian diganti pita kobalt "n tagihan menunggu persetujuan Ibu" + Buka persetujuan. Di HP kalender pindah ke bawah petak dan aksi antrian memenuhi lebar.
+- **Sisa di rak toko:** satu baris satu toko, satu kolom satu produk (ikon + nama pendek, kolom dari data). Sel = angka sisa, diwarnai menurut bagian stok yang belum terjual (sisa + retur ÷ stok): di bawah 30% polos, 30–60% abu muda, lebih dari 60% merah muda (sama dengan laku < 40%). 0 redup, tidak dititipkan "–", lebih dari stok = garis merah, titik kecil di pojok = ada retur. Legenda di atas tabel: "Sisa di bawah 30% stok", "30 sampai 60%", "Lebih dari 60%", "Melebihi stok" (hanya bila ada), "Ada retur". Kolom Laku untuk toko janggal: "Ditahan / perlu dicek" (jumlah lebihnya cukup disebut di antrian). Ujung baris: laku % (nada `nadaLaku`), tanggal dan sumber lapor, atau chip terkunci (Disetujui/Terkirim/Lunas). Seluruh baris adalah tautan ke isian. Baris kaki "Total sisa" per produk. Urutan: Paling sepi (default) / Terbaru / Nama. Tablet: kolom tanggal dilepas, kepala produk tinggal ikon. HP: kartu per toko, produk jadi deretan ikon + angka dengan legenda ikon di atas.
+
+**Isian satu toko.** Segmen "Isi manual | Dari foto" (radiogroup) dengan satu kalimat penjelas di sampingnya.
+Isi manual: tabel produk dengan stok (baca saja), stepper sisa dan retur. Sisa yang belum diisi tampil kosong (bukan 0); tombol "Habis" mengisi 0. Kartu ringkas: "Sudah diisi n dari N produk" + bilah segmen, lalu setelah lengkap "Terjual x pcs, y% dari stok". "Konfirmasi laporan" aktif setelah semua terisi. HP: isian dulu, ringkasan dan tombol di bawahnya.
+Dari foto: area seret bergaris putus-putus (JPG/PNG maks 5 MB) + kartu "Supaya angkanya terbaca" (tiga kiat) di sampingnya.
 
 ### 6.7 Konfirmasi foto ★
 Kepala dengan rangkaian tahap Unggah → Cek hasil baca → Simpan.
@@ -564,8 +604,23 @@ Kepala dengan rangkaian tahap Unggah → Cek hasil baca → Simpan.
 - Kaki: kalimat status + "Isi manual" + tombol utama "Simpan laporan" (nonaktif sampai semua produk dikenali).
 - Simpan → toast "Laporan Warung Bu Sari tersimpan · belum lapor tinggal 1", Beranda ikut berubah.
 
-### 6.8 Agen
-Kartu gelap besar berisi kolom perintah dan chip contoh, lalu tabel riwayat tugas (instruksi, pil status, jatah langkah, waktu).
+### 6.8 Agen ("meja kerja agen")
+Tujuan: tahu apa yang perlu Ibu lakukan sekarang, lalu memberi pekerjaan tanpa harus tahu kalimat yang dipahami agen. Bukan aplikasi chat: pekerjaan agen sedikit dan hasilnya angka yang diputuskan di Persetujuan, jadi bentuknya papan tugas yang bicara seperlunya. Tiga lapis, dari atas:
+- **Kabar dari agen** (kartu gelap `g-ink` + kilau kobalt, r 28; kiri ucapan, kanan panel putih 300 dengan satu tindakan). Agen bicara satu kali, sebagai gelembung (22/32 500, HP 18/27, sudut kiri atas runcing ke arah maskot 48). Isi menurut keadaan:
+  - *Menunggu Ibu:* ucapan = kalimat hasil tugas; panel "Total yang akan ditagih" Rp besar + **Buka persetujuan** (kobalt, satu-satunya tombol kobalt di layar) + tautan "Lihat jejak kerja". Jumlah tagihan tidak diulang di panel karena sudah ada di ucapan.
+  - *Berjalan:* "Saya sedang mengerjakan “…”. Sekarang langkah n: …", panel "n dari m langkah" dengan bilah bersegmen (hitam = selesai, kobalt berdenyut pelan = sedang; diam bila gerak dikurangi) + **Lihat agen bekerja**. Daftar dimuat ulang tiap 2 dtk.
+  - *Tawaran:* pekerjaan pertama yang datanya siap dan belum pernah dikerjakan ("Kiriman Januari bisa saya hitung sekarang dari laporan sisa Desember. Mau saya buatkan usulannya?"), panel nama pekerjaan + bulan + **Ya, kerjakan** + "4 langkah, lalu Ibu memeriksa."
+  - *Tidak ada apa-apa:* hanya ucapan, tanpa panel.
+  - < 1100: panel di bawah ucapan, angka kiri, tombol kanan. HP: panel bertumpuk, tombol selebar panel.
+- **Minta agen mengerjakan** (kartu putih): satu kartu per pekerjaan (Rekap dan tagih, Hitung usulan kiriman), berdampingan (≥ 340 px, HP bertumpuk).
+  - Kepala: ikon hitam timbul 40, nama pekerjaan, pemilih bulan (Headless UI Listbox, tombol putih kecil; popover berisi bulan + apa yang sudah dikerjakan agen untuk bulan itu). Bulan hanya yang punya kiriman terkirim; pilihan awal = bulan terbaru yang belum dikerjakan dan ada isinya.
+  - Kesiapan data: kartu tagih memakai bilah petak per toko "Laporan sisa Desember, 13 dari 15 toko" (sama dengan papan Laporan sisa). Kartu usulan cukup satu kalimat sumbernya, supaya bilah yang sama tidak muncul dua kali.
+  - Catatan tugas sebelumnya bertitik (kobalt = menunggu/berjalan, abu = selesai, merah = berhenti) dan bertaut ke tugasnya.
+  - Rencana langkah: ikon tool 34 bergaris putus dari maskot sampai lingkaran inisial Ibu, nama langkah ditulis sebagai satu kalimat di bawahnya ("…, lalu Ibu memutuskan." / "…, lalu berhenti." bila tidak ada yang baru). Langkahnya dari `AgenTakar::rencana()` atas data saat ini, jadi jujur.
+  - Kaki: akibatnya dalam satu kalimat + tombol putih **Jalankan** / **Hitung ulang** (sudah pernah) / **Jalankan lagi** (berhenti). Semua tombol kartu putih: tindakan utama selalu ada di Kabar.
+  - **Tulis sendiri:** satu baris di bawah kartu (pensil, kolom, tombol putih kecil). Enter menjalankan. Di bawahnya penjelasan + contoh kalimat, atau galat validasi merah.
+  - Tidak ada `<form>`: Enter di tombol Listbox tidak boleh menjalankan agen. Selama ada tugas berjalan semua tombol dan pemilih dimatikan.
+- **Riwayat tugas** (kartu putih), dikelompokkan per bulan dikerjakan. Baris: ikon jenis pekerjaan 36 (merah dengan segitiga bila berhenti), #id + instruksi, satu baris hasil (merah bila berhenti), pil status, tanggal dan jam. Tugas yang sedang tampil di Kabar tidak diulang di sini. Jalur langkah lengkap hanya ada di detail tugas.
 
 ### 6.9 Detail tugas agen ★
 Tujuan: melihat agen bekerja lalu menyerahkan keputusan ke Ibu. Aksi utama: "Buka persetujuan" (kartu serah terima).
@@ -612,33 +667,47 @@ Kepala dengan segmen Semua 15 · Siap 12 · Ditahan 1 · Belum lapor 2.
 - **Dock** §4.12 menyetujui semua yang dicentang. Tolak membuka dialog alasan.
 - Keadaan memuat dan galat: §4.16.
 
-### 6.11 Tagihan ★ ("toples takar")
+**Toko (tambahan):** nama pemilik (opsional) dipakai menyapa di semua pesan WhatsApp ("Halo Bu Sari, …"; kosong = nama toko) dan sebagai variabel `{pemilik}` di templat Pengaturan.
+Tipe toko (Warung, Kantin, Koperasi, Kedai, Toko kelontong, Minimarket, Lainnya) dipilih dengan chip, tampil di baris tabel ("Kantin · Coblong · alamat") dan sub judul lembar rincian.
+**Titipan awal** di form: barang yang sudah ada di toko sebelum dicatat, satu stepper per produk. Menjadi stok awal bulan berjalan saja; bulan sesudahnya stok awal kembali dari laporan sisa (tanpa laporan = data kurang).
+Hanya muncul untuk toko yang belum punya laporan sisa dan belum dikirimi sebelum bulan ini; setelah itu terkunci (kotak putus-putus dengan ikon gembok). Tercatat di Riwayat sebagai "Titipan awal di toko".
+
+### 6.11 Tagihan ★ ("kaleng tagihan")
 Tujuan: melihat uang mana yang sudah masuk, menagih yang belum, dan mencatat yang sudah dibayar. Aksi utama: "Tandai lunas" pada tagihan yang dipilih.
-Elemen khas: toples takar §4.17.
-- **Kepala:** judul "Tagihan" + kalimat penjelas; di kanan segmen periode Sep · Okt · Nov · Des, tiap tombol berisi **toples kecil** yang terisi sesuai persen lunas
+Elemen khas: kaleng tagihan 3D §4.17.
+- **Kepala:** judul "Tagihan" + kalimat penjelas; di kanan segmen periode (4 bulan terakhir yang punya tagihan; data contoh Okt · Nov · Des), tiap tombol berisi **toples kecil** yang terisi sesuai persen lunas
   (bingkai merah jika ada yang telat). Periode awal = periode yang masih punya uang belum masuk (November di sampel), bukan bulan berjalan yang masih draf.
-- **Kiri (5), toples:** nama periode, angka besar "Rp 3.890.000 sudah masuk" 40/600, kalimat "dari Rp 6.030.000 yang ditagih. 11 dari 15 toko lunas.",
-  pil merah "Rp 2.140.000 belum masuk, 2 telat ↓" (tombol, menggulir ke tagihan telat). Di bawahnya rak abu berisi toples dan legenda.
+- **Susunan:** desktop kiri (5) = kartu ringkasan lalu panggung kaleng (lengket di atas saat menggulir); kanan (7) = daftar lalu **umur piutang**. Tablet: ringkasan selebar penuh, kaleng dan daftar berdampingan.
+  HP: **ringkasan → daftar → umur piutang → kaleng** (urutan lewat `grid-template-areas`, bukan DOM).
+- **Umur piutang (semua bulan):** tagihan terkirim yang belum lunas, total sama dengan "Belum dibayar" di Beranda. Dikelompokkan dari **jatuh tempo**, bukan tanggal kirim
+  (di data contoh semua tagihan terbuka dikirim Desember, jadi kelompok dari tanggal kirim akan menumpuk di satu kelompok): Belum jatuh tempo · Telat 1–30 · 31–60 · > 60 hari.
+  Satu batang bertumpuk (belum jatuh tempo = kobalt pucat berbingkai, telat = merah makin tua makin lama), lalu empat ubin kelompok (nominal + jumlah tagihan; HP 2 × 2). Kelompok kosong berbingkai tipis, pudar, "–".
+  Nama toko tidak diulang di sini karena sudah ada di daftar tepat di atasnya (hanya tooltip). Tagihan disetujui tapi belum dikirim belum punya jatuh tempo, jadi disebut terpisah di bawah.
+- **Untung kotor, grafik Untung:** modal kosong = batang putus-putus (bukan 0), rugi = batang merah setinggi nilai ruginya, tooltip "Rugi Rp …".
+- **Ringkasan:** nama periode, angka besar "Rp 3.890.000 sudah masuk" 40/600 (naik pelan saat ada yang lunas), kalimat "dari Rp 6.030.000 yang ditagih. 11 dari 15 toko lunas.",
+  pil merah "Rp 2.140.000 belum masuk, 2 telat ↓" (menggulir ke tagihan teratas) dan tombol "Ingatkan 2 toko yang telat" (hanya jika ada yang telat).
   - Belum ada yang dikirim: "Rp 5.038.000 siap ditagih". Sudah dikirim, belum ada yang lunas: "Rp X menunggu dibayar". Semua lunas: pil kobalt "Lunas semua, rata-rata 5 hari setelah dikirim".
-  - Bulan berjalan yang masih draf semua: "12 tagihan masih draf", toples berisi slot draf bertitik, tombol kobalt "Buka persetujuan". Tagihan baru masuk toples setelah disetujui.
-- **Kanan (7), daftar tagihan:** dikelompokkan menurut tindakan: Telat dibayar (merah) → Menunggu dibayar → Siap dikirim → Lunas (dilipat jika lebih dari 3 dan periode belum lunas semua).
+  - Bulan berjalan yang masih draf semua: "12 tagihan masih draf", kaleng berisi bungkus draf abu, tombol kobalt "Buka persetujuan". Tagihan baru masuk kaleng setelah disetujui.
+- **Ingatkan yang telat:** lembar samping berisi satu baris per toko telat (nama, rupiah, telat N hari) dengan tombol "WA" masing-masing. Satu klik tidak bisa membuka beberapa chat WA,
+  jadi Ibu mengirim satu per satu. Tidak ada tanda "terkirim" karena pengingat tidak dicatat.
+- **Daftar tagihan:** dikelompokkan menurut tindakan: Telat dibayar (merah) → Menunggu dibayar → Siap dikirim → Lunas (dilipat jika lebih dari 3 dan periode belum lunas semua).
   Desember juga menampilkan kotak "12 tagihan masih draf" (tautan ke Persetujuan), tagihan Ditolak (dicoret), dan catatan toko yang belum punya tagihan.
   - Baris: avatar · nama (tombol, `aria-expanded`) + keterangan ("Telat 18 hari · jatuh tempo 10 Des", "Jatuh tempo 30 Des, 2 hari lagi", "Lunas 5 Des") · jumlah · panah.
   - Baris terpilih terbuka: **jejak tagihan** (Dikirim → Jatuh tempo → Hari ini/Telat → Lunas; ruas setelah jatuh tempo merah) lalu aksi:
     telat/menunggu = kobalt "Tandai lunas" + putih "Ingatkan lewat WA" (tidak mengubah status) + "Lihat nota";
     siap dikirim = kobalt "Kirim lewat WA" (wa.me, lalu tercatat terkirim); lunas = putih "Lihat nota" + "Batalkan lunas" (hanya untuk yang baru ditandai).
-  - Mengarahkan ke baris menyorot bloknya di toples, dan sebaliknya. Klik blok memilih barisnya. Daftar adalah jalur keyboard; toples `aria-hidden`.
-- **Tandai lunas:** blok jatuh ke tumpukan lunas (§4.17), angka langsung berubah, konfirmasi di atas daftar "Koperasi Karyawan Sinar lunas. Rp 486.000 masuk." + tombol "Batalkan" (8 dtk),
-  baris berikutnya yang belum lunas terpilih dan difokus. Beranda, badge Tagihan, tugas telat, dan notifikasi ikut berubah.
-  Blok yang baru ditandai lunas ditaruh di baris lunas teratas (tumpukan lama tidak teracak). Di HP, layar digulir dulu ke toples supaya jatuhnya terlihat.
+  - Pindah periode memilih ulang tagihan yang paling perlu ditindak (id tagihan = id toko, jadi pilihan tidak dibawa dari bulan lain).
+- **Tandai lunas:** bungkus jatuh ke kaleng (§4.17) setelah server mengonfirmasi, konfirmasi di atas daftar "Koperasi Karyawan Sinar lunas. Rp 486.000 masuk." + tombol "Batalkan" (8 dtk),
+  baris berikutnya yang belum lunas terpilih dan difokus. Server kembali ke **periode yang sama** (`?periode=`), jadi melunasi tagihan terakhir sebulan tidak memindah halaman ke bulan lain dan tutup kaleng terlihat terpasang. Tombol tidak bisa mengirim dua kali selama permintaan berjalan. Halaman tidak menggulir ke kaleng (di HP Ibu tetap di daftar; kaleng memutar perubahannya saat terlihat).
+  Beranda, badge Tagihan, tugas telat, dan notifikasi ikut berubah.
 - **Beranda:** angka "Belum dibayar" (tombol ke Tagihan) = semua tagihan terkirim yang belum lunas. Perlu tindakan memuat **satu** tugas telat (yang paling lama) supaya baris kartu tidak menggantung;
   sisanya di Tagihan. Notifikasi "telat bayar" menampilkan toko yang paling lama telat dan hilang jika tidak ada.
 - **Nota:** "Lihat nota" membuka **lembar samping** (HP: dari bawah) berisi nota yang sama dengan Persetujuan (fungsi bersama), stempel "✓ Lunas" kobalt atau "Telat" merah,
   rincian dikirim / jatuh tempo / status, tombol "Cetak nota" (`@media print` hanya mencetak nota) dan "Tandai lunas" jika belum lunas.
 - **Aturan data:** status tagihan `draft → approved → sent → paid` (`rejected`). **Jatuh tempo = dikirim + 7 hari (asumsi, PRD belum mengatur; perlu dikonfirmasi)**.
   Toko belum lapor dan ditahan tidak punya tagihan. Tidak ada bayar sebagian, QRIS, atau "kirim semua" (wa.me membuka satu chat per toko).
-- **HP:** toples 194 × 196, keterangan baris dipendekkan ("Telat 18 hari"), nama boleh dua baris, aksi melebar penuh.
-- Keadaan memuat dan galat: §4.16 (toples kerangka berisi blok abu; galat di daftar dengan "Coba lagi").
+- **Panggung:** desktop `clamp(420px, 100vh − 400px, 580px)`; tablet sampai 600; HP 460. Lebar panggung < 460 px: label "Masuk" dipendekkan, kartu nama disembunyikan, tutup boleh terpotong di tepi.
+- Keadaan memuat: panggung kosong sampai mesin siap (maks. 3,5 dtk), lalu 3D atau cadangan 2D. Galat di daftar dengan "Coba lagi" (§4.16).
 
 ### 6.12 Kiriman berikutnya (Rekomendasi) ★
 Tujuan: memutuskan kiriman Januari per toko. Aksi utama: **Jadikan draf kiriman** (dock).
@@ -682,7 +751,7 @@ Tabel kronologis per hari: avatar pemilik atau simpul agen kecil, kalimat aksi, 
 | ≤ 1280 | Pil akun hanya avatar, nama usaha disembunyikan, item menu lebih rapat, sapaan 34 |
 | 1100–1279 | Beranda: Perlu tindakan penuh (4 kartu sejajar); Agen (4) + grafik (8); Laporan sisa + Titipan terjual (6 + 6, waffle maks. 248 di tengah). Agen selalu berpasangan dengan kartu yang tingginya lentur supaya tidak ada ruang kosong |
 | 768–1099 | Tanpa bilah atas, navigasi bawah. Beranda: Perlu tindakan paling atas (kartu tugas 2 kolom), lalu Agen + grafik, lalu Laporan sisa + Titipan terjual. Panel kanan tidak menempel |
-| < 768 | Satu kolom, padding 12–16. Angka utama jadi ubin. Kartu tugas 1 kolom, filter pil digulir. Tabel ringkas (§4.6), langkah agen tanpa chevron, dock di atas navigasi bawah. Grafik ikut container query. Foto: nama produk satu baris penuh, stepper Sisa/Retur berdampingan. Heatmap: label toko 2 baris, ikon produk saja. Dialog jadi lembar bawah. Segmen boleh digulir |
+| < 768 | Satu kolom, padding 12–16. Angka utama jadi ubin. Kartu tugas 1 kolom, filter pil digulir. Tabel ringkas (§4.6), langkah agen tanpa chevron, dock di atas navigasi bawah (≤ 1099: dock Persetujuan jadi kartu putih berbingkai warna `aplikasi`, supaya tidak ada dua bar hitam bertumpuk). Grafik ikut container query. Foto: nama produk satu baris penuh, stepper Sisa/Retur berdampingan. Heatmap: label toko 2 baris, ikon produk saja. Dialog jadi lembar bawah. Segmen boleh digulir |
 | 640–1099 | Nota tagihan maksimal 520px di tengah |
 
 Tidak boleh ada gulir horizontal di halaman, kecuali di dalam JSON dan segmen. Sampel diuji di 1440, 1280, 1100, 1024, 768, 390, dan 360, termasuk sesudah interaksi (tolak, setujui, simpan foto). Target sentuh minimal 32×32 di desktop, 40×40 di HP.
@@ -803,7 +872,7 @@ Ikon `lucide-react`. Adegan 3D: `npm i three@0.188`, dipisah ke chunk sendiri (`
 - Sorot baris di foto asli bergantung pada apakah model mengembalikan koordinat. Jika tidak, sorot hanya di daftar hasil baca.
 - Jika survei P9 memilih model persentase, kolom harga setor di nota diganti "harga jual × (1 − persen toko)".
 - Ikon Lucide dimuat dari CDN. Jika gagal dimuat, halaman tetap jalan tanpa ikon. Di aplikasi pakai `lucide-react` agar tidak bergantung jaringan.
-- Layar 6.6, 6.8, 6.13 dan Pengaturan tidak ada di sampel; di React dibangun dari komponen §4. Hanya Login (6.1) dan item menu "Keluar" yang belum ada (login dipasang terakhir); semua tombol lain sudah menuju layarnya.
+- Layar 6.6, 6.8, 6.13 dan Pengaturan tidak ada di sampel; di React dibangun dari komponen §4. Login (6.1) dan "Keluar" sudah terpasang; layar Breeze lain (daftar, lupa kata sandi, profil) masih tampilan bawaan dan tidak ditautkan dari login.
 - Semua layar React menyimpan data di sesi (`App\Support\GudangSesi`, diisi `IsiAwal`) karena backend belum ada. Baca foto nota (`PembacaNota`) dan perencana agen (`AgenTakar`) masih tiruan. Daftar data contoh vs data yang wajib diisi ada di `docs/DATA-DUMMY.md`.
 - Adegan 3D (pulau agen §6.9, meja packing §6.12) di React: `resources/js/lib/tiga/mesin.js` adalah port langsung dari sampel, satu renderer dan satu canvas yang dipindah antar halaman, dimuat lewat `import()` (chunk `mesin`, ±600 KB). Jika mesin tidak siap dalam 3,5 detik atau WebGL tidak ada, halaman memakai tampilan 2D.
 - Aturan yang belum diatur PRD: kiriman yang sudah **dikirim tidak bisa diubah atau dihapus** (jumlahnya dasar stok dan tagihan). Koreksi memakai kiriman baru atau fitur koreksi yang perlu diputuskan.

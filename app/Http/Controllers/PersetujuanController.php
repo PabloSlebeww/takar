@@ -43,9 +43,9 @@ class PersetujuanController extends Controller
                 'waKirim' => $tg && in_array($tg['status'], ['approved', 'sent'], true) ? Ringkasan::wa($x['wa'], $this->ringkasan->pesanTagihan($tg)) : null,
                 'pesan' => $tg ? $this->ringkasan->pesanTagihan($tg) : null,
                 'waMinta' => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)
-                    ? Ringkasan::wa($x['wa'], "Halo {$x['nama']}, boleh minta laporan sisa titipan {$usaha} bulan {$bulan}? Cukup foto nota atau raknya. Terima kasih.") : null,
+                    ? Ringkasan::wa($x['wa'], 'Halo '.Ringkasan::sapaan($x).", boleh minta laporan sisa titipan {$usaha} bulan {$bulan}? Cukup foto nota atau raknya. Terima kasih.") : null,
                 'waTanya' => $t['status'] === 'janggal'
-                    ? Ringkasan::wa($x['wa'], "Halo {$x['nama']}, laporan sisa {$bulan} sepertinya belum cocok (sisa + retur {$r['lapor']}, stok {$r['stok']}). Boleh dicek lagi? Terima kasih.") : null,
+                    ? Ringkasan::wa($x['wa'], 'Halo '.Ringkasan::sapaan($x).", laporan sisa {$bulan} sepertinya belum cocok (sisa + retur {$r['lapor']}, stok {$r['stok']}). Boleh dicek lagi? Terima kasih.") : null,
             ];
         }
 

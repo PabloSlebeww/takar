@@ -53,14 +53,7 @@ export default function LaporanIsi(props) {
                 </>
             ) : (
                 <>
-                    <div className="lk-pilih" role="radiogroup" aria-label="Cara mengisi laporan">
-                        <KartuCara nilai="manual" cara={cara} setCara={setCara} ikon="keyboard" judul="Isi manual">
-                            Ketik sisa dan retur tiap produk dari catatan toko.
-                        </KartuCara>
-                        <KartuCara nilai="foto" cara={cara} setCara={setCara} ikon="camera" judul="Foto nota atau rak">
-                            Agen membaca angkanya dari foto, Ibu tinggal memeriksa.
-                        </KartuCara>
-                    </div>
+                    <PilihCara cara={cara} setCara={setCara} />
                     {cara === 'manual' ? <Manual {...props} /> : <Unggah toko={toko} />}
                 </>
             )}
@@ -68,33 +61,32 @@ export default function LaporanIsi(props) {
     );
 }
 
-function KartuCara({ nilai, cara, setCara, ikon, judul, children }) {
-    const pilih = cara === nilai;
+const CARA = [
+    ['manual', 'keyboard', 'Isi manual', 'Ketik sisa dan retur tiap produk dari catatan toko.'],
+    ['foto', 'camera', 'Dari foto', 'Agen membaca angkanya dari foto nota atau rak, Ibu tinggal memeriksa.'],
+];
+
+/** Dua cara mengisi, sebagai segmen (radiogroup): panah kiri/kanan berpindah. */
+function PilihCara({ cara, setCara }) {
+    const geser = (e) => {
+        if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        const lain = cara === 'manual' ? 'foto' : 'manual';
+        setCara(lain);
+        e.currentTarget.parentElement.querySelector(`[data-cara="${lain}"]`)?.focus();
+    };
     return (
-        <button
-            type="button"
-            role="radio"
-            aria-checked={pilih}
-            tabIndex={pilih ? 0 : -1}
-            className={`lk-cara ${pilih ? 'on' : ''}`}
-            onClick={() => setCara(nilai)}
-            onKeyDown={(e) => {
-                if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-                    e.preventDefault();
-                    const lain = nilai === 'manual' ? 'foto' : 'manual';
-                    setCara(lain);
-                    e.currentTarget.parentElement.querySelector(`[data-cara="${lain}"]`)?.focus();
-                }
-            }}
-            data-cara={nilai}
-        >
-            <span className="tile pt lg"><Ikon nama={ikon} /></span>
-            <span>
-                <b>{judul}</b>
-                <small>{children}</small>
-            </span>
-            <i className="lk-rad" aria-hidden="true" />
-        </button>
+        <div className="lk-cw">
+            <div className="seg lk-seg" role="radiogroup" aria-label="Cara mengisi laporan">
+                {CARA.map(([k, ikon, judul]) => (
+                    <button key={k} type="button" role="radio" aria-checked={cara === k} tabIndex={cara === k ? 0 : -1} data-cara={k} onClick={() => setCara(k)} onKeyDown={geser}>
+                        <Ikon nama={ikon} />
+                        {judul}
+                    </button>
+                ))}
+            </div>
+            <small>{CARA.find((c) => c[0] === cara)[3]}</small>
+        </div>
     );
 }
 
@@ -156,18 +148,20 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
                                 </div>
                             </div>
                             <div role="cell" data-lab="Sisa">
-                                {hanyaBaca ? <b className="lk-v">{b.sisa}</b> : <Stepper value={b.sisa} onChange={(v) => ubah(b.produkId, 'sisa', v)} label={`Sisa ${b.nama}`} peringatan={b.janggal} />}
+                                {hanyaBaca ? <b className="lk-v">{b.sisa}</b> : <Stepper value={b.sisa} onChange={(v) => ubah(b.produkId, 'sisa', v)} label={`Sisa ${b.nama}`} peringatan={b.janggal} kosong={!diisi.has(b.produkId)} />}
                             </div>
                             <div role="cell" data-lab="Retur">
                                 {hanyaBaca ? <b className="lk-v">{b.retur}</b> : <Stepper value={b.retur} onChange={(v) => ubah(b.produkId, 'retur', v)} label={`Retur ${b.nama}`} peringatan={b.janggal} />}
                             </div>
                             <div role="cell" className="lk-t" data-lab="Terjual">
                                 {!diisi.has(b.produkId) && !hanyaBaca ? (
-                                    <span className="lk-blm">belum diisi</span>
+                                    <button type="button" className="lk-habis" onClick={() => ubah(b.produkId, 'sisa', 0)} aria-label={`${b.nama} habis terjual, sisa 0`}>
+                                        Habis
+                                    </button>
                                 ) : b.janggal ? (
                                     <span className="lk-bad"><Ikon nama="triangle-alert" />lebih {-b.terjual}</span>
                                 ) : b.terjual == null ? (
-                                    '—'
+                                    <span className="lk-blm">belum bisa dihitung</span>
                                 ) : (
                                     <b>{b.terjual}</b>
                                 )}
@@ -180,12 +174,12 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
             </section>
 
             <aside className="c4 sticky">
-                <RingkasLaporan hasil={hasil} periode={periode} lengkap={lengkap || hanyaBaca}>
+                <RingkasLaporan hasil={hasil} periode={periode} lengkap={lengkap || hanyaBaca} terisi={diisi.size} jumlah={baris.length}>
                     {!hanyaBaca && (
                         <>
                             <p className="lk-note" role="status">
                                 {!lengkap
-                                    ? `${belum} produk belum diisi sisanya. Isi 0 jika habis.`
+                                    ? `${belum} produk belum diisi. Ketik 0 atau tekan Habis untuk yang terjual semua.`
                                     : hasil.janggal
                                       ? 'Ada sisa + retur yang lebih dari stok. Boleh disimpan, tapi tagihannya ditahan sampai dicek.'
                                       : 'Semua produk terisi. Periksa sekali lagi, lalu konfirmasi.'}
@@ -256,9 +250,10 @@ function Unggah({ toko }) {
                 <span className="tile"><Ikon nama="camera" /></span>
                 <div>
                     <h2 id="lk-u">Foto nota atau rak {toko.nama}</h2>
-                    <small>Pastikan semua baris terlihat dan tidak buram. Hasil baca bisa Ibu ubah sebelum disimpan.</small>
+                    <small>Foto nota dari toko, atau foto raknya langsung.</small>
                 </div>
             </div>
+            <div className="lk-upg">
             <div
                 className={`lk-drop ${seret ? 'over' : ''} ${pratinjau ? 'ada' : ''}`}
                 onDragOver={(e) => {
@@ -299,6 +294,24 @@ function Unggah({ toko }) {
                     </button>
                 )}
                 <input ref={masuk} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => pilih(e.target.files?.[0])} />
+            </div>
+            <aside className="lk-tips" aria-labelledby="lk-tj">
+                <h3 id="lk-tj">Supaya angkanya terbaca</h3>
+                <ul>
+                    <li>
+                        <Ikon nama="image" />
+                        <span><b>Semua baris masuk bingkai.</b> Nama produk dan angka sisanya terlihat dalam satu foto.</span>
+                    </li>
+                    <li>
+                        <Ikon nama="zoom-in" />
+                        <span><b>Tegak dan tidak buram.</b> Foto di tempat terang, tahan HP sebentar sebelum memotret.</span>
+                    </li>
+                    <li>
+                        <Ikon nama="scan-text" />
+                        <span><b>Ibu tetap memeriksa.</b> Angka yang ragu ditandai, dan semuanya bisa diubah sebelum disimpan.</span>
+                    </li>
+                </ul>
+            </aside>
             </div>
             {galat && (
                 <div className="alert" role="alert">

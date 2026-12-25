@@ -31,11 +31,24 @@ class LaporanController extends Controller
         $periode = $this->gudang->periodeBerjalan();
         $lalu = Siklus::geser($periode, -1);
         $toko = [];
+        $adaProduk = [];
         foreach ($ringkasan->toko($periode) as $tid => $t) {
             if ($t['status'] === 'kosong') {
                 continue;
             }
             $r = $t['rekap'];
+            // Isi rak per produk: stok (null bila sisa bulan lalu tidak diketahui), sisa, retur, terjual.
+            $item = [];
+            foreach ($r['baris'] as $pid => $b) {
+                $adaProduk[$pid] = true;
+                $item[] = [
+                    'produkId' => $pid,
+                    'stok' => $b['stokAwal'] === null ? null : $b['stokAwal'] + $b['kirim'],
+                    'sisa' => $b['sisa'],
+                    'retur' => $b['retur'],
+                    'terjual' => $b['terjual'],
+                ];
+            }
             $toko[] = [
                 'id' => $tid,
                 'nama' => $d['toko'][$tid]['nama'],
@@ -48,11 +61,13 @@ class LaporanController extends Controller
                 'sisa' => $r['laporan'] ? array_sum(array_map(fn ($b) => $b['sisa'] ?? 0, $r['baris'])) : null,
                 'retur' => $r['laporan'] ? array_sum(array_map(fn ($b) => $b['retur'] ?? 0, $r['baris'])) : null,
                 'lebih' => $r['status'] === 'janggal' ? $r['lapor'] - $r['stok'] : null,
+                'persen' => $r['status'] === 'siap' && $r['stok'] > 0 ? (int) round($r['pcs'] / $r['stok'] * 100) : null,
+                'item' => $item,
                 'sumber' => $r['laporan']['sumber'] ?? null,
                 'dikonfirmasi' => $r['laporan']['dikonfirmasi'] ?? null,
                 'laluDikonfirmasi' => $d['laporan'][$tid.'|'.$lalu]['dikonfirmasi'] ?? null,
                 'pengingat' => in_array($r['status'], ['belum_lapor', 'data_kurang'], true)
-                    ? Ringkasan::wa($d['toko'][$tid]['wa'], "Halo {$d['toko'][$tid]['nama']}, boleh minta laporan sisa titipan {$d['pengaturan']['usaha']} bulan ".Siklus::namaBulan($periode).'? Cukup foto nota atau raknya lalu kirim ke sini. Terima kasih.')
+                    ? Ringkasan::wa($d['toko'][$tid]['wa'], 'Halo '.Ringkasan::sapaan($d['toko'][$tid]).", boleh minta laporan sisa titipan {$d['pengaturan']['usaha']} bulan ".Siklus::namaBulan($periode).'? Cukup foto nota atau raknya lalu kirim ke sini. Terima kasih.')
                     : null,
             ];
         }
@@ -61,6 +76,11 @@ class LaporanController extends Controller
             'periode' => ['kode' => $periode, 'nama' => Siklus::namaPeriode($periode), 'bulan' => Siklus::namaBulan($periode)],
             'toko' => $toko,
             'sorot' => $request->integer('sorot') ?: null,
+            // Kolom rak: produk yang ada di toko mana pun bulan ini, urut seperti daftar produk.
+            'produk' => collect($d['produk'])->filter(fn ($p) => isset($adaProduk[$p['id']]))
+                ->map(fn ($p) => ['id' => $p['id'], 'nama' => $p['nama'], 'namaPendek' => $p['namaPendek'] ?: $p['nama'], 'ikon' => $p['ikon']])
+                ->values()->all(),
+            'tutup' => $this->tutup($periode),
         ]);
     }
 
@@ -158,6 +178,15 @@ class LaporanController extends Controller
         abort_unless($milik && Storage::disk(self::DISK)->exists('laporan-foto/'.$berkas), 404);
 
         return Storage::disk(self::DISK)->response('laporan-foto/'.$berkas, null, ['Cache-Control' => 'private, max-age=3600']);
+    }
+
+    /** Hari terakhir periode dan sisa harinya dari hari ini (demo: 28 Des, tinggal 3 hari). */
+    private function tutup(string $periode): array
+    {
+        $akhir = \Illuminate\Support\Carbon::parse($periode.'-01')->endOfMonth()->startOfDay();
+        $hari = (int) \Illuminate\Support\Carbon::parse($this->gudang->hariIni())->startOfDay()->diffInDays($akhir, false);
+
+        return ['tanggal' => $akhir->day.' '.substr(Siklus::namaBulan($periode), 0, 3), 'hari' => max(0, $hari)];
     }
 
     /** Data bersama Isi manual dan Konfirmasi foto. */

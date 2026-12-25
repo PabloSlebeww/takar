@@ -9,7 +9,7 @@ import { tanggalPanjang, tanggalSedang } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
 
 const TEMPO = [3, 7, 14, 30];
-const LABEL_VAR = { toko: 'Nama toko', periode: 'Bulan', usaha: 'Nama usaha', rincian: 'Rincian produk', total: 'Total bayar', jatuh_tempo: 'Jatuh tempo' };
+const LABEL_VAR = { pemilik: 'Nama pemilik toko', toko: 'Nama toko', periode: 'Bulan', usaha: 'Nama usaha', rincian: 'Rincian produk', total: 'Total bayar', jatuh_tempo: 'Jatuh tempo' };
 const rapikanWa = (s) => {
     const d = String(s ?? '').replace(/\D/g, '');
     const n = d.startsWith('62') ? `0${d.slice(2)}` : d;

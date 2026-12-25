@@ -31,21 +31,24 @@ export default function KartuAgen({ agen }) {
                 ))}
             </ul>
             <h3>{menunggu ? `${menunggu} tagihan menunggu Ibu` : 'Semua tagihan sudah diputuskan'}</h3>
-            <small>
-                Tugas #{agen.tugasId} · {agen.langkahTerpakai} dari {agen.batasLangkah} langkah
-            </small>
-            <div className="rb">
-                <Link className="ib acc" aria-label={menunggu ? 'Buka persetujuan' : `Lihat tugas #${agen.tugasId}`} data-tip={menunggu ? 'Buka persetujuan' : 'Lihat tugas'} href={menunggu ? route('persetujuan.index') : agen.href}>
-                    <Ikon nama="arrow-up-right" />
-                </Link>
-                <Link className="ib" aria-label="Beri perintah baru ke agen" data-tip="Perintah baru" href={route('agen.index')}>
-                    <Ikon nama="plus" />
-                </Link>
+            <div className="agm-m">
+                <small>
+                    Tugas #{agen.tugasId} · {agen.langkahTerpakai} dari {agen.batasLangkah} langkah
+                </small>
                 <div className="bud" role="img" aria-label={`${agen.langkahTerpakai} dari ${agen.batasLangkah} langkah terpakai`}>
                     {Array.from({ length: agen.batasLangkah }, (_, i) => (
                         <i key={i} className={i < agen.langkahTerpakai ? 'on' : undefined} />
                     ))}
                 </div>
+            </div>
+            <div className="rb">
+                <Link className="btn acc agm-go" href={menunggu ? route('persetujuan.index') : agen.href}>
+                    {menunggu ? 'Buka persetujuan' : `Lihat tugas #${agen.tugasId}`}
+                </Link>
+                <Link className="btn agm-baru" href={route('agen.index')}>
+                    <Ikon nama="plus" />
+                    Perintah baru
+                </Link>
             </div>
         </section>
     );

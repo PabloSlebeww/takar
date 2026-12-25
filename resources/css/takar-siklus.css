@@ -205,6 +205,7 @@ button.hc:hover{transform:scale(1.06)}
 .ring{width:46px;height:46px;position:relative;flex:none}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:5}
+.ring .ring-j{stroke:rgba(255,255,255,.14)}
 .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700}
 .ring b svg{width:16px;height:16px;transform:none}
 .dock .t{font-size:12.5px;color:rgba(255,255,255,.6);line-height:17px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -817,3 +818,13 @@ dialog[open]:not(.cmdk){animation:sheetIn .28s var(--ease)}
 .nsheet[open]{animation-name:shUp}
 }
 @keyframes shUp{from{transform:translateY(40px);opacity:0}}
+
+/* Tablet dan HP: menu bawah sudah hitam, jadi dock Persetujuan menjadi kartu putih yang menempel di atasnya
+   (dua bar hitam bertumpuk terlihat berat dan menutup daftar). */
+@media (max-width:1099.98px){
+.dock{bottom:86px;background:#fff;color:var(--ink);border:0;box-shadow:0 0 0 1px var(--line2),0 0 0 8px var(--app),0 -14px 24px -6px var(--app)}
+.dock .t{color:var(--ink3)}
+.dock .t b{color:var(--ink)}
+.dock .ring .ring-j{stroke:var(--sunk)}
+.dock .ring circle:last-child{stroke:var(--acc)}
+}

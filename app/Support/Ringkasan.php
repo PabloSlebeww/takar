@@ -53,10 +53,55 @@ final class Ringkasan
         return $hasil;
     }
 
+    /** Kelompok umur piutang, dihitung dari tanggal jatuh tempo (bukan tanggal kirim). */
+    public const UMUR = [
+        'belum' => 'Belum jatuh tempo',
+        't30' => 'Telat 1–30 hari',
+        't60' => 'Telat 31–60 hari',
+        'lama' => 'Telat > 60 hari',
+    ];
+
+    /**
+     * Umur piutang semua bulan: tagihan yang sudah dikirim dan belum lunas (sama dengan "Belum dibayar" di Beranda).
+     * Tagihan yang baru disetujui tapi belum dikirim belum punya jatuh tempo, jadi dihitung terpisah.
+     *
+     * @return array{total:int,jumlah:int,kelompok:list<array{kunci:string,label:string,total:int,jumlah:int,toko:list<array>}>,belumDikirim:array{total:int,jumlah:int}}
+     */
+    public function umurPiutang(): array
+    {
+        $kelompok = array_map(fn ($label) => ['label' => $label, 'total' => 0, 'jumlah' => 0, 'toko' => []], self::UMUR);
+        $terbuka = $this->tagihanTerbuka();
+        foreach ($terbuka as $t) {
+            $k = match (true) {
+                $t['keadaan'] !== 'telat' => 'belum',
+                $t['telatHari'] <= 30 => 't30',
+                $t['telatHari'] <= 60 => 't60',
+                default => 'lama',
+            };
+            $kelompok[$k]['total'] += $t['total'];
+            $kelompok[$k]['jumlah']++;
+            $kelompok[$k]['toko'][] = ['id' => $t['tokoId'], 'nama' => $t['toko'], 'periode' => $t['periode'], 'bulan' => Siklus::namaBulan($t['periode']), 'total' => $t['total'], 'telatHari' => $t['telatHari'], 'sisaHari' => $t['sisaHari']];
+        }
+        $disetujui = array_filter($this->gudang->semua()['tagihan'], fn ($t) => $t['status'] === 'approved');
+
+        return [
+            'total' => array_sum(array_column($terbuka, 'total')),
+            'jumlah' => count($terbuka),
+            'kelompok' => array_values(array_map(fn ($k, $v) => ['kunci' => $k, ...$v], array_keys($kelompok), $kelompok)),
+            'belumDikirim' => ['total' => array_sum(array_column($disetujui, 'total')), 'jumlah' => count($disetujui)],
+        ];
+    }
+
     /** Tautan wa.me dengan pesan terisi. */
     public static function wa(string $nomor, string $pesan): string
     {
         return 'https://wa.me/'.$nomor.'?text='.rawurlencode($pesan);
+    }
+
+    /** Sapaan di pesan WhatsApp: nama pemilik toko, atau nama toko bila pemiliknya belum diisi. */
+    public static function sapaan(array $toko): string
+    {
+        return ($toko['namaPemilik'] ?? null) ?: $toko['nama'];
     }
 
     /** Pesan tagihan dari templat pengaturan (Tagihan, Persetujuan). */
@@ -69,6 +114,7 @@ final class Ringkasan
         $tempo = Siklus::jatuhTempo([...$t, 'dikirim' => $t['dikirim'] ?? $this->gudang->sekarang()], (int) $p['tempoHari']);
 
         return strtr($p['pesanTagihan'], [
+            '{pemilik}' => self::sapaan($d['toko'][$t['tokoId']]),
             '{toko}' => $d['toko'][$t['tokoId']]['nama'],
             '{periode}' => Siklus::namaPeriode($t['periode']),
             '{usaha}' => $p['usaha'],

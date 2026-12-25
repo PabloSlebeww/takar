@@ -31,7 +31,7 @@ final class IsiAwal
                 'usaha' => ContohData::pemilik()['usaha'],
                 'wa' => '6281200000999',
                 'tempoHari' => 7,
-                'pesanTagihan' => "Halo {toko}, berikut tagihan titipan {periode} dari {usaha}:\n{rincian}\nTotal {total}, mohon dibayar paling lambat {jatuh_tempo}. Terima kasih.",
+                'pesanTagihan' => "Halo {pemilik}, berikut tagihan titipan {toko} untuk {periode} dari {usaha}:\n{rincian}\nTotal {total}, mohon dibayar paling lambat {jatuh_tempo}. Terima kasih.",
             ],
             'jamMulai' => time(),
         ];
@@ -190,6 +190,7 @@ final class IsiAwal
                 'nama' => $p['namaLengkap'],
                 'namaPendek' => $detail[$p['id']]['namaPendek'],
                 'ikon' => $p['ikon'],
+                'hargaModal' => ContohData::hargaModal()[$p['id']],
                 'hargaSetor' => $p['hargaSetor'],
                 'hargaJualSaran' => $detail[$p['id']]['hargaJualSaran'],
                 'masaSimpanHari' => $detail[$p['id']]['masaSimpanHari'],
@@ -209,12 +210,15 @@ final class IsiAwal
             $hasil[$t['id']] = [
                 'id' => $t['id'],
                 'nama' => $t['nama'],
+                'namaPemilik' => ContohData::tokoPemilik()[$t['id']][0],
+                'tipe' => ContohData::tokoPemilik()[$t['id']][1],
                 'area' => $t['area'],
                 'alamat' => $detail[$t['id']]['alamat'],
                 'wa' => $t['wa'],
                 'lat' => $detail[$t['id']]['lat'],
                 'lng' => $detail[$t['id']]['lng'],
                 'bergabung' => $detail[$t['id']]['bergabung'],
+                'saldoAwal' => null,
                 'diarsipkan' => null,
             ];
         }

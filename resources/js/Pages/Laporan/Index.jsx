@@ -1,61 +1,69 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { KepalaHalaman, Kosong } from '@/Components/Takar/Halaman';
+import { nadaLaku } from '@/Components/Takar/Laku';
 import { ribuan, tanggalPendek } from '@/lib/format';
 
-const NAMA_TAGIHAN = { draft: 'Draf tagihan', approved: 'Disetujui', sent: 'Terkirim', paid: 'Lunas', rejected: 'Ditolak' };
+const KUNCI = { approved: 'Disetujui', sent: 'Terkirim', paid: 'Lunas' };
+const URUT = [
+    ['sepi', 'Paling sepi'],
+    ['baru', 'Terbaru'],
+    ['nama', 'Nama'],
+];
 
 /**
- * Laporan sisa (§6.6): papan lapor bulan berjalan. Tiap toko punya "rak": stok bulan ini dibagi
- * terjual (kobalt), sisa (putih), retur (arsir). Toko yang belum lapor di atas dengan dua cara isi.
+ * Laporan sisa (§6.6): papan tutup buku bulan berjalan.
+ * Atas: kartu Tutup buku (berapa toko beres, hari tersisa, antrian toko yang belum beres).
+ * Bawah: rak sisa, satu baris satu toko dan satu kolom satu produk, supaya terlihat barang apa yang tertinggal di mana.
  */
-export default function LaporanIndex({ periode, toko, sorot }) {
+export default function LaporanIndex({ periode, toko, produk = [], tutup, sorot }) {
+    const { aplikasi } = usePage().props;
     const belum = toko.filter((t) => t.status === 'belum_lapor' || t.status === 'data_kurang');
     const janggal = toko.filter((t) => t.status === 'janggal');
     const sudah = toko.filter((t) => t.status === 'siap');
-    const lapor = sudah.length + janggal.length;
     const [lihat, setLihat] = useState(null);
+    const [urut, setUrut] = useState('sepi');
 
+    // Total hanya dari toko yang angkanya wajar; yang janggal ditahan sampai diperbaiki.
     const total = useMemo(() => {
-        const s = sudah.reduce((a, t) => ({ stok: a.stok + t.stok, terjual: a.terjual + t.terjual, sisa: a.sisa + t.sisa, retur: a.retur + t.retur }), { stok: 0, terjual: 0, sisa: 0, retur: 0 });
-        return s;
+        const t = { stok: 0, terjual: 0, sisa: 0, retur: 0, per: {} };
+        for (const x of sudah) {
+            t.stok += x.stok;
+            t.terjual += x.terjual;
+            t.sisa += x.sisa;
+            t.retur += x.retur;
+            for (const i of x.item) {
+                const p = (t.per[i.produkId] ??= { sisa: 0, stok: 0 });
+                p.sisa += i.sisa ?? 0;
+                p.stok += i.stok ?? 0;
+            }
+        }
+        return t;
     }, [sudah]);
-    const maks = Math.max(1, ...toko.map((t) => t.stok));
+    const persen = total.stok ? Math.round((total.terjual / total.stok) * 100) : null;
 
-    // Datang dari simpan: sorot baris toko itu sebentar dan pastikan terlihat.
+    const rak = useMemo(() => {
+        const r = [...janggal, ...sudah];
+        if (urut === 'nama') return r.sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+        if (urut === 'baru') return r.sort((a, b) => (b.dikonfirmasi ?? '').localeCompare(a.dikonfirmasi ?? ''));
+        // Paling sepi: yang ditahan dulu, lalu laku terendah.
+        return r.sort((a, b) => (a.persen ?? -1) - (b.persen ?? -1));
+    }, [janggal, sudah, urut]);
+
+    // Datang dari simpan: sorot toko itu sebentar dan pastikan terlihat.
     useEffect(() => {
         if (!sorot) return;
-        const el = document.getElementById(`lapor-${sorot}`);
-        el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        (document.getElementById(`lapor-${sorot}`) ?? document.getElementById(`antri-${sorot}`))?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         setLihat(sorot);
         const t = setTimeout(() => setLihat(null), 2400);
         return () => clearTimeout(t);
     }, [sorot]);
 
-    const pertama = belum[0];
-
     return (
         <TakarLayout halaman="laporan" judul="Laporan sisa">
-            <KepalaHalaman
-                judul="Laporan sisa"
-                aksi={
-                    pertama ? (
-                        <Link href={route('laporan.isi', pertama.id)} className="btn ink">
-                            <Ikon nama="scan-line" />
-                            Isi laporan {pertama.nama}
-                        </Link>
-                    ) : (
-                        <Link href={route('persetujuan.index')} className="btn ink">
-                            <Ikon nama="stamp" />
-                            Buka persetujuan
-                        </Link>
-                    )
-                }
-            >
-                Sisa titipan {periode.nama} di tiap toko. Dari sini sistem menghitung yang terjual, lalu tagihannya.
-            </KepalaHalaman>
+            <KepalaHalaman judul="Laporan sisa">Sisa titipan {periode.nama} di tiap toko. Dari angka ini tagihan bulan ini dihitung.</KepalaHalaman>
 
             {toko.length === 0 ? (
                 <div className="card">
@@ -64,210 +72,325 @@ export default function LaporanIndex({ periode, toko, sorot }) {
                     </Kosong>
                 </div>
             ) : (
-                <div className="grid lp">
-                    <section className="card c8 lp-papan" aria-labelledby="lp-judul">
-                        <div className="ch">
-                            <span className="tile"><Ikon nama="store" /></span>
-                            <div>
-                                <h2 id="lp-judul">Rak titipan {periode.bulan}</h2>
-                                <small>Satu baris satu toko. Panjang rak = stok bulan ini (sisa bulan lalu + kiriman).</small>
-                            </div>
-                            <Legenda />
-                        </div>
-
-                        {belum.length > 0 && (
-                            <div className="lp-grp lekuk" aria-label="Belum lapor">
-                                <div className="lp-gh">
-                                    <b>Belum lapor</b>
-                                    <span className="pl none">{belum.length}</span>
-                                    <small>Tidak ikut ditagih sampai laporannya masuk.</small>
-                                </div>
-                                {belum.map((t) => (
-                                    <BarisBelum key={t.id} t={t} lit={lihat === t.id} />
-                                ))}
-                            </div>
-                        )}
-
-                        {janggal.length > 0 && (
-                            <div className="lp-grp" aria-label="Perlu dicek">
-                                <div className="lp-gh">
-                                    <b>Perlu dicek</b>
-                                    <span className="pl bad">{janggal.length}</span>
-                                    <small>Sisa + retur lebih banyak dari stok, tagihannya ditahan.</small>
-                                </div>
-                                {janggal.map((t) => (
-                                    <BarisLapor key={t.id} t={t} maks={maks} lit={lihat === t.id} />
-                                ))}
-                            </div>
-                        )}
-
-                        <div className="lp-grp" aria-label="Sudah lapor">
-                            <div className="lp-gh">
-                                <b>Sudah lapor</b>
-                                <span className="pl gr">{sudah.length}</span>
-                            </div>
-                            {sudah.length === 0 ? (
-                                <p className="emp2">Belum ada toko yang lapor {periode.bulan}.</p>
-                            ) : (
-                                sudah.map((t) => <BarisLapor key={t.id} t={t} maks={maks} lit={lihat === t.id} />)
-                            )}
-                        </div>
-                    </section>
-
-                    <aside className="c4 lp-sisi sticky">
-                        <section className="card lp-ring" aria-labelledby="lp-r">
-                            <h2 id="lp-r" className="sr-only">Kemajuan laporan</h2>
-                            <Cincin n={lapor} dari={toko.length} />
-                            <div>
-                                <b>
-                                    {lapor} dari {toko.length} toko
-                                </b>
-                                <small>sudah lapor sisa {periode.bulan}</small>
-                            </div>
-                            <ol className="lp-titik" aria-label="Status tiap toko">
-                                {toko.map((t) => (
-                                    <li key={t.id} className={t.status} title={t.nama}>
-                                        <span className="sr-only">
-                                            {t.nama}: {t.status === 'siap' ? 'sudah lapor' : t.status === 'janggal' ? 'perlu dicek' : 'belum lapor'}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ol>
-                        </section>
-
-                        <section className="card" aria-labelledby="lp-t">
-                            <div className="ch">
-                                <span className="tile"><Ikon nama="package" /></span>
-                                <div>
-                                    <h2 id="lp-t">Titipan yang sudah dilaporkan</h2>
-                                    <small>{sudah.length} toko, {ribuan(total.stok)} pcs dititipkan</small>
-                                </div>
-                            </div>
-                            <Rak stok={total.stok} terjual={total.terjual} sisa={total.sisa} retur={total.retur} besar />
-                            <dl className="lp-ang">
-                                <div><dt><i className="t" />Terjual</dt><dd>{ribuan(total.terjual)} pcs</dd></div>
-                                <div><dt><i className="s" />Sisa di toko</dt><dd>{ribuan(total.sisa)} pcs</dd></div>
-                                <div><dt><i className="r" />Retur</dt><dd>{ribuan(total.retur)} pcs</dd></div>
-                            </dl>
-                            <p className="lp-rumus" aria-label="Rumus terjual">
-                                <span>stok awal</span>+<span>kirim</span>−<span>sisa</span>−<span>retur</span>=<b>terjual</b>
-                            </p>
-                        </section>
-                    </aside>
-                </div>
+                <>
+                    <TutupBuku periode={periode} tutup={tutup} sudah={sudah} janggal={janggal} belum={belum} produk={produk} lihat={lihat} persetujuan={aplikasi?.badge?.persetujuan} />
+                    {rak.length > 0 && <Rak rak={rak} produk={produk} total={total} persen={persen} periode={periode} urut={urut} setUrut={setUrut} lihat={lihat} />}
+                </>
             )}
         </TakarLayout>
     );
 }
 
-function Legenda() {
+const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+/**
+ * Tutup buku: satu kartu yang menjawab "berapa lagi, siapa, kapan".
+ * Kiri: 15 petak, satu petak satu toko (beres / perlu dicek / belum lapor). Kanan: hari tersisa sampai tanggal tutup.
+ * Bawah: antrian toko yang belum beres, masing-masing dengan satu kalimat masalah dan aksinya.
+ */
+function TutupBuku({ periode, tutup, sudah, janggal, belum, produk, lihat, persetujuan }) {
+    const antri = [...janggal, ...belum];
+    const petak = [...sudah.map((t) => [t, 'ok']), ...janggal.map((t) => [t, 'bad']), ...belum.map((t) => [t, 'nb'])];
+    const n = petak.length;
+    const beres = antri.length === 0;
+    const [semua, setSemua] = useState(false);
+    const BATAS = 5;
+    const tampil = semua || antri.length <= BATAS + 1 ? antri : antri.slice(0, BATAS);
+
     return (
-        <ul className="lp-lg r" aria-label="Keterangan rak">
-            <li><i className="t" />Terjual</li>
-            <li><i className="s" />Sisa</li>
-            <li><i className="r" />Retur</li>
-        </ul>
+        <section className="card tb" aria-labelledby="tb-j">
+            <div className="tb-a">
+                <div className="tb-m">
+                    <h2 id="tb-j">
+                        <b className="num">{sudah.length}</b>
+                        <span> dari {n} toko beres</span>
+                    </h2>
+                    <p>
+                        {beres
+                            ? `Semua laporan ${periode.bulan} sudah masuk dan angkanya wajar.`
+                            : `${antri.length} toko lagi sebelum semua tagihan ${periode.bulan} bisa dibuat.`}
+                    </p>
+
+                    <ol className="tb-s" style={{ '--n': n }} aria-label={`${sudah.length} beres, ${janggal.length} perlu dicek, ${belum.length} belum lapor`}>
+                        {petak.map(([t, k], i) => (
+                            <li key={t.id} className={k} style={{ '--i': i }} title={`${t.nama}: ${k === 'ok' ? 'beres' : k === 'bad' ? 'perlu dicek' : 'belum lapor'}`} aria-hidden="true">
+                                {k === 'bad' && <Ikon nama="triangle-alert" />}
+                            </li>
+                        ))}
+                    </ol>
+                    <ul className="tb-lg" aria-hidden="true">
+                        <li><i className="ok" />Beres</li>
+                        {janggal.length > 0 && <li><i className="bad" />Perlu dicek <b className="num">{janggal.length}</b></li>}
+                        {belum.length > 0 && <li><i className="nb" />Belum lapor <b className="num">{belum.length}</b></li>}
+                    </ul>
+                </div>
+
+                {tutup && <Kalender periode={periode} tutup={tutup} />}
+            </div>
+
+            {beres ? (
+                <div className="tb-ok">
+                    <Ikon nama="check-check" />
+                    <p>{persetujuan ? `${persetujuan} tagihan menunggu persetujuan Ibu.` : 'Tagihan bulan ini sudah dibuat dari laporan ini.'}</p>
+                    <Link href={route('persetujuan.index')} className="btn ink">
+                        <Ikon nama="stamp" />
+                        Buka persetujuan
+                    </Link>
+                </div>
+            ) : (
+                <ul className="tb-q" id="tb-q" aria-label="Toko yang belum beres">
+                    {tampil.map((t, i) => (
+                        <Antrian key={t.id} t={t} produk={produk} utama={i === 0} lit={lihat === t.id} />
+                    ))}
+                    {tampil.length < antri.length && (
+                        <li className="tb-more">
+                            <button type="button" className="btn w sm" aria-controls="tb-q" onClick={() => setSemua(true)}>
+                                Tampilkan {antri.length - tampil.length} toko lagi
+                            </button>
+                        </li>
+                    )}
+                </ul>
+            )}
+        </section>
     );
 }
 
-/** Rak: satu batang selebar stok. Bagian yang melebihi stok (janggal) digambar merah di luar rak. */
-function Rak({ stok, terjual, sisa, retur, lebih = 0, lebar = 100, besar = false }) {
-    const dasar = Math.max(1, stok + lebih);
-    const p = (n) => `${(Math.max(0, n) / dasar) * 100}%`;
+/** Hari tersisa sampai tutup buku, sebagai deret tanggal kecil (paling banyak 7). */
+function Kalender({ periode, tutup }) {
+    const akhir = Number(tutup.tanggal.split(' ')[0]);
+    const [y, m] = periode.kode.split('-').map(Number);
+    const mulai = Math.max(1, akhir - Math.min(tutup.hari, 6));
+    const hari = Array.from({ length: akhir - mulai + 1 }, (_, i) => mulai + i);
+    const ini = akhir - tutup.hari;
     return (
-        <div className={`lp-rak ${besar ? 'lg' : ''}`} style={{ width: `${lebar}%` }} aria-hidden="true">
-            <i className="t" style={{ width: p(terjual) }} />
-            <i className="s" style={{ width: p(sisa) }} />
-            <i className="r" style={{ width: p(retur) }} />
-            {lebih > 0 && <i className="x" style={{ width: p(lebih) }} />}
+        <div className="tb-k" aria-label={`Buku ${periode.bulan} ditutup ${tutup.tanggal}, ${tutup.hari ? `${tutup.hari} hari lagi` : 'hari ini'}`}>
+            <small>Tutup buku {periode.bulan}</small>
+            <b className="num">{tutup.hari ? `${tutup.hari} hari lagi` : 'Hari ini'}</b>
+            <ol aria-hidden="true">
+                {hari.map((d) => (
+                    <li key={d} className={`${d === ini ? 'ini' : ''} ${d === akhir ? 'tutup' : ''} ${d < ini ? 'lewat' : ''}`}>
+                        <small>{d === ini ? 'Hari ini' : d === akhir ? 'Tutup' : HARI[new Date(y, m - 1, d).getDay()]}</small>
+                        <b className="num">{d}</b>
+                    </li>
+                ))}
+            </ol>
         </div>
     );
 }
 
-function BarisLapor({ t, maks, lit }) {
+/** Satu toko di antrian: siapa, apa masalahnya dalam satu kalimat, lalu aksinya. */
+function Antrian({ t, produk, utama, lit }) {
     const janggal = t.status === 'janggal';
-    const ket = janggal
-        ? `Sisa + retur ${ribuan(t.sisa + t.retur)}, stok cuma ${ribuan(t.stok)}`
-        : `Terjual ${ribuan(t.terjual)} dari ${ribuan(t.stok)} pcs`;
-    const sumber = t.sumber === 'foto' ? 'dari foto' : 'diisi manual';
+    const nama = Object.fromEntries(produk.map((p) => [p.id, p.namaPendek]));
+    const salah = t.item.filter((i) => i.terjual != null && i.terjual < 0).map((i) => nama[i.produkId]);
+    const daftar = salah.length > 1 ? `${salah.slice(0, -1).join(', ')} dan ${salah.at(-1)}` : salah[0];
+
     return (
-        <div className={`lp-row ${lit ? 'lit' : ''}`} id={`lapor-${t.id}`}>
-            <AvatarToko status={janggal ? 'janggal' : t.tagihan === 'paid' || t.tagihan === 'sent' ? 'terkirim' : ''} />
-            <div className="lp-who">
+        <li className={`tb-r ${janggal ? 'bad' : ''} ${lit ? 'lit' : ''}`} id={`antri-${t.id}`}>
+            <AvatarToko status={janggal ? 'janggal' : 'belum_lapor'} />
+            <div className="tb-w">
                 <b>{t.nama}</b>
-                <small>
-                    {t.area} · {sumber} {t.dikonfirmasi && tanggalPendek(t.dikonfirmasi.slice(0, 10))}
-                </small>
+                <small>{t.area}</small>
             </div>
-            <div className="lp-bar">
-                <Rak stok={t.stok} terjual={janggal ? 0 : t.terjual} sisa={t.sisa} retur={t.retur} lebih={janggal ? t.lebih : 0} lebar={Math.max(28, ((t.stok + (t.lebih ?? 0)) / maks) * 100)} />
-                <small className={janggal ? 'warn' : undefined}>
-                    {janggal && <Ikon nama="triangle-alert" />}
-                    {ket}
-                </small>
-            </div>
-            <div className="lp-act">
+            <p className="tb-p">
                 {janggal ? (
-                    <Link href={route('laporan.isi', t.id)} className="btn w sm">
+                    <>
+                        <b>Angkanya lebih {ribuan(t.lebih)} pcs dari stok.</b> Cek sisa {daftar}.
+                    </>
+                ) : (
+                    <>
+                        <b>Belum lapor.</b> {ribuan(t.stok)} pcs dititipkan bulan ini{t.status === 'data_kurang' ? ', sisa bulan lalu juga belum ada' : ''}.
+                    </>
+                )}
+            </p>
+            <div className="tb-x">
+                {janggal ? (
+                    <Link href={route('laporan.isi', t.id)} className={`btn sm ${utama ? 'ink' : 'w'}`}>
                         <Ikon nama="pencil" />
                         Perbaiki
                     </Link>
-                ) : t.tagihan && t.tagihan !== 'draft' && t.tagihan !== 'rejected' ? (
-                    <span className="pl gr">{NAMA_TAGIHAN[t.tagihan]}</span>
                 ) : (
-                    <Link href={route('laporan.isi', t.id)} className="ib sm" aria-label={`Ubah laporan ${t.nama}`} data-tip="Ubah laporan">
-                        <Ikon nama="pencil" />
-                    </Link>
+                    <>
+                        {t.pengingat && (
+                            <a className="ib sm" href={t.pengingat} target="_blank" rel="noopener noreferrer" aria-label={`Minta laporan ke ${t.nama} lewat WhatsApp`} data-tip="Minta lewat WA">
+                                <Ikon nama="message-circle" />
+                            </a>
+                        )}
+                        <Link href={route('laporan.isi', { toko: t.id, cara: 'foto' })} className="ib sm" aria-label={`Isi laporan ${t.nama} dari foto`} data-tip="Dari foto">
+                            <Ikon nama="camera" />
+                        </Link>
+                        <Link href={route('laporan.isi', t.id)} className={`btn sm ${utama ? 'ink' : 'w'}`}>
+                            <Ikon nama="keyboard" />
+                            Isi laporan
+                        </Link>
+                    </>
                 )}
             </div>
-        </div>
+        </li>
     );
 }
 
-function BarisBelum({ t, lit }) {
+/**
+ * Tingkat warna sel: bagian stok yang belum terjual (sisa + retur ÷ stok).
+ * Lebih dari 60% = sepi (merah, sama dengan laku < 40%), 30–60% = sedang, di bawahnya = sedikit.
+ */
+function tingkat(sisa, retur, stok) {
+    if (sisa == null) return 'tiada';
+    if (stok != null && sisa + (retur ?? 0) > stok) return 'lebih';
+    if (sisa === 0 && !retur) return 'nol';
+    if (!stok) return 'sedikit';
+    const u = (sisa + (retur ?? 0)) / stok;
+    return u > 0.6 ? 'sepi' : u >= 0.3 ? 'sedang' : 'sedikit';
+}
+
+
+function Sel({ p, sisa, retur, stok }) {
+    const t = tingkat(sisa, retur, stok);
+    const label =
+        t === 'tiada'
+            ? `${p.nama}: tidak dititipkan`
+            : `${p.nama}: sisa ${sisa}${retur ? `, retur ${retur}` : ''}${stok != null ? ` dari stok ${stok}` : ''}`;
     return (
-        <div className={`lp-row nb ${lit ? 'lit' : ''}`} id={`lapor-${t.id}`}>
-            <AvatarToko status="belum_lapor" />
-            <div className="lp-who">
+        <span role="cell" className={`lr-c ${t}`} aria-label={label} title={t === 'tiada' ? undefined : label}>
+            <Ikon nama={p.ikon} className="lr-ci" aria-hidden="true" />
+            <b className="num" aria-hidden="true">{t === 'tiada' ? '–' : sisa}</b>
+            {retur > 0 && <i className="lr-rt" aria-hidden="true" />}
+        </span>
+    );
+}
+
+/** Rak sisa: peta warna, satu baris satu toko dan satu kolom satu produk. */
+function Rak({ rak, produk, total, persen, periode, urut, setUrut, lihat }) {
+    const gaya = { '--np': produk.length, '--npc': Math.max(produk.length, 4) };
+    return (
+        <section className="card lr" aria-labelledby="lr-j">
+            <div className="ch">
+                <span className="tile"><Ikon nama="layout-grid" /></span>
+                <div>
+                    <h2 id="lr-j">Sisa di rak toko</h2>
+                    <small>Angka = pcs yang masih di toko. Warna = seberapa banyak stok {periode.bulan} yang belum terjual.</small>
+                </div>
+                <div className="seg lr-u" role="group" aria-label="Urutkan toko">
+                    {URUT.map(([k, label]) => (
+                        <button key={k} type="button" aria-pressed={urut === k} onClick={() => setUrut(k)}>
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            <ul className="lr-lg" aria-label="Keterangan warna">
+                {['sedikit', 'sedang', 'sepi'].map((k) => (
+                    <li key={k}>
+                        <i className={`lr-sw ${k}`} aria-hidden="true" />
+                        {k === 'sedikit' ? 'Sisa di bawah 30% stok' : k === 'sedang' ? '30 sampai 60%' : 'Lebih dari 60%'}
+                    </li>
+                ))}
+                {rak.some((t) => t.item.some((i) => tingkat(i.sisa, i.retur, i.stok) === 'lebih')) && (
+                    <li>
+                        <i className="lr-sw lebih" aria-hidden="true" />
+                        Melebihi stok
+                    </li>
+                )}
+                <li>
+                    <i className="lr-sw rt" aria-hidden="true" />
+                    Ada retur
+                </li>
+                <li className="lr-lp">
+                    {produk.map((p) => (
+                        <span key={p.id}>
+                            <Ikon nama={p.ikon} aria-hidden="true" />
+                            {p.namaPendek}
+                        </span>
+                    ))}
+                </li>
+            </ul>
+
+            <div className="lr-t" role="table" aria-label={`Sisa per produk di tiap toko, ${periode.bulan}`} style={gaya}>
+                <div className="lr-r lr-hd" role="row">
+                    <span role="columnheader">Toko</span>
+                    {produk.map((p) => (
+                        <span key={p.id} role="columnheader" className="lr-ph" title={p.nama}>
+                            <Ikon nama={p.ikon} aria-hidden="true" />
+                            <span>{p.namaPendek}</span>
+                        </span>
+                    ))}
+                    <span role="columnheader" className="lr-n">Laku</span>
+                    <span role="columnheader" className="lr-d">Dilaporkan</span>
+                    <span aria-hidden="true" />
+                </div>
+
+                {rak.map((t) => (
+                    <BarisRak key={t.id} t={t} produk={produk} lit={lihat === t.id} />
+                ))}
+
+                <div className="lr-r lr-ft" role="row">
+                    <span role="rowheader" className="lr-w">
+                        <b>Total sisa</b>
+                        <small>tanpa yang ditahan</small>
+                    </span>
+                    {produk.map((p) => {
+                        const x = total.per[p.id];
+                        return <Sel key={p.id} p={p} sisa={x?.sisa ?? 0} retur={0} stok={x?.stok ?? 0} />;
+                    })}
+                    <span role="cell" className="lr-n">
+                        {persen != null && <b className={`num ${nadaLaku(persen)}`}>{persen}%</b>}
+                        <small className="num">
+                            {ribuan(total.terjual)} dari {ribuan(total.stok)}
+                        </small>
+                    </span>
+                    <span className="lr-d" aria-hidden="true" />
+                    <span aria-hidden="true" />
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function BarisRak({ t, produk, lit }) {
+    const janggal = t.status === 'janggal';
+    const isi = Object.fromEntries(t.item.map((i) => [i.produkId, i]));
+    const kunci = KUNCI[t.tagihan];
+    return (
+        <div className={`lr-r ${janggal ? 'bad' : ''} ${lit ? 'lit' : ''}`} role="row" id={`lapor-${t.id}`}>
+            <Link href={route('laporan.isi', t.id)} className="lr-hit" aria-label={`${kunci ? 'Lihat' : 'Buka'} laporan ${t.nama}`} />
+            <span role="rowheader" className="lr-w">
                 <b>{t.nama}</b>
-                <small>
-                    {t.area} · {ribuan(t.stok)} pcs dititipkan
-                    {t.status === 'data_kurang' ? ', sisa bulan lalu belum ada' : t.laluDikonfirmasi ? `, terakhir lapor ${tanggalPendek(t.laluDikonfirmasi.slice(0, 10))}` : ''}
-                </small>
-            </div>
-            <div className="lp-act">
-                {t.pengingat && (
-                    <a className="ib sm" href={t.pengingat} target="_blank" rel="noopener noreferrer" aria-label={`Minta laporan ke ${t.nama} lewat WhatsApp`} data-tip="Minta lewat WA">
-                        <Ikon nama="message-circle" />
-                    </a>
+                <small>{t.area}</small>
+            </span>
+            {produk.map((p) => {
+                const i = isi[p.id];
+                return <Sel key={p.id} p={p} sisa={i ? i.sisa : null} retur={i?.retur} stok={i?.stok} />;
+            })}
+            <span role="cell" className="lr-n">
+                {janggal ? (
+                    <>
+                        <b className="lo">Ditahan</b>
+                        <small>perlu dicek</small>
+                    </>
+                ) : (
+                    <>
+                        <b className={`num ${nadaLaku(t.persen)}`}>{t.persen}%</b>
+                        <small className="num">
+                            {t.terjual} dari {t.stok}
+                        </small>
+                    </>
                 )}
-                <Link href={route('laporan.isi', { toko: t.id, cara: 'foto' })} className="btn w sm">
-                    <Ikon nama="camera" />
-                    <span className="lp-hp">Foto</span>
-                    <span className="lp-dk">Dari foto</span>
-                </Link>
-                <Link href={route('laporan.isi', t.id)} className="btn w sm">
-                    <Ikon nama="keyboard" />
-                    <span className="lp-hp">Isi</span>
-                    <span className="lp-dk">Isi manual</span>
-                </Link>
-            </div>
+            </span>
+            <span role="cell" className="lr-d">
+                {kunci ? (
+                    <span className="pl gr">
+                        <Ikon nama="shield-check" />
+                        {kunci}
+                    </span>
+                ) : (
+                    <>
+                        <b>{t.dikonfirmasi ? tanggalPendek(t.dikonfirmasi.slice(0, 10)) : '–'}</b>
+                        <small>{t.sumber === 'foto' ? 'dari foto' : 'diisi manual'}</small>
+                    </>
+                )}
+            </span>
+            <Ikon nama="chevron-right" className="lr-x" aria-hidden="true" />
         </div>
-    );
-}
-
-/** Cincin kemajuan: busur kobalt untuk toko yang sudah lapor. */
-function Cincin({ n, dari }) {
-    const r = 30;
-    const k = 2 * Math.PI * r;
-    const p = dari ? n / dari : 0;
-    return (
-        <svg className="lp-cin" viewBox="0 0 76 76" aria-hidden="true">
-            <circle cx="38" cy="38" r={r} />
-            <circle cx="38" cy="38" r={r} className="v" strokeDasharray={k} strokeDashoffset={k * (1 - p)} />
-            <text x="38" y="43" textAnchor="middle">
-                {Math.round(p * 100)}%
-            </text>
-        </svg>
     );
 }

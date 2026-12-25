@@ -95,14 +95,15 @@ erDiagram
 | Tabel | Kolom | Constraint dan index |
 |---|---|---|
 | `users` | bawaan Breeze | |
-| `products` | nama, harga_setor, harga_jual_saran (null), masa_simpan_hari | soft delete |
-| `stores` | nama, alamat, no_whatsapp (format 62...), lat (null), lng (null) | soft delete |
+| `products` | nama, harga_modal (null), harga_setor, harga_jual_saran (null), masa_simpan_hari | soft delete |
+| `stores` | nama, nama_pemilik (null), tipe (warung, kantin, koperasi, kedai, toko, minimarket, lainnya), alamat, no_whatsapp (format 62...), lat (null), lng (null) | soft delete |
+| `store_opening_stocks` | store_id, product_id, periode, qty | titipan awal toko baru; unique (store_id, product_id); dikunci setelah laporan pertama |
 | `shipments` | store_id, tanggal, periode (diturunkan dari tanggal), status `draft/dikirim` | index (store_id, periode) |
 | `shipment_items` | shipment_id, product_id, qty_kirim | unique (shipment_id, product_id) |
 | `stock_reports` | store_id, periode, sumber `form/foto`, foto_path (null), status `draft/confirmed` | unique (store_id, periode) |
 | `stock_report_items` | stock_report_id, product_id, qty_sisa, qty_retur | unique (stock_report_id, product_id) |
 | `invoices` | store_id, periode, agent_task_id (null), total, status `draft/approved/rejected/sent/paid`, decided_by (null), decided_at, rejected_reason, sent_at, paid_at | unique (store_id, periode); index (periode, status) |
-| `invoice_items` | invoice_id, product_id, stok_awal, qty_kirim, qty_sisa, qty_retur, qty_terjual, harga_setor, subtotal | unique (invoice_id, product_id) |
+| `invoice_items` | invoice_id, product_id, stok_awal, qty_kirim, qty_sisa, qty_retur, qty_terjual, harga_setor, harga_modal (null), subtotal | unique (invoice_id, product_id); harga_modal tidak pernah dikirim ke toko |
 | `agent_tasks` | user_id, instruksi, periode (null), status, langkah_terakhir, hasil (text), error | index (status) |
 | `agent_steps` | agent_task_id, urutan, tool, input_json, output_json, status `ok/error`, error, durasi_ms | unique (agent_task_id, urutan) |
 | `audit_logs` | user_id, agent_task_id (null), aksi, subjek_type, subjek_id, sebelum_json, sesudah_json | hanya ditambah; index (subjek_type, subjek_id) |
@@ -116,7 +117,8 @@ Status invoice: `draft → approved → sent → paid`; `approved → paid` juga
 ## 5. Aturan data
 
 - Hanya laporan `confirmed` dan shipment `dikirim` yang dihitung.
-- `stok_awal` = sisa pada laporan periode sebelumnya, 0 jika belum pernah ada kiriman.
+- `stok_awal` = sisa pada laporan periode sebelumnya, 0 jika belum pernah ada kiriman. Di periode titipan awal toko (`store_opening_stocks`), stok awal = titipan awal; periode sesudahnya tanpa laporan = data kurang.
+- Untung kotor = Σ terjual × (harga_setor − harga_modal), hanya baris dengan harga_modal terisi. Umur piutang dihitung dari jatuh tempo (dikirim + tempo hari) untuk invoice `sent`.
 - `terjual = stok_awal + kirim - sisa - retur`; `total = Σ terjual x harga_setor`.
 - Status toko per periode:
   - **belum lapor**: tidak ada laporan confirmed.

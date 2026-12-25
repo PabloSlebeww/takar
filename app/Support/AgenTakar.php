@@ -14,6 +14,37 @@ final class AgenTakar
 {
     public const BATAS_LANGKAH = 8;
 
+    /** Urutan tool saat tugas berjalan lancar; rencana() di bawah memakai urutan yang sama (diuji). */
+    public const URUTAN = [
+        'tagih' => ['ambil_pengiriman', 'ambil_laporan_sisa', 'hitung_rekap', 'cek_selisih', 'buat_draf_invoice', 'ajukan_persetujuan'],
+        'rekomendasi' => ['ambil_pengiriman', 'ambil_laporan_sisa', 'hitung_rekomendasi', 'ringkas'],
+    ];
+
+    /** Kalimat baku per jenis: awal + tengah + bulan + akhir. Halaman Agen menampilkan potongan yang sama. */
+    public const KALIMAT = [
+        'tagih' => ['Rekap dan tagih', ' semua toko bulan ', ''],
+        'rekomendasi' => ['Berapa yang harus dikirim', ' ke tiap toko bulan ', '?'],
+    ];
+
+    /**
+     * Label bulan untuk kalimat baku: nama bulan saja, ditambah tahun bila tanpa tahun pahami() akan
+     * menebak tahun yang lain.
+     */
+    public static function labelBulan(string $jenis, string $periode, string $periodeBerjalan): string
+    {
+        $bulan = Siklus::namaBulan($periode);
+        [$awal, $tengah, $akhir] = self::KALIMAT[$jenis];
+
+        return self::pahami($awal.$tengah.$bulan.$akhir, $periodeBerjalan)['periode'] === $periode ? $bulan : Siklus::namaPeriode($periode);
+    }
+
+    public static function kalimat(string $jenis, string $periode, string $periodeBerjalan): string
+    {
+        [$awal, $tengah, $akhir] = self::KALIMAT[$jenis];
+
+        return $awal.$tengah.self::labelBulan($jenis, $periode, $periodeBerjalan).$akhir;
+    }
+
     public const CONTOH = [
         'Rekap dan tagih semua toko bulan Desember',
         'Berapa yang harus dikirim ke tiap toko bulan Januari?',

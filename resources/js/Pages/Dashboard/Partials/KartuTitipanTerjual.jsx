@@ -11,12 +11,12 @@ const urutan = (k) => (9 - Math.floor(k / 10)) * 10 + (k % 10);
 
 /**
  * Titipan terjual (§4.3b, Arc waffle-chart): 10 × 10 titik, 1 titik = 1%.
- * Sekali per sesi tab, saat kartu 60% terlihat: titik terjual mengisi dari kiri bawah
+ * Sekali per sesi tab, begitu angka persennya terlihat (bukan kisinya: di laptop pendek kisi bisa masih di bawah layar): titik terjual mengisi dari kiri bawah
  * (8 ms per titik) dan persen naik mengikutinya. Gerak dikurangi: langsung tampil.
  */
 export default function KartuTitipanTerjual({ titipan }) {
     const pct = titipan.persenTerjual;
-    const gridRef = useRef(null);
+    const angkaRef = useRef(null);
     const sudah = () => typeof window !== 'undefined' && (sessionStorage.getItem(KUNCI) === '1' || geraknyaDikurangi());
     const [tampil, setTampil] = useState(() => (sudah() ? pct : 0));
     const [jalan, setJalan] = useState(false);
@@ -57,9 +57,9 @@ export default function KartuTitipanTerjual({ titipan }) {
                 terlihat = es.some((e) => e.isIntersecting) && !document.hidden;
                 putar();
             },
-            { threshold: 0.6 },
+            { threshold: 1 },
         );
-        io.observe(gridRef.current);
+        io.observe(angkaRef.current);
         // tunggu halaman tenang supaya gerak tidak tersendat
         const tenang = () => setTimeout(() => ((siap = true), putar()), 250);
         if (!siap) window.addEventListener('load', tenang, { once: true });
@@ -93,7 +93,7 @@ export default function KartuTitipanTerjual({ titipan }) {
                     />
                 </div>
             </div>
-            <div className="big">
+            <div className="big" ref={angkaRef}>
                 <span aria-hidden="true">{tampil}%</span>
                 <span className="sr-only">{pct}% titipan terjual</span>
             </div>
@@ -101,7 +101,7 @@ export default function KartuTitipanTerjual({ titipan }) {
                 <span className="whitespace-nowrap">{titipan.sisaPcs.toLocaleString('id-ID')} pcs masih di toko</span>{' '}
                 <span className="whitespace-nowrap"><span className="max-md:hidden">· </span>1 titik = 1%</span>
             </small>
-            <div ref={gridRef} className={`dm ${jalan ? 'go' : ''}`} aria-hidden="true">
+            <div className={`dm ${jalan ? 'go' : ''}`} aria-hidden="true">
                 {Array.from({ length: 100 }, (_, k) => {
                     const f = urutan(k);
                     const on = f < isi;

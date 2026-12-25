@@ -1,5 +1,6 @@
 /**
- * Pemuat mesin 3D: three.js dipisah ke chunk sendiri dan hanya dimuat di halaman Agen dan Kiriman berikutnya.
+ * Pemuat mesin 3D: three.js dipisah ke chunk sendiri dan hanya dimuat di halaman detail tugas Agen, Kiriman berikutnya, dan Tagihan.
+ * Login memakai adegan sendiri (warung.js) yang dimuat langsung dari Auth/Login.jsx; chunk three.js-nya sama.
  * Satu mesin (satu renderer, satu kanvas) untuk seluruh sesi halaman; kalau WebGL tidak ada, janjinya ditolak
  * dan halaman memakai cadangan 2D.
  */

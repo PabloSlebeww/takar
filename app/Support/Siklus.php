@@ -67,6 +67,16 @@ final class Siklus
 
         $lalu = $d['laporan'][$tokoId.'|'.self::geser($periode, -1)] ?? null;
         $laporan = $d['laporan'][$tokoId.'|'.$periode] ?? null;
+        // Titipan awal (barang yang sudah ada di toko saat mulai dicatat) menjadi stok awal di bulan itu saja.
+        // Bulan sesudahnya stok awal kembali diambil dari laporan sisa; tanpa laporan = data kurang, bukan 0.
+        $saldo = $d['toko'][$tokoId]['saldoAwal'] ?? null;
+        if ($saldo !== null) {
+            if ($saldo['periode'] === $periode && $lalu === null) {
+                $lalu = ['item' => array_map(fn ($q) => ['sisa' => (int) $q, 'retur' => 0], $saldo['item'])];
+            } elseif ($saldo['periode'] < $periode) {
+                $pernahSebelum = true;
+            }
+        }
         // Stok awal tidak diketahui jika pernah dititipi tapi laporan bulan lalu tidak ada (jangan anggap 0).
         $dataKurang = $lalu === null && $pernahSebelum;
 
@@ -160,6 +170,7 @@ final class Siklus
     public static function buatDrafTagihan(array $d, string $periode, ?int $tugasId, string $waktu, ?array $hanyaToko = null): array
     {
         $harga = array_column($d['produk'], 'hargaSetor', 'id');
+        $modal = array_column($d['produk'], 'hargaModal', 'id');
         $dibuat = $dilewati = $dihapus = [];
         foreach (self::rekap($d, $periode) as $tid => $r) {
             if ($hanyaToko !== null && ! in_array($tid, $hanyaToko, true)) {
@@ -183,7 +194,8 @@ final class Siklus
             $item = [];
             foreach ($r['baris'] as $b) {
                 $h = $harga[$b['produkId']] ?? 0;
-                $item[] = [...$b, 'harga' => $h, 'subtotal' => $b['terjual'] * $h];
+                // Harga setor dan harga modal disalin saat tagihan dibuat: mengubah harga produk tidak mengubah tagihan atau untung lama.
+                $item[] = [...$b, 'harga' => $h, 'modal' => $modal[$b['produkId']] ?? null, 'subtotal' => $b['terjual'] * $h];
             }
             $d['tagihan'][$kunci] = [
                 'kode' => $lama['kode'] ?? self::kodeTagihan($d['tagihan'], $periode),
@@ -286,11 +298,17 @@ final class Siklus
                     }, array_map(fn ($p) => $p[$tid] ?? ['status' => 'kosong'], $tiga));
                     $sepi = count(array_filter($riwayat, fn ($v) => $v !== null && $v < 0.3)) === 3;
                     $k = $b['kirim'];
+                    // Bulan titipan awal tanpa kiriman: dasar hitungnya titipan awal itu, bukan kiriman 0
+                    // (tanpa ini toko yang laku 15 dari 20 disarankan dikirimi 0).
+                    $saldo = $d['toko'][$tid]['saldoAwal'] ?? null;
+                    $dariSaldo = $k === 0 && $saldo !== null && $saldo['periode'] === $sumber && ($saldo['item'][$pid] ?? 0) > 0;
+                    $dasar = $dariSaldo ? (int) $saldo['item'][$pid] : $k;
+                    $ket = $dariSaldo ? ' dari titipan awal' : '';
                     [$n, $alasan, $arah] = match (true) {
                         $sepi => [0, 'Laku di bawah 30% tiga bulan berturut-turut', 'berhenti'],
-                        $laku > 0.85 => [(int) ceil($k * 1.2), 'Laku '.self::persen($laku).', hampir habis. Tambah 20%', 'naik'],
-                        $laku >= 0.4 => [$k, 'Laku '.self::persen($laku).', jumlah tetap', 'tetap'],
-                        default => [(int) floor($k * 0.8), 'Laku '.self::persen($laku).', banyak sisa. Kurangi 20%', 'turun'],
+                        $laku > 0.85 => [(int) ceil($dasar * 1.2), 'Laku '.self::persen($laku).', hampir habis. Tambah 20%'.$ket, 'naik'],
+                        $laku >= 0.4 => [$dasar, 'Laku '.self::persen($laku).($dariSaldo ? ', jumlah sama dengan titipan awal' : ', jumlah tetap'), 'tetap'],
+                        default => [(int) floor($dasar * 0.8), 'Laku '.self::persen($laku).', banyak sisa. Kurangi 20%'.$ket, 'turun'],
                     };
                     if ($n === 0 && ! $sepi && $b['sisa'] === 0) {
                         [$n, $alasan] = [1, 'Habis terjual, kirim 1 untuk mencoba lagi'];

@@ -10,11 +10,11 @@
 Tanpa data ini tagihan salah hitung atau terkirim ke orang yang salah.
 
 - [ ] **Usaha:** nama pemilik, sapaan (Ibu/Bapak), nama usaha. Muncul di kop surat jalan dan tagihan.
-- [ ] **Produk:** nama, **harga setor**, masa simpan (hari).
+- [ ] **Produk:** nama, **harga setor**, masa simpan (hari). Harga modal sangat disarankan: tanpa itu untung kotor produk itu tidak dihitung.
 - [ ] **Toko:** nama, **nomor WhatsApp** yang benar (format 62…), area.
 - [ ] **Kiriman:** toko tujuan, **tanggal kirim**, **jumlah per produk**, status dikirim. Ini dasar stok awal dan tagihan.
 
-Boleh kosong atau diisi belakangan: nama pendek produk (otomatis dari nama), ikon produk, harga jual saran, alamat toko, titik lokasi toko.
+Boleh kosong atau diisi belakangan: nama pendek produk (otomatis dari nama), ikon produk, harga modal, harga jual saran, nama pemilik toko (sapaan WA memakai nama toko), tipe toko (bawaan Warung), alamat toko, titik lokasi toko, titipan awal (hanya untuk toko yang sudah punya barang Ibu sebelum dicatat).
 
 ## Ringkasan
 
@@ -59,6 +59,7 @@ Ini disengaja untuk fase frontend, jangan dipakai untuk data sungguhan.
 | Diarsipkan | `GudangSesi` | Sementara | `products.deleted_at` (soft delete) | Pemilik |
 | Nama, nama pendek, ikon | `ContohData::produk()` + `produkDetail()` | **Dummy** (6 produk contoh) | `products.nama`, `products.nama_pendek`*, `products.ikon`* | Pemilik |
 | Harga setor | `ContohData::produk()` | **Dummy**, harga karangan | `products.harga_setor` | Pemilik, **wajib benar**: dasar tagihan |
+| Harga modal | `ContohData::hargaModal()` | **Dummy**, harga karangan (bahan + kemasan) | `products.harga_modal`* (boleh kosong), disalin ke `invoice_items.harga_modal`* | Pemilik |
 | Harga jual saran | `produkDetail()` (Opak sengaja kosong) | **Dummy** | `products.harga_jual_saran` (boleh kosong) | Pemilik |
 | Masa simpan (hari) | `produkDetail()` | **Dummy** | `products.masa_simpan_hari` | Pemilik |
 | Dititipkan ke n toko, pcs bulan ini, terjual bulan ini | Dihitung dari kiriman dan laporan di sesi | **Turunan dummy** | Dihitung dari `shipments` dan laporan sisa | Otomatis |
@@ -70,6 +71,8 @@ Ini disengaja untuk fase frontend, jangan dipakai untuk data sungguhan.
 | Kolom | Sumber sekarang | Status | Tujuan di database | Yang mengisi |
 |---|---|---|---|---|
 | Nama toko, area | `ContohData::toko()` (15 toko di Bandung) | **Dummy** | `stores.nama`, `stores.area`* | Pemilik |
+| Nama pemilik, tipe toko | `ContohData::tokoPemilik()` | **Dummy**, nama karangan | `stores.nama_pemilik`* (boleh kosong), `stores.tipe`* | Pemilik |
+| Titipan awal | Kosong di semua toko contoh | Sementara | `store_opening_stocks`* (store_id, product_id, periode, qty) | Pemilik, saat menambah toko |
 | Alamat | `ContohData::tokoDetail()` | **Dummy**, alamat karangan | `stores.alamat` | Pemilik |
 | Nomor WhatsApp | `62812000001NN` (NN = 00–14) | **Dummy, nomor sintetis.** Tombol "Buka chat" sudah membuka wa.me sungguhan, jadi **jangan dipakai mengirim** sebelum diganti | `stores.no_whatsapp` (format 62…) | Pemilik, **wajib benar**: tagihan dikirim ke nomor ini |
 | Titik lokasi (lat, lng) | `tokoDetail()`; Kantin SDN Cibeunying, Warung Mak Encum, Warung Bang Odi sengaja kosong | **Dummy**, koordinat perkiraan | `stores.lat`, `stores.lng` | Pemilik (tempel tautan Google Maps) |
@@ -109,7 +112,9 @@ Angka kontrol (berguna saat memindah ke database): kiriman Desember ke 12 toko b
 |---|---|---|---|
 | Riwayat tugas #19–#24 (#21 gagal) | `IsiAwal::buat()` | **Dummy** | `agent_tasks` + `agent_steps` |
 | Langkah, durasi, keluaran tool | `AgenTakar::rencana()` + `Siklus` | Tool asli, perencana **tiruan** | Keluaran tool sungguhan per langkah |
-| Contoh perintah (3 chip) | `AgenController::index`, bulan dari "hari ini" | Logika asli | Tetap |
+| Pilihan kalimat (pekerjaan × bulan) | `AgenController::index`: bulan yang punya kiriman terkirim (paling banyak 4), kalimat dari `AgenTakar::KALIMAT` | Logika asli | Tetap |
+| Jalur langkah tiap pilihan | `AgenTakar::rencana()` dijalankan tanpa menulis apa pun (November sudah diputuskan, jadi 5 langkah) | Perencana **tiruan** | Perkiraan dari LLM atau dihapus; jalur memakai urutan tool sungguhan |
+| Pilihan awal: usulan kiriman Januari 2027 | Pekerjaan terbaru yang belum pernah dikerjakan (Desember sudah ditagih di #24) | Logika asli | Tetap |
 
 ### Persetujuan dan Tagihan (`/persetujuan`, `/tagihan`)
 

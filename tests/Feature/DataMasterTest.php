@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -9,6 +10,13 @@ use Tests\TestCase;
 class DataMasterTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** Semua layar Takar butuh login. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
 
     // ─── Produk ────────────────────────────────────────────────────────
 
@@ -182,5 +190,76 @@ class DataMasterTest extends TestCase
             ->where('awal.tokoId', 1)
             ->where('kiriman', null));
         $this->get('/kiriman/baru?toko=5')->assertInertia(fn ($page) => $page->where('awal.tokoId', 5));
+    }
+
+    // ─── Laku dan tagihan di Produk dan Toko ───────────────────────────
+
+    public function test_persen_laku_produk_sama_dengan_beranda(): void
+    {
+        $beranda = [];
+        $this->get('/beranda')->assertInertia(function ($page) use (&$beranda) {
+            foreach ($page->toArray()['props']['produk'] as $p) {
+                $beranda[$p['id']] = $p['persenLaku'];
+            }
+
+            return $page;
+        });
+        $this->assertNotEmpty($beranda);
+        $this->get('/produk')->assertInertia(function ($page) use ($beranda) {
+            foreach ($page->toArray()['props']['produk'] as $p) {
+                $this->assertSame($beranda[$p['id']], $p['laku']['persen'], $p['nama']);
+                $this->assertCount(3, $p['laku']['bulan']);
+            }
+            // Tiga toko belum lapor / ditahan tidak dihitung, tidak muncul sebagai 0%.
+            $this->assertCount(12, $page->toArray()['props']['produk'][0]['laku']['perToko']);
+            $this->assertCount(3, $page->toArray()['props']['produk'][0]['laku']['belum']);
+
+            return $page;
+        });
+    }
+
+    public function test_toko_belum_lapor_dan_janggal_tanpa_persen(): void
+    {
+        $this->get('/toko')->assertInertia(fn ($page) => $page
+            ->where('toko.2.nama', 'Warung Bu Sari')
+            ->where('toko.2.laku.persen', null)
+            ->where('toko.2.laku.status', 'belum_lapor')
+            ->where('toko.3.laku.persen', null)
+            ->where('toko.3.laku.status', 'janggal')
+            ->where('toko.0.laku.persen', 70)
+            ->where('toko.11.laku.persen', 11));
+    }
+
+    public function test_keadaan_bayar_toko_sama_dengan_badge_tagihan(): void
+    {
+        $this->get('/toko')->assertInertia(fn ($page) => $page
+            ->where('toko', fn ($t) => collect($t)->where('bayar.keadaan', 'telat')->count() === 2
+                && collect($t)->where('bayar.keadaan', 'tunggu')->count() === 2)
+            ->where('aplikasi.badge.tagihan', 2)
+            ->where('toko.8.bayar.keadaan', 'telat')
+            ->where('toko.8.bayar.telatHari', 18)
+            ->where('toko.8.bayar.totalTerbuka', 486000));
+
+        // Ditandai lunas: chip toko ikut berubah.
+        $this->post('/tagihan/9/2026-11/lunas')->assertRedirect();
+        $this->get('/toko')->assertInertia(fn ($page) => $page
+            ->where('toko.8.bayar.keadaan', 'lunas')
+            ->where('toko.8.bayar.totalTerbuka', 0));
+    }
+
+    public function test_toko_dan_produk_baru_belum_punya_angka(): void
+    {
+        $this->post('/toko', ['nama' => 'Warung Baru', 'area' => 'Dago', 'wa' => '081234567890'])->assertSessionHasNoErrors();
+        $this->post('/produk', ['nama' => 'Keripik pisang', 'namaPendek' => 'Pisang', 'ikon' => 'citrus', 'hargaSetor' => 10000, 'masaSimpanHari' => 45])->assertSessionHasNoErrors();
+
+        $this->get('/toko')->assertOk()->assertInertia(fn ($page) => $page
+            ->where('toko.15.laku.persen', null)
+            ->where('toko.15.laku.status', 'kosong')
+            ->where('toko.15.bayar.keadaan', null)
+            ->where('toko.15.kirimanDaftar', []));
+        $this->get('/produk')->assertOk()->assertInertia(fn ($page) => $page
+            ->where('produk.6.laku.persen', null)
+            ->where('produk.6.laku.stok', 0)
+            ->where('produk.6.laku.perToko', []));
     }
 }

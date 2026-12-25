@@ -27,6 +27,7 @@ class DashboardController extends Controller
         $toko = array_filter($ringkasan->toko($periode), fn ($t) => $t['status'] !== 'kosong');
         $siap = array_filter($toko, fn ($t) => in_array($t['status'], self::SIAP, true));
         $harga = array_column($d['produk'], 'hargaSetor', 'id');
+        $modal = array_column($d['produk'], 'hargaModal', 'id');
 
         $siapDitagih = array_sum(array_map(fn ($t) => $t['rekap']['total'], $siap));
         $siapLalu = array_sum(array_map(fn ($tid) => $d['tagihan'][$tid.'|'.$lalu]['total'] ?? 0, array_keys($siap)));
@@ -35,7 +36,7 @@ class DashboardController extends Controller
 
         // Penjualan per produk dan titipan terjual, hanya dari toko yang sudah lapor.
         $produk = array_values(array_filter($d['produk'], fn ($p) => $p['diarsipkan'] === null));
-        $perProduk = array_map(function (array $p) use ($siap, $harga) {
+        $perProduk = array_map(function (array $p) use ($siap, $harga, $modal) {
             $terjual = $sisa = $laku = 0;
             foreach ($siap as $t) {
                 $b = $t['rekap']['baris'][$p['id']] ?? null;
@@ -54,6 +55,8 @@ class DashboardController extends Controller
                 'terjual' => $terjual,
                 'sisa' => $sisa,
                 'rupiah' => $terjual * $harga[$p['id']],
+                // Untung kotor = terjual × (harga setor − harga modal). Tanpa harga modal: null (bukan dianggap untung penuh).
+                'untung' => $modal[$p['id']] === null ? null : $terjual * ($harga[$p['id']] - $modal[$p['id']]),
                 'persenLaku' => (int) round($terjual / max(1, $terjual + $sisa) * 100),
                 'tokoLaku' => $laku,
             ];
@@ -74,6 +77,8 @@ class DashboardController extends Controller
                 'tokoSiap' => count($siap),
                 'perubahanPersen' => $siapLalu ? (int) round(($siapDitagih - $siapLalu) / $siapLalu * 100) : 0,
                 'terjualPcs' => $totalTerjual,
+                'untung' => array_sum(array_filter(array_column($perProduk, 'untung'), fn ($u) => $u !== null)),
+                'tanpaModal' => array_values(array_column(array_filter($perProduk, fn ($p) => $p['untung'] === null && $p['terjual'] > 0), 'nama')),
                 'belumDibayar' => array_sum(array_column($terbuka, 'total')),
                 'tagihanTelat' => count($telat),
             ],

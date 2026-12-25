@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  */
 final class GudangSesi
 {
-    private const KUNCI = 'takar.gudang.v3';
+    private const KUNCI = 'takar.gudang.v4';
 
     /** Jam dibekukan di data contoh; waktu baru berjalan maju dari sini sejak sesi dimulai. */
     private const JAM_AWAL = '2026-12-28 14:20:00';
@@ -24,6 +24,9 @@ final class GudangSesi
     private ?array $cache = null;
 
     /** Ikon produk yang bisa dipilih (Lucide). `package` = bawaan untuk produk baru. */
+    /** Tipe toko mitra (label di layar Toko). */
+    public const TIPE_TOKO = ['warung' => 'Warung', 'kantin' => 'Kantin', 'koperasi' => 'Koperasi', 'kedai' => 'Kedai', 'toko' => 'Toko kelontong', 'minimarket' => 'Minimarket', 'lainnya' => 'Lainnya'];
+
     public const IKON_PRODUK = ['package', 'flame', 'wheat', 'cookie', 'croissant', 'nut', 'disc-3', 'candy', 'cake-slice', 'donut', 'sandwich', 'coffee', 'cup-soda', 'egg', 'popcorn', 'citrus'];
 
     public function __construct(private readonly Session $sesi) {}
@@ -47,11 +50,11 @@ final class GudangSesi
     {
         $d = $this->data();
         $id ??= $d['berikut']['produk']++;
-        $lama = $d['produk'][$id] ?? ['id' => $id, 'diarsipkan' => null, 'dibuat' => $this->sekarang()];
+        $lama = $d['produk'][$id] ?? ['id' => $id, 'hargaModal' => null, 'diarsipkan' => null, 'dibuat' => $this->sekarang()];
         $baru = ! isset($d['produk'][$id]);
-        $d['produk'][$id] = [...$lama, ...array_intersect_key($isi, array_flip(['nama', 'namaPendek', 'ikon', 'hargaSetor', 'hargaJualSaran', 'masaSimpanHari']))];
+        $d['produk'][$id] = [...$lama, ...array_intersect_key($isi, array_flip(['nama', 'namaPendek', 'ikon', 'hargaModal', 'hargaSetor', 'hargaJualSaran', 'masaSimpanHari']))];
         $this->catat($d, 'pemilik', $baru ? 'produk.tambah' : 'produk.ubah', ($baru ? 'Menambah produk ' : 'Mengubah produk ').$d['produk'][$id]['nama'],
-            ['jenis' => 'produk', 'id' => $id, 'label' => $d['produk'][$id]['nama']], self::beda($baru ? [] : $lama, $d['produk'][$id], ['nama' => 'Nama', 'hargaSetor' => 'Harga setor', 'hargaJualSaran' => 'Harga jual saran', 'masaSimpanHari' => 'Masa simpan (hari)']));
+            ['jenis' => 'produk', 'id' => $id, 'label' => $d['produk'][$id]['nama']], self::beda($baru ? [] : $lama, $d['produk'][$id], ['nama' => 'Nama', 'hargaModal' => 'Harga modal', 'hargaSetor' => 'Harga setor', 'hargaJualSaran' => 'Harga jual saran', 'masaSimpanHari' => 'Masa simpan (hari)']));
         $this->tulis($d);
 
         return $d['produk'][$id];
@@ -84,14 +87,53 @@ final class GudangSesi
     {
         $d = $this->data();
         $id ??= $d['berikut']['toko']++;
-        $lama = $d['toko'][$id] ?? ['id' => $id, 'diarsipkan' => null, 'bergabung' => $this->hariIni()];
+        $lama = $d['toko'][$id] ?? ['id' => $id, 'namaPemilik' => null, 'tipe' => 'warung', 'saldoAwal' => null, 'diarsipkan' => null, 'bergabung' => $this->hariIni()];
         $baru = ! isset($d['toko'][$id]);
-        $d['toko'][$id] = [...$lama, ...array_intersect_key($isi, array_flip(['nama', 'area', 'alamat', 'wa', 'lat', 'lng']))];
+        $d['toko'][$id] = [...$lama, ...array_intersect_key($isi, array_flip(['nama', 'namaPemilik', 'tipe', 'area', 'alamat', 'wa', 'lat', 'lng']))];
+        // Titipan yang sudah ada di toko sebelum dicatat di Takar: hanya untuk toko yang belum punya riwayat (lihat bisaSaldoAwal).
+        $rincianSaldo = [];
+        if (array_key_exists('saldoAwal', $isi) && self::bisaSaldoAwal($d, $id)) {
+            $item = array_filter(array_map('intval', $isi['saldoAwal'] ?? []), fn ($q) => $q > 0);
+            ksort($item);
+            $saldoLama = $lama['saldoAwal']['item'] ?? [];
+            $d['toko'][$id]['saldoAwal'] = $item ? ['periode' => $this->periodeBerjalan(), 'item' => $item] : null;
+            if ($item != $saldoLama) {
+                $tulis = fn ($x) => $x ? array_sum($x).' pcs' : null;
+                $rincianSaldo[] = ['label' => 'Titipan awal di toko', 'sebelum' => $tulis($saldoLama), 'sesudah' => $tulis($item) ?? 'kosong'];
+            }
+        }
+        $rincian = [...self::beda($baru ? [] : $lama, $d['toko'][$id], ['nama' => 'Nama', 'namaPemilik' => 'Nama pemilik toko', 'tipe' => 'Tipe', 'area' => 'Area', 'alamat' => 'Alamat', 'wa' => 'WhatsApp']), ...$rincianSaldo];
         $this->catat($d, 'pemilik', $baru ? 'toko.tambah' : 'toko.ubah', ($baru ? 'Menambah toko ' : 'Mengubah data ').$d['toko'][$id]['nama'],
-            ['jenis' => 'toko', 'id' => $id, 'label' => $d['toko'][$id]['nama']], self::beda($baru ? [] : $lama, $d['toko'][$id], ['nama' => 'Nama', 'area' => 'Area', 'alamat' => 'Alamat', 'wa' => 'WhatsApp']));
+            ['jenis' => 'toko', 'id' => $id, 'label' => $d['toko'][$id]['nama']], $rincian);
         $this->tulis($d);
 
         return $d['toko'][$id];
+    }
+
+    /**
+     * Titipan awal hanya boleh diisi atau diubah selama toko belum punya laporan sisa dan belum pernah dikirimi
+     * sebelum bulan berjalan. Setelah itu angkanya sudah dipakai menghitung terjual dan tagihan, jadi dikunci.
+     */
+    public static function bisaSaldoAwal(array $d, int $tokoId): bool
+    {
+        $bulan = substr(Carbon::parse(self::JAM_AWAL)->addSeconds(max(0, time() - $d['jamMulai']))->toDateString(), 0, 7);
+        // Titipan awal bulan lalu yang belum dilaporkan tidak boleh pindah bulan diam-diam saat data toko diubah.
+        $saldo = $d['toko'][$tokoId]['saldoAwal'] ?? null;
+        if ($saldo !== null && $saldo['periode'] < $bulan) {
+            return false;
+        }
+        foreach ($d['laporan'] as $l) {
+            if ($l['tokoId'] === $tokoId) {
+                return false;
+            }
+        }
+        foreach ($d['kiriman'] as $k) {
+            if ($k['tokoId'] === $tokoId && $k['status'] === 'dikirim' && Siklus::periode($k['tanggal']) < $bulan) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function arsipkanToko(int $id, bool $arsip): void

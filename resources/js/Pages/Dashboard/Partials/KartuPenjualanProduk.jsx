@@ -10,13 +10,15 @@ import { rupiah, singkat, skalaBulat } from '@/lib/format';
  */
 export default function KartuPenjualanProduk({ produk }) {
     const [mode, setMode] = useState('rupiah');
-    const nilai = (p) => (mode === 'rupiah' ? p.rupiah : p.terjual);
+    // Mode untung: tinggi batang = besar untung atau rugi; modal kosong digambar batang putus-putus (bukan dianggap 0 atau untung penuh).
+    const nilai = (p) => (mode === 'rupiah' ? p.rupiah : mode === 'untung' ? Math.abs(p.untung ?? 0) : p.terjual);
+    const kelasBar = (p) => (mode !== 'untung' ? '' : p.untung == null ? 'kos' : p.untung < 0 ? 'rugi' : '');
     const [pilih, setPilih] = useState(() => produk.reduce((a, p) => (p.rupiah > a.rupiah ? p : a), produk[0]).id);
     const [tipOn, setTipOn] = useState(false);
     const colsRef = useRef(null);
     const tipRef = useRef(null);
 
-    const maks = skalaBulat(Math.max(...produk.map(nilai)));
+    const maks = skalaBulat(Math.max(1, ...produk.map(nilai)));
     const persen = produk.map((p) => p.persenLaku);
     const tertinggi = Math.max(...persen);
     const terendah = Math.min(...persen);
@@ -74,6 +76,7 @@ export default function KartuPenjualanProduk({ produk }) {
                         options={[
                             { value: 'rupiah', label: 'Rupiah' },
                             { value: 'pcs', label: 'Pcs' },
+                            { value: 'untung', label: 'Untung' },
                         ]}
                     />
                 </div>
@@ -82,7 +85,7 @@ export default function KartuPenjualanProduk({ produk }) {
                 <div className="yax" aria-hidden="true">
                     {[0, 0.25, 0.5, 0.75, 1].map((f) => (
                         <span key={f} style={{ bottom: posisi(f) }}>
-                            {mode === 'rupiah' ? singkat(maks * f) : Math.round(maks * f)}
+                            {mode === 'pcs' ? Math.round(maks * f) : singkat(maks * f)}
                         </span>
                     ))}
                 </div>
@@ -101,21 +104,19 @@ export default function KartuPenjualanProduk({ produk }) {
                             type="button"
                             data-id={p.id}
                             className={`bc ${p.id === pilih ? 'hot' : ''}`}
-                            aria-label={`${p.namaLengkap}: ${mode === 'rupiah' ? rupiah(p.rupiah) : `${p.terjual} pcs`}, ${p.persenLaku}% laku`}
+                            aria-label={`${p.namaLengkap}: ${mode === 'rupiah' ? rupiah(p.rupiah) : mode === 'untung' ? (p.untung == null ? 'harga modal belum diisi' : `untung ${rupiah(p.untung)}`) : `${p.terjual} pcs`}, ${p.persenLaku}% laku`}
                             // fokus dari klik mouse diabaikan; hanya fokus keyboard (Tab) yang membuka tooltip
                             onFocus={(e) => e.currentTarget.matches(':focus-visible') && sorot(p.id)}
                             // Klik/ketuk hanya dihitung di batangnya; Enter/Spasi dari keyboard (detail 0) tetap jalan.
                             onClick={(e) => (e.detail === 0 || e.target.closest('.bar')) && sorot(p.id)}
                         >
                             <span
-                                className="bar"
+                                className={`bar ${kelasBar(p)}`}
                                 style={{ height: `${Math.max(14, (nilai(p) / maks) * 100)}%` }}
                                 onMouseEnter={() => sorot(p.id)}
                                 onMouseLeave={() => setTipOn(false)}
                             >
-                                <span className={`bp ${p.persenLaku === tertinggi ? 'hi' : p.persenLaku === terendah ? 'lo' : ''}`}>
-                                    {p.persenLaku}%
-                                </span>
+                                <span className={`bp ${p.persenLaku === tertinggi ? 'hi' : p.persenLaku === terendah ? 'lo' : ''}`}>{p.persenLaku}%</span>
                             </span>
                             <em>
                                 <Ikon nama={p.ikon} />
@@ -132,6 +133,11 @@ export default function KartuPenjualanProduk({ produk }) {
                         <div>
                             <i style={{ background: 'var(--acc-l)' }} />
                             Tagihan<b>{rupiah(aktif.rupiah)}</b>
+                        </div>
+                        <div>
+                            <i style={{ background: '#fff' }} />
+                            {aktif.untung != null && aktif.untung < 0 ? 'Rugi' : 'Untung kotor'}
+                            <b>{aktif.untung == null ? 'modal belum diisi' : rupiah(Math.abs(aktif.untung))}</b>
                         </div>
                         <div>
                             <i style={{ background: 'rgba(255,255,255,.35)' }} />

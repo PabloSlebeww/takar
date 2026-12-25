@@ -1,22 +1,59 @@
 import { Link, router } from '@inertiajs/react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import Lembar from '@/Components/Takar/Lembar';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
 import NotaTagihan from '@/Components/Takar/NotaTagihan';
 import { geraknyaDikurangi, rupiah, singkat, tanggalPendek } from '@/lib/format';
+import { LAJUR, namaPendek, tataKaleng } from '@/lib/toples';
+import { mesinSiap, tungguMesin } from '@/lib/tiga/muat';
 
-const KELAS = { lunas: 'p', telat: 't', siap: 's', tunggu: 'o', draf: 'g' };
-const URUT_BUKA = { tunggu: 0, telat: 1, siap: 2, draf: 3 };
 const hari = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const LEGENDA = [
+    ['lunas', 'Lunas'],
+    ['tunggu', 'Menunggu dibayar'],
+    ['telat', 'Telat'],
+    ['siap', 'Belum dikirim'],
+    ['draf', 'Draf, belum ditagih'],
+];
+
+/** Angka yang naik pelan ke nilai barunya saat ada aksi; kalau kuncinya (periode + arti angka) berganti, langsung tampil nilai baru. */
+function useHitung(nilai, kunci) {
+    const [v, setV] = useState(nilai);
+    const kini = useRef(nilai);
+    const k0 = useRef(kunci);
+    useEffect(() => {
+        if (k0.current !== kunci || geraknyaDikurangi()) {
+            k0.current = kunci;
+            kini.current = nilai;
+            setV(nilai);
+            return undefined;
+        }
+        const a = kini.current;
+        if (a === nilai) return undefined;
+        const t0 = performance.now() + 420;
+        let raf = 0;
+        const f = (t) => {
+            const e = Math.min(1, Math.max(0, (t - t0) / 640));
+            const x = e >= 1 ? nilai : Math.round((a + (nilai - a) * (1 - Math.pow(1 - e, 3))) / 1000) * 1000;
+            kini.current = x;
+            setV(x);
+            if (e < 1) raf = requestAnimationFrame(f);
+        };
+        raf = requestAnimationFrame(f);
+        return () => cancelAnimationFrame(raf);
+    }, [nilai, kunci]);
+    // Kunci berganti: tampilkan nilai baru di render ini juga, jangan sebingkai angka lama.
+    return k0.current !== kunci ? nilai : v;
+}
 
 /**
- * Tagihan (§6.11 ★ "toples takar"). Kiri: toples, satu blok per toko yang luasnya sebanding rupiahnya;
- * lunas mengendap kobalt di bawah, yang belum dibayar di atas. Kanan: daftar menurut tindakan.
- * Aksi utama: "Tandai lunas" pada tagihan yang dipilih.
+ * Tagihan (§6.11 ★ "kaleng tagihan"). Kiri: kaleng kerupuk kaca 3D, satu bungkus per toko setinggi rupiahnya;
+ * lunas mengendap kobalt di bawah, yang belum dibayar menunggu di atasnya. Kanan: daftar menurut tindakan.
+ * Aksi utama: "Tandai lunas" pada tagihan yang dipilih. Kaleng hanya gambar (aria-hidden); daftar adalah jalur papan ketik.
  */
-export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, hariIni, tempoHari, awal }) {
+export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, umur, hariIni, tempoHari, awal }) {
     const L = tagihan.filter((v) => ['siap', 'tunggu', 'telat', 'lunas'].includes(v.keadaan));
     const draf = tagihan.filter((v) => v.keadaan === 'draf');
     const tolak = tagihan.filter((v) => v.keadaan === 'tolak');
@@ -30,69 +67,160 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
     const [sel, setSel] = useState(() => (L.some((v) => v.id === awal) ? awal : pilihAwal(L)));
     const [bukaLunas, setBukaLunas] = useState(false);
     const [flash, setFlash] = useState(null);
-    const [jatuh, setJatuh] = useState(null);
     const [nota, setNota] = useState(null);
+    const [ingat, setIngat] = useState(false);
     const [hover, setHover] = useState(null);
+    // Satu aksi status sekali jalan: klik ganda tidak mengirim dua kali.
+    const [sibuk, setSibuk] = useState(false);
     const ftimer = useRef(0);
     const daftarRef = useRef(null);
-    const toplesRef = useRef(null);
 
     // Pindah periode: pilihan kembali ke tagihan yang paling perlu ditindak.
     useEffect(() => {
-        if (!L.some((v) => v.id === sel)) setSel(L.some((v) => v.id === awal) ? awal : pilihAwal(L));
+        // id tagihan = id toko, jadi sama di tiap bulan: pilihan tidak dibawa dari bulan sebelumnya.
+        setSel(L.some((v) => v.id === awal) ? awal : pilihAwal(L));
         setBukaLunas(false);
+        setHover(null);
     }, [periode.kode]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const T = L.reduce((a, v) => a + v.total, 0);
     const pd = L.filter((v) => v.keadaan === 'lunas').reduce((a, v) => a + v.total, 0);
     const terbuka = L.filter((v) => v.keadaan === 'telat' || v.keadaan === 'tunggu');
-    const telat = L.filter((v) => v.keadaan === 'telat');
+    const telat = L.filter((v) => v.keadaan === 'telat').sort((a, b) => b.telatHari - a.telatHari);
     const siapKirim = L.filter((v) => v.keadaan === 'siap');
     const lunas = L.filter((v) => v.keadaan === 'lunas');
     const terkirim = L.filter((v) => v.dikirim);
+    const semuaLunas = L.length > 0 && lunas.length === L.length;
+    const angka = pd ? pd : terkirim.length ? terkirim.reduce((a, v) => a + v.total, 0) : T;
+    const hitung = useHitung(angka, `${periode.kode}:${pd ? 'masuk' : terkirim.length ? 'menunggu' : 'siap'}`);
 
     const kabar = (isi, lama = 8000) => {
         setFlash(isi);
         clearTimeout(ftimer.current);
         ftimer.current = setTimeout(() => setFlash(null), lama);
     };
+    useEffect(() => () => clearTimeout(ftimer.current), []);
 
     const tandaiLunas = (v) => {
-        // Di HP toples bisa di luar layar: gulir dulu supaya jatuhnya terlihat.
-        const r = toplesRef.current?.getBoundingClientRect();
-        if (r && !geraknyaDikurangi() && (r.top < 0 || r.bottom > window.innerHeight - 80)) toplesRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        setJatuh({ id: v.id, dari: KELAS[v.keadaan] });
-        router.post(route('tagihan.lunas', [v.id, periode.kode]), {}, {
-            preserveScroll: true,
-            preserveState: true,
-            onSuccess: (pg) => {
-                const sisa = pg.props.tagihan.filter((x) => x.keadaan === 'telat' || x.keadaan === 'tunggu');
-                setSel(pilihAwal(pg.props.tagihan));
-                kabar({ v, teks: `${v.nama} lunas. ${rupiah(v.total)} masuk${sisa.length ? '' : `, ${periode.bulan} lunas semua`}.`, batal: true });
-                setTimeout(() => daftarRef.current?.querySelector('.trw.on .tkn, .tkn')?.focus({ preventScroll: true }), 50);
+        if (sibuk) return;
+        setSibuk(true);
+        router.post(
+            route('tagihan.lunas', [v.id, periode.kode]),
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: (pg) => {
+                    const sisa = pg.props.tagihan.filter((x) => x.keadaan === 'telat' || x.keadaan === 'tunggu');
+                    setSel(pilihAwal(pg.props.tagihan));
+                    kabar({ v, teks: `${v.nama} lunas. ${rupiah(v.total)} masuk${sisa.length ? '' : `, ${periode.bulan} lunas semua`}.`, batal: true });
+                    setTimeout(() => daftarRef.current?.querySelector('.trw.on .tkn, .tkn')?.focus({ preventScroll: true }), 50);
+                },
+                onFinish: () => setSibuk(false),
             },
-            onFinish: () => setTimeout(() => setJatuh(null), 1000),
-        });
+        );
     };
     const batalLunas = (v) => {
-        router.post(route('tagihan.batal-lunas', [v.id, periode.kode]), {}, {
-            preserveScroll: true,
-            preserveState: true,
-            onSuccess: () => {
-                setSel(v.id);
-                kabar({ teks: `Tanda lunas ${v.nama} dibatalkan.` }, 4000);
+        if (sibuk) return;
+        setSibuk(true);
+        router.post(
+            route('tagihan.batal-lunas', [v.id, periode.kode]),
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    setSel(v.id);
+                    kabar({ teks: `Tanda lunas ${v.nama} dibatalkan.` }, 4000);
+                },
+                onFinish: () => setSibuk(false),
             },
-        });
+        );
     };
     const kirimWa = (v) => {
-        setTimeout(() => router.post(route('tagihan.kirim', [v.id, periode.kode]), {}, { preserveScroll: true, preserveState: true, onSuccess: () => setSel(v.id) }), 300);
+        setTimeout(
+            () => router.post(route('tagihan.kirim', [v.id, periode.kode]), {}, { preserveScroll: true, preserveState: true, onSuccess: () => setSel(v.id) }),
+            300,
+        );
     };
-
     const ganti = (kode) => {
         if (kode === periode.kode) return;
         setFlash(null);
         router.get(route('tagihan.index'), { periode: kode }, { preserveScroll: true, preserveState: true, replace: true });
     };
+    const keDaftar = (id) => {
+        const b = daftarRef.current?.querySelector(id != null ? `.tkn[data-id="${id}"]` : '.trw .tkn');
+        b?.scrollIntoView({ block: id != null ? 'nearest' : 'center', behavior: geraknyaDikurangi() ? 'auto' : 'smooth' });
+        b?.focus({ preventScroll: true });
+    };
+
+    /* ── panggung kaleng: three.js kalau ada, cadangan 2D kalau tidak (atau belum siap dalam 3,5 dtk) ── */
+    const isiKaleng = L.length ? L : draf;
+    const atas = !L.length ? 'Draf' : terkirim.length ? 'Ditagih' : 'Disetujui';
+    const snap = useRef(null);
+    snap.current = {
+        kode: periode.kode,
+        sel,
+        atas,
+        items: isiKaleng.map((v) => ({
+            id: v.id,
+            nama: v.nama,
+            pendek: namaPendek(v.nama),
+            total: v.total,
+            keadaan: v.keadaan,
+            baruLunas: v.baruLunas,
+            lunas: v.lunas,
+            telatHari: v.telatHari,
+        })),
+    };
+    const pilihRef = useRef(null);
+    pilihRef.current = (id) => {
+        setSel(id);
+        if (L.find((v) => v.id === id)?.keadaan === 'lunas') setBukaLunas(true);
+        setTimeout(() => keDaftar(id), 0);
+    };
+    const stage = useRef(null);
+    const api = useRef(null);
+    const [mode, setMode] = useState('tunggu');
+    useEffect(() => {
+        const el = stage.current;
+        el.classList.add('k3w');
+        let hidup = true;
+        const pasang = (m, target) =>
+            m.pasangTagihan(target, {
+                ambil: () => snap.current,
+                sorot: (id) => hidup && setHover(id),
+                pilih: (id) => pilihRef.current(id),
+            });
+        const lepas = tungguMesin(
+            (m) => {
+                if (!hidup) return;
+                if (m) {
+                    api.current = pasang(m, el);
+                    setMode('tiga');
+                } else setMode('2d');
+                el.classList.remove('k3w');
+            },
+            (m) => {
+                if (!hidup || !stage.current) return;
+                api.current = pasang(m, stage.current);
+                setMode('tiga');
+            },
+        );
+        return () => {
+            hidup = false;
+            lepas();
+            mesinSiap()?.lepasTagihan(el);
+            api.current = null;
+        };
+    }, []);
+    const kunci = JSON.stringify([periode.kode, sel, snap.current.items.map((x) => [x.id, x.keadaan, x.total, x.baruLunas])]);
+    useEffect(() => {
+        api.current?.sync();
+    }, [kunci, mode]);
+    useEffect(() => {
+        api.current?.sorot(hover);
+    }, [hover, mode]);
 
     const tgl = (iso) => (iso ? tanggalPendek(iso) : '');
     const GRUP = [
@@ -101,7 +229,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
         ['siap', 'Siap dikirim', '', (a, b) => b.total - a.total],
         ['lunas', 'Lunas', '', (a, b) => (b.lunas ?? '').localeCompare(a.lunas ?? '') || a.id - b.id],
     ];
-    const semuaLunas = L.length > 0 && lunas.length === L.length;
+    const ada = new Set(isiKaleng.map((v) => v.keadaan));
 
     return (
         <TakarLayout halaman="tagihan" judul="Tagihan">
@@ -122,8 +250,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
                                     const arah = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
                                     if (!arah) return;
                                     const i = semuaPeriode.findIndex((x) => x.kode === periode.kode);
-                                    const n = semuaPeriode[(i + arah + semuaPeriode.length) % semuaPeriode.length];
-                                    ganti(n.kode);
+                                    ganti(semuaPeriode[(i + arah + semuaPeriode.length) % semuaPeriode.length].kode);
                                 }}
                                 className={p.kode === periode.kode ? 'tg-on' : undefined}
                             >
@@ -137,126 +264,106 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
                 Uang titipan yang sudah masuk dan yang masih ditunggu.
             </KepalaHalaman>
 
-            <div className="grid tg-g">
-                <section className="card c5 jarc" aria-label="Toples tagihan" ref={toplesRef}>
-                    <div className="jhd">
-                        <h2>{periode.nama}</h2>
-                        {!L.length ? (
-                            draf.length ? (
-                                <>
-                                    <div className="jbig">{draf.length} tagihan masih draf</div>
-                                    <p>{rupiah(draf.reduce((a, v) => a + v.total, 0))} menunggu persetujuan Ibu. Tagihan baru masuk toples setelah disetujui.</p>
+            <div className="tgx">
+                <section className="card tgx-sum" aria-labelledby="tgx-h">
+                    <h2 id="tgx-h">{periode.nama}</h2>
+                    {!L.length ? (
+                        draf.length ? (
+                            <>
+                                <p className="tgx-big">
+                                    <b>{draf.length} tagihan</b> masih draf
+                                </p>
+                                <p className="tgx-sub">
+                                    {rupiah(draf.reduce((a, v) => a + v.total, 0))} menunggu persetujuan Ibu. Tagihan baru masuk kaleng setelah disetujui.
+                                </p>
+                                <div className="tgx-act">
                                     <Link className="btn acc" href={route('persetujuan.index')}>
                                         <Ikon nama="stamp" />
                                         Buka persetujuan
                                     </Link>
-                                </>
-                            ) : (
-                                <>
-                                    <div className="jbig">Belum ada tagihan</div>
-                                    <p>Tagihan bulan ini belum dibuat. Minta agen merekap setelah laporan sisa masuk.</p>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <p className="tgx-big">
+                                    <b>Belum ada tagihan</b>
+                                </p>
+                                <p className="tgx-sub">Tagihan bulan ini belum dibuat. Minta agen merekap setelah laporan sisa masuk.</p>
+                                <div className="tgx-act">
                                     <Link className="btn w" href={route('agen.index')}>
                                         Buka Agen
                                     </Link>
-                                </>
-                            )
-                        ) : (
-                            <>
-                                {pd ? (
-                                    <>
-                                        <div className="jbig">
-                                            {rupiah(pd)}
-                                            <small>sudah masuk</small>
-                                        </div>
-                                        <p>
-                                            dari {rupiah(T)} yang ditagih. {lunas.length} dari {L.length} toko lunas.
-                                        </p>
-                                    </>
-                                ) : terkirim.length ? (
-                                    <>
-                                        <div className="jbig">
-                                            {rupiah(terkirim.reduce((a, v) => a + v.total, 0))}
-                                            <small>menunggu dibayar</small>
-                                        </div>
-                                        <p>{terkirim.length} tagihan sudah dikirim lewat WA, belum ada yang lunas.</p>
-                                    </>
-                                ) : (
-                                    <>
-                                        <div className="jbig">
-                                            {rupiah(T)}
-                                            <small>siap ditagih</small>
-                                        </div>
-                                        <p>{L.length} tagihan sudah disetujui. Kirim satu per satu lewat WA dari daftar.</p>
-                                    </>
-                                )}
-                                <div className="jpl">
-                                    {semuaLunas && (
-                                        <span className="jw k">
-                                            <Ikon nama="circle-check" />
-                                            Lunas semua, rata-rata {Math.round(lunas.reduce((a, v) => a + hari(v.dikirim, v.lunas), 0) / lunas.length)} hari setelah dikirim
-                                        </span>
-                                    )}
-                                    {terbuka.length > 0 && (
-                                        <button
-                                            type="button"
-                                            className={`jw ${telat.length ? 't' : ''}`}
-                                            onClick={() => {
-                                                const r = daftarRef.current?.querySelector('.trw');
-                                                r?.scrollIntoView({ block: 'center', behavior: geraknyaDikurangi() ? 'auto' : 'smooth' });
-                                                r?.querySelector('.tkn')?.focus({ preventScroll: true });
-                                            }}
-                                        >
-                                            <Ikon nama={telat.length ? 'clock' : 'hourglass'} />
-                                            {rupiah(terbuka.reduce((a, v) => a + v.total, 0))} belum masuk{telat.length ? `, ${telat.length} telat` : ''}
-                                            <Ikon nama="arrow-down" />
-                                        </button>
-                                    )}
-                                    {siapKirim.length > 0 && (
-                                        <span className="jw">
-                                            <Ikon nama="send" />
-                                            {siapKirim.length} siap dikirim
-                                        </span>
-                                    )}
-                                    {draf.length > 0 && (
-                                        <Link className="jw" href={route('persetujuan.index')}>
-                                            <Ikon nama="stamp" />
-                                            {draf.length} masih draf
-                                        </Link>
-                                    )}
                                 </div>
                             </>
-                        )}
-                    </div>
-                    <div className="rak">
-                        <Toples periode={periode.kode} L={L.length ? L : draf} sel={sel} hover={hover} setHover={setHover} jatuh={jatuh} onPilih={(id) => {
-                            setSel(id);
-                            if (L.find((v) => v.id === id)?.keadaan === 'lunas') setBukaLunas(true);
-                            setTimeout(() => {
-                                const b = daftarRef.current?.querySelector(`.tkn[data-id="${id}"]`);
-                                b?.scrollIntoView({ block: 'nearest', behavior: geraknyaDikurangi() ? 'auto' : 'smooth' });
-                                b?.focus({ preventScroll: true });
-                            }, 0);
-                        }} />
-                        <div className="jlg">
-                            {!L.length ? (
-                                <span><i className="s" />Draf, belum ditagih</span>
-                            ) : (
-                                [['lunas', 'p', 'Lunas'], ['tunggu', 'o', 'Menunggu dibayar'], ['telat', 't', 'Telat'], ['siap', 's', 'Belum dikirim']]
-                                    .filter(([k]) => L.some((v) => v.keadaan === k))
-                                    .map(([k, c, l]) => (
-                                        <span key={k}>
-                                            <i className={c} />
-                                            {l}
-                                        </span>
-                                    ))
-                            )}
-                        </div>
-                    </div>
+                        )
+                    ) : (
+                        <>
+                            <p className="tgx-big">
+                                <b>{rupiah(hitung)}</b> {pd ? 'sudah masuk' : terkirim.length ? 'menunggu dibayar' : 'siap ditagih'}
+                            </p>
+                            <p className="tgx-sub">
+                                {pd
+                                    ? `dari ${rupiah(T)} yang ditagih. ${lunas.length} dari ${L.length} toko lunas.`
+                                    : terkirim.length
+                                      ? `${terkirim.length} tagihan sudah dikirim lewat WA, belum ada yang lunas.`
+                                      : `${L.length} tagihan sudah disetujui. Kirim satu per satu lewat WA dari daftar.`}
+                            </p>
+                            <div className="jpl">
+                                {semuaLunas && (
+                                    <span className="jw k">
+                                        <Ikon nama="circle-check" />
+                                        Lunas semua, rata-rata {Math.round(lunas.reduce((a, v) => a + hari(v.dikirim, v.lunas), 0) / lunas.length)} hari setelah
+                                        dikirim
+                                    </span>
+                                )}
+                                {terbuka.length > 0 && (
+                                    <button type="button" className={`jw ${telat.length ? 't' : ''}`} onClick={() => keDaftar(null)}>
+                                        <Ikon nama={telat.length ? 'clock' : 'hourglass'} />
+                                        {rupiah(terbuka.reduce((a, v) => a + v.total, 0))} belum masuk{telat.length ? `, ${telat.length} telat` : ''}
+                                        <Ikon nama="arrow-down" />
+                                    </button>
+                                )}
+                                {siapKirim.length > 0 && (
+                                    <span className="jw">
+                                        <Ikon nama="send" />
+                                        {siapKirim.length} siap dikirim
+                                    </span>
+                                )}
+                                {telat.length > 0 && (
+                                    <button type="button" className="btn w sm" onClick={() => setIngat(true)}>
+                                        <Ikon nama="message-circle" />
+                                        Ingatkan {telat.length} toko yang telat
+                                    </button>
+                                )}
+                                {draf.length > 0 && (
+                                    <Link className="jw" href={route('persetujuan.index')}>
+                                        <Ikon nama="stamp" />
+                                        {draf.length} masih draf
+                                    </Link>
+                                )}
+                            </div>
+                        </>
+                    )}
                 </section>
 
-                <section className="card c7" aria-labelledby="tl-j">
+                <section className="kk" ref={stage} aria-hidden="true">
+                    <div className="kk-2d">{mode !== 'tiga' && <Kaleng2D isi={snap.current.items} sel={sel} hover={hover} atas={atas} />}</div>
+                    <ul className="kk-lg">
+                        {LEGENDA.filter(([k]) => ada.has(k)).map(([k, l]) => (
+                            <li key={k}>
+                                <i className={k} />
+                                {l}
+                            </li>
+                        ))}
+                        {!isiKaleng.length && <li>Kaleng masih kosong</li>}
+                    </ul>
+                </section>
+
+                <section className="card tgx-daf" aria-labelledby="tl-j">
                     <div className="ch">
-                        <span className="tile"><Ikon nama="receipt-text" /></span>
+                        <span className="tile">
+                            <Ikon nama="receipt-text" />
+                        </span>
                         <div>
                             <h2 id="tl-j">Daftar tagihan</h2>
                             <small>Jatuh tempo {tempoHari} hari setelah tagihan dikirim.</small>
@@ -277,12 +384,18 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
                         )}
                     </p>
                     <div className="tgl" ref={daftarRef} onPointerLeave={() => setHover(null)}>
-                        {!L.length && <p className="tfoot tg-kos">Belum ada tagihan yang disetujui bulan ini. Setelah Ibu menyetujui draf, tagihannya muncul di sini untuk dikirim lewat WA.</p>}
+                        {!L.length && (
+                            <p className="tfoot tg-kos">
+                                Belum ada tagihan yang disetujui bulan ini. Setelah Ibu menyetujui draf, tagihannya muncul di sini untuk dikirim lewat WA.
+                            </p>
+                        )}
                         {draf.length > 0 && L.length > 0 && (
                             <div className="tdraf">
                                 <span className="avs" aria-hidden="true">
                                     {draf.slice(0, 4).map((v) => (
-                                        <span key={v.id} className="av"><Ikon nama="store" /></span>
+                                        <span key={v.id} className="av">
+                                            <Ikon nama="store" />
+                                        </span>
                                     ))}
                                 </span>
                                 <div>
@@ -322,6 +435,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
                                                 hariIni={hariIni}
                                                 onBuka={() => setSel(sel === v.id ? null : v.id)}
                                                 onHover={() => setHover(v.id)}
+                                                sibuk={sibuk}
                                                 onLunas={() => tandaiLunas(v)}
                                                 onBatal={() => batalLunas(v)}
                                                 onNota={() => setNota(v)}
@@ -339,7 +453,9 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
                                 {tolak.map((v) => (
                                     <div key={v.id} className="trw rj">
                                         <div className="trh">
-                                            <span className="av"><Ikon nama="store" /></span>
+                                            <span className="av">
+                                                <Ikon nama="store" />
+                                            </span>
                                             <div className="min-w-0">
                                                 <b className="tkn tg-tkn">{v.nama}</b>
                                                 <small>Ditolak: {v.alasanTolak || '-'}</small>
@@ -353,7 +469,11 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
                         )}
                         {tanpa.length > 0 && (
                             <p className="tfoot">
-                                {tanpa.map((x) => x.nama).join(', ').replace(/, ([^,]*)$/, ' dan $1')} belum punya tagihan karena{' '}
+                                {tanpa
+                                    .map((x) => x.nama)
+                                    .join(', ')
+                                    .replace(/, ([^,]*)$/, ' dan $1')}{' '}
+                                belum punya tagihan karena{' '}
                                 {tanpa.some((x) => x.status === 'belum_lapor') && tanpa.some((x) => x.status === 'janggal')
                                     ? 'belum lapor atau laporannya ditahan'
                                     : tanpa[0].status === 'belum_lapor'
@@ -367,7 +487,39 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
                         )}
                     </div>
                 </section>
+
+                <UmurPiutang umur={umur} />
             </div>
+
+            <Lembar
+                buka={ingat}
+                onTutup={() => setIngat(false)}
+                judul="Ingatkan yang telat"
+                sub={`${telat.length} toko, ${rupiah(telat.reduce((a, v) => a + v.total, 0))} belum masuk`}
+                label="Ingatkan toko yang telat"
+                lebar={440}
+            >
+                <p className="tgx-ik">Tiap tombol membuka WA dengan pesan pengingat yang sudah terisi. Kirim satu per satu.</p>
+                <ul className="tgx-il">
+                    {telat.map((v) => (
+                        <li key={v.id}>
+                            <span className="av w" aria-hidden="true">
+                                <Ikon nama="store" />
+                            </span>
+                            <div className="min-w-0">
+                                <b>{v.nama}</b>
+                                <small>
+                                    {rupiah(v.total)}, telat {v.telatHari} hari
+                                </small>
+                            </div>
+                            <a className="btn w sm" href={v.waIngat} target="_blank" rel="noopener noreferrer" aria-label={`Ingatkan ${v.nama} lewat WA`}>
+                                <Ikon nama="message-circle" />
+                                WA
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </Lembar>
 
             <Lembar
                 buka={Boolean(nota)}
@@ -404,7 +556,13 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
                 {nota && (
                     <>
                         <div className="sj-wrap">
-                            <NotaTagihan toko={nota} nota={nota.nota} periode={periode.nama} stempel={nota.keadaan === 'lunas' ? 'lunas' : nota.keadaan === 'telat' ? 'telat' : nota.keadaan === 'tunggu' ? 'kirim' : null} className="cetak" />
+                            <NotaTagihan
+                                toko={nota}
+                                nota={nota.nota}
+                                periode={periode.nama}
+                                stempel={nota.keadaan === 'lunas' ? 'lunas' : nota.keadaan === 'telat' ? 'telat' : nota.keadaan === 'tunggu' ? 'kirim' : null}
+                                className="cetak"
+                            />
                         </div>
                         <dl className="shm">
                             <dt>Dikirim</dt>
@@ -417,7 +575,14 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
                             )}
                             <dt>Status</dt>
                             <dd className={nota.keadaan === 'telat' ? 't' : undefined}>
-                                {{ lunas: `Lunas ${tgl(nota.lunas)}`, telat: `Telat ${nota.telatHari} hari`, tunggu: 'Menunggu dibayar', siap: 'Belum dikirim' }[nota.keadaan]}
+                                {
+                                    {
+                                        lunas: `Lunas ${tgl(nota.lunas)}`,
+                                        telat: `Telat ${nota.telatHari} hari`,
+                                        tunggu: 'Menunggu dibayar',
+                                        siap: 'Belum dikirim',
+                                    }[nota.keadaan]
+                                }
                             </dd>
                         </dl>
                     </>
@@ -427,7 +592,43 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, ha
     );
 }
 
-function Baris({ v, buka, sorot, tgl, hariIni, onBuka, onHover, onLunas, onBatal, onNota, onKirim }) {
+/**
+ * Cadangan 2D kaleng (tanpa WebGL): tata letak yang sama dengan adegan 3D, dua lajur,
+ * tinggi bungkus = rupiahnya. Blok berpindah lewat transisi CSS, bukan dibangun ulang.
+ */
+function Kaleng2D({ isi, sel, hover, atas }) {
+    const { pos, T, pd, puncak } = useMemo(() => tataKaleng(isi), [isi]);
+    if (!isi.length) return <div className="kk2" />;
+    const skala = Math.max(puncak, (T / LAJUR) * 1.12) || 1;
+    const pct = (x) => `${((x / skala) * 100).toFixed(2)}%`;
+    return (
+        <div className="kk2">
+            <div className="kk2-in">
+                {isi.map((v) => {
+                    const p = pos[v.id];
+                    return (
+                        <div
+                            key={v.id}
+                            className={`kk2-b ${v.keadaan} ${sel === v.id || hover === v.id ? 'hi' : ''}`}
+                            style={{ left: `calc(${(p.c * 100) / LAJUR}% + 3px)`, bottom: pct(p.y), height: pct(p.h) }}
+                        >
+                            {p.h / skala > 0.07 && (
+                                <span>
+                                    <b>{v.pendek}</b>
+                                    {p.h / skala > 0.12 && <small>{singkat(v.total)}</small>}
+                                </span>
+                            )}
+                        </div>
+                    );
+                })}
+                {pd > 0 && pd < T && <i className="kk2-l m" style={{ bottom: pct(pd / LAJUR) }} data-l="Sudah masuk" />}
+                {T > 0 && <i className="kk2-l t" style={{ bottom: pct(T / LAJUR) }} data-l={atas} />}
+            </div>
+        </div>
+    );
+}
+
+function Baris({ v, buka, sorot, sibuk, tgl, hariIni, onBuka, onHover, onLunas, onBatal, onNota, onKirim }) {
     const telatBayar = v.lunas && v.jatuhTempo && v.lunas > v.jatuhTempo ? hari(v.jatuhTempo, v.lunas) : 0;
     const sub = {
         telat: (
@@ -484,7 +685,7 @@ function Baris({ v, buka, sorot, tgl, hariIni, onBuka, onHover, onLunas, onBatal
                         )}
                         {(v.keadaan === 'telat' || v.keadaan === 'tunggu') && (
                             <>
-                                <button type="button" className="btn acc" onClick={onLunas}>
+                                <button type="button" className="btn acc" onClick={onLunas} aria-disabled={sibuk || undefined}>
                                     <Ikon nama="check" />
                                     Tandai lunas
                                 </button>
@@ -524,17 +725,29 @@ function Jejak({ v, tgl, hariIni }) {
     if (v.keadaan === 'siap')
         return (
             <ol className="jr">
-                <li className="d"><b>Disetujui</b>sudah</li>
-                <li className="n"><b>Kirim lewat WA</b>berikutnya</li>
-                <li><b>Lunas</b>&nbsp;</li>
+                <li className="d">
+                    <b>Disetujui</b>sudah
+                </li>
+                <li className="n">
+                    <b>Kirim lewat WA</b>berikutnya
+                </li>
+                <li>
+                    <b>Lunas</b>&nbsp;
+                </li>
             </ol>
         );
     if (v.keadaan === 'lunas') {
         const lewat = v.jatuhTempo && v.lunas > v.jatuhTempo;
         return (
             <ol className="jr">
-                <li className="d"><b>Dikirim</b>{tgl(v.dikirim)}</li>
-                <li className="p"><b>Lunas</b>{tgl(v.lunas)}</li>
+                <li className="d">
+                    <b>Dikirim</b>
+                    {tgl(v.dikirim)}
+                </li>
+                <li className="p">
+                    <b>Lunas</b>
+                    {tgl(v.lunas)}
+                </li>
                 <li className={lewat ? 't' : ''}>
                     <b>{lewat ? `Telat ${hari(v.jatuhTempo, v.lunas)} hari` : `${hari(v.dikirim, v.lunas)} hari`}</b>
                     {lewat ? `jatuh tempo ${tgl(v.jatuhTempo)}` : 'setelah dikirim'}
@@ -545,175 +758,88 @@ function Jejak({ v, tgl, hariIni }) {
     if (v.keadaan === 'telat')
         return (
             <ol className="jr">
-                <li className="d"><b>Dikirim</b>{tgl(v.dikirim)}</li>
-                <li className="d late"><b>Jatuh tempo</b>{tgl(v.jatuhTempo)}</li>
-                <li className="t"><b>Telat {v.telatHari} hari</b>sampai hari ini</li>
-                <li><b>Lunas</b>&nbsp;</li>
+                <li className="d">
+                    <b>Dikirim</b>
+                    {tgl(v.dikirim)}
+                </li>
+                <li className="d late">
+                    <b>Jatuh tempo</b>
+                    {tgl(v.jatuhTempo)}
+                </li>
+                <li className="t">
+                    <b>Telat {v.telatHari} hari</b>sampai hari ini
+                </li>
+                <li>
+                    <b>Lunas</b>&nbsp;
+                </li>
             </ol>
         );
     return (
         <ol className="jr">
-            <li className="d"><b>Dikirim</b>{tgl(v.dikirim)}</li>
-            <li className="n"><b>Hari ini</b>{tgl(hariIni)}</li>
-            <li><b>Jatuh tempo</b>{tgl(v.jatuhTempo)}</li>
-            <li><b>Lunas</b>&nbsp;</li>
+            <li className="d">
+                <b>Dikirim</b>
+                {tgl(v.dikirim)}
+            </li>
+            <li className="n">
+                <b>Hari ini</b>
+                {tgl(hariIni)}
+            </li>
+            <li>
+                <b>Jatuh tempo</b>
+                {tgl(v.jatuhTempo)}
+            </li>
+            <li>
+                <b>Lunas</b>&nbsp;
+            </li>
         </ol>
     );
 }
 
 /**
- * Toples (§4.17): baris berisi 3 blok lunas atau 2 blok belum lunas, tinggi baris = rupiahnya,
- * baris diseimbangkan (terberat di bawah), baris yang berisi telat paling atas. Blok dipindah, bukan dibangun ulang.
+ * Umur piutang (semua bulan): tagihan yang sudah dikirim dan belum lunas, dikelompokkan menurut lama telat dari
+ * jatuh tempo. Totalnya sama dengan "Belum dibayar" di Beranda. Ringkas: nama toko sudah ada di daftar di atasnya (tooltip saja).
  */
-function Toples({ periode, L, sel, hover, setHover, jatuh, onPilih }) {
-    const box = useRef(null);
-    const [ukur, setUkur] = useState({ W: 0, H: 0 });
-    const [tuang, setTuang] = useState(true);
-    const urutLunas = useRef({});
-    // Tandai lunas: blok jatuh makin cepat ke tumpukan lunas, berubah kobalt saat mendarat, lalu memipih sebentar.
-    const [fase, setFase] = useState(null);
-    const lunasJatuh = jatuh && L.find((v) => v.id === jatuh.id)?.keadaan === 'lunas';
-    useEffect(() => {
-        if (!lunasJatuh || geraknyaDikurangi()) return undefined;
-        setFase('fall');
-        const a = setTimeout(() => setFase('land'), 600);
-        const b = setTimeout(() => setFase(null), 960);
-        return () => (clearTimeout(a), clearTimeout(b));
-    }, [lunasJatuh]);
-
-    useLayoutEffect(() => {
-        const ro = new ResizeObserver(() => setUkur({ W: box.current.clientWidth, H: box.current.clientHeight }));
-        ro.observe(box.current);
-        return () => ro.disconnect();
-    }, []);
-    // Pindah periode = blok berjatuhan masuk per baris dari bawah.
-    useLayoutEffect(() => {
-        if (geraknyaDikurangi()) return setTuang(false);
-        setTuang(true);
-        const r = requestAnimationFrame(() => requestAnimationFrame(() => setTuang(false)));
-        return () => cancelAnimationFrame(r);
-    }, [periode]);
-
-    const { W, H } = ukur;
-    const { pos, T, pd } = useMemo(() => tataLetak(L, W, H, urutLunas.current), [L, W, H]);
-    const nyata = L.length > 0 && L[0].keadaan !== 'draf';
-    const yP = H - (pd / (T || 1)) * H;
-    const step = T > 2.5e6 ? 1e6 : 5e5;
-    const O = 10;
-    const garis = [];
-    for (let k = step; k < T - step * 0.35; k += step) {
-        const y = O + H - (k / T) * H;
-        if (Math.abs(y - (O + yP)) > 24 && y > O + 22) garis.push([k, y]);
-    }
-    const g = 2.5;
-
+function UmurPiutang({ umur }) {
+    if (!umur.jumlah && !umur.belumDikirim.jumlah) return null;
+    const lebar = (n) => `${(n / Math.max(1, umur.total)) * 100}%`;
     return (
-        <div className={`jset jar ${nyata && pd >= T && T > 0 ? 'full' : ''}`} aria-hidden="true">
-            <div className="lid">
-                <span className="jlb"><i /><i /><i /></span>
-            </div>
-            <div className="neck" />
-            <div className="jbw">
-                <div className="jb">
-                    <div className="jin" ref={box}>
-                        {W > 0 &&
-                            L.map((v) => {
-                                const p = pos[v.id];
-                                if (!p) return null;
-                                const w = Math.max(0, p.w - 2 * g);
-                                const h = Math.max(0, p.h - 2 * g);
-                                const jatuhIni = jatuh?.id === v.id;
-                                const kelas = jatuhIni && v.keadaan !== 'lunas' ? jatuh.dari : KELAS[v.keadaan];
-                                return (
-                                    <div
-                                        key={v.id}
-                                        className={`jk ${kelas} ${sel === v.id && v.keadaan !== 'draf' ? 'hi' : ''} ${hover === v.id ? 'hv' : ''} ${jatuhIni && v.keadaan === 'lunas' && fase ? fase : ''}`}
-                                        data-tip={`${v.nama} · ${rupiah(v.total)}`}
-                                        onClick={() => v.keadaan !== 'draf' && onPilih(v.id)}
-                                        onPointerEnter={() => setHover(v.id)}
-                                        onPointerLeave={() => setHover(null)}
-                                        style={{
-                                            width: w,
-                                            height: h,
-                                            transform: tuang ? `translate(${p.x + g}px, ${-h - 30}px)` : `translate(${p.x + g}px, ${p.y + g}px)`,
-                                            opacity: tuang ? 0 : 1,
-                                            transitionDelay: tuang ? '0ms' : `${p.r * 80}ms`,
-                                            transitionDuration: tuang ? '0ms' : undefined,
-                                        }}
-                                    >
-                                        {w >= 28 && h >= 18 && <Ikon nama="store" />}
-                                        {w >= 62 && h >= 40 && <small>{singkat(v.total)}</small>}
-                                    </div>
-                                );
-                            })}
-                        <i className="jlv" style={{ top: yP, opacity: nyata && pd > 0 && pd < T ? 1 : 0 }} />
-                        {!L.length && <p className="emp">Belum ada tagihan bulan ini.</p>}
-                    </div>
+        <section className="card ump" aria-labelledby="ump-j">
+            <div className="ump-h">
+                <span className="tile" aria-hidden="true">
+                    <Ikon nama="hourglass" />
+                </span>
+                <div className="min-w-0">
+                    <h2 id="ump-j">Umur piutang</h2>
+                    <small>Semua bulan, dihitung dari jatuh tempo</small>
                 </div>
-                <div className="jsc">
-                    {L.length > 0 && (
-                        <>
-                            {garis.map(([k, y]) => (
-                                <span key={k} className="jt" style={{ top: y }}>
-                                    {singkat(k)}
-                                </span>
-                            ))}
-                            <span className="jc jtop" style={{ top: O }}>
-                                <b>
-                                    {!nyata ? 'Draf ' : L.some((v) => v.dikirim) ? 'Ditagih ' : 'Disetujui '}
-                                    {singkat(T)}
-                                </b>
-                            </span>
-                            {nyata && pd > 0 && pd < T && (
-                                <span className="jc" style={{ top: O + yP }}>
-                                    <b>Masuk {singkat(pd)}</b>
-                                </span>
-                            )}
-                        </>
-                    )}
+                <div className="ump-t">
+                    <b className="num">{rupiah(umur.total)}</b>
+                    <small>{umur.jumlah} tagihan belum lunas</small>
                 </div>
             </div>
-        </div>
+            {umur.jumlah > 0 && (
+                <span className="ump-b" aria-hidden="true">
+                    {umur.kelompok.map((k) => k.total > 0 && <i key={k.kunci} data-k={k.kunci} style={{ width: lebar(k.total) }} />)}
+                </span>
+            )}
+            <ul className="ump-l">
+                {umur.kelompok.map((k) => (
+                    <li key={k.kunci} className={k.jumlah ? '' : 'nol'} title={k.toko.map((x) => `${x.nama} ${x.bulan}`).join(', ') || undefined}>
+                        <span className="ump-k1">
+                            <i data-k={k.kunci} aria-hidden="true" />
+                            {k.label}
+                        </span>
+                        <b className="num">{k.jumlah ? rupiah(k.total) : '–'}</b>
+                        <small>{k.jumlah ? `${k.jumlah} tagihan` : '\u00a0'}</small>
+                    </li>
+                ))}
+            </ul>
+            {umur.belumDikirim.jumlah > 0 && (
+                <p className="ump-k">
+                    {umur.belumDikirim.jumlah} tagihan senilai {rupiah(umur.belumDikirim.total)} sudah disetujui tapi belum dikirim, jadi belum dihitung sebagai
+                    piutang.
+                </p>
+            )}
+        </section>
     );
-}
-
-function tataLetak(L, W, H, urutLunas) {
-    const T = L.reduce((a, v) => a + v.total, 0) || 1;
-    const pos = {};
-    if (!W || !H) return { pos, T, pd: 0 };
-    const paid = L.filter((v) => v.keadaan === 'lunas').sort((a, b) => (a.lunas ?? '').localeCompare(b.lunas ?? '') || a.id - b.id);
-    const open = L.filter((v) => v.keadaan !== 'lunas').sort((a, b) => URUT_BUKA[a.keadaan] - URUT_BUKA[b.keadaan] || b.total - a.total);
-    const imbang = (a, n) => {
-        if (!a.length) return [];
-        const rows = Array.from({ length: Math.ceil(a.length / n) }, () => ({ s: 0, v: [] }));
-        [...a].sort((x, y) => y.total - x.total || x.id - y.id).forEach((v) => {
-            const r = rows.filter((q) => q.v.length < n).sort((x, y) => x.s - y.s)[0];
-            r.v.push(v);
-            r.s += v.total;
-        });
-        return rows.sort((x, y) => y.s - x.s).map((r) => r.v.sort((x, y) => x.id - y.id));
-    };
-    const ob = imbang(open, 2).sort((x, y) => Math.max(...x.map((v) => URUT_BUKA[v.keadaan])) - Math.max(...y.map((v) => URUT_BUKA[v.keadaan])));
-    // Yang baru ditandai lunas ditaruh di baris lunas teratas, jadi tumpukan lama tidak teracak.
-    const baru = paid.filter((v) => v.baruLunas);
-    const pb = imbang(paid.filter((v) => !v.baruLunas), 3);
-    baru.forEach((v) => {
-        const top = pb[pb.length - 1];
-        if (top && top.length < 3) top.push(v);
-        else pb.push([v]);
-    });
-    let y = H;
-    [...pb, ...ob].forEach((row, r) => {
-        const s = row.reduce((a, v) => a + v.total, 0);
-        const h = (s / T) * H;
-        y -= h;
-        let x = 0;
-        row.forEach((v) => {
-            const w = (v.total / s) * W;
-            pos[v.id] = { x, y, w, h, r };
-            x += w;
-        });
-    });
-    void urutLunas;
-    return { pos, T, pd: paid.reduce((a, v) => a + v.total, 0) };
 }

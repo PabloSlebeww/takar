@@ -87,7 +87,7 @@ class TagihanController extends Controller
                     ], array_filter($t['item'], fn ($i) => $i['terjual'] > 0))),
                 ],
                 'waKirim' => $t['status'] === 'approved' ? Ringkasan::wa($x['wa'], $pesan) : null,
-                'waIngat' => $t['status'] === 'sent' ? Ringkasan::wa($x['wa'], "Halo {$x['nama']}, mengingatkan tagihan titipan ".Siklus::namaPeriode($periode).' sebesar '.Rupiah::tulis($t['total'])
+                'waIngat' => $t['status'] === 'sent' ? Ringkasan::wa($x['wa'], 'Halo '.Ringkasan::sapaan($x).", mengingatkan tagihan titipan ".Siklus::namaPeriode($periode).' sebesar '.Rupiah::tulis($t['total'])
                     .($k['keadaan'] === 'telat' ? ' yang jatuh tempo '.Tanggal::sedang($k['jatuhTempo']) : ', jatuh tempo '.Tanggal::sedang($k['jatuhTempo'])).'. Terima kasih.') : null,
             ];
         }
@@ -107,6 +107,7 @@ class TagihanController extends Controller
             'semuaPeriode' => $ringkas,
             'tagihan' => $daftar,
             'tanpa' => $tanpa,
+            'umur' => $this->ringkasan->umurPiutang(),
             'hariIni' => $hari,
             'tempoHari' => $tempo,
             'awal' => $request->integer('toko') ?: null,
@@ -124,13 +125,15 @@ class TagihanController extends Controller
     {
         $ubah = $this->gudang->ubahStatusTagihan([[$toko, $periode]], 'paid');
 
-        return back()->with('toast', $ubah ? $this->gudang->cariToko($toko)['nama'].' lunas · '.Rupiah::tulis($ubah[0]['total']).' masuk' : null);
+        // Kembali ke periode yang sama: tanpa ini, melunasi tagihan terakhir sebulan membuat halaman pindah ke bulan lain
+        // (periode awal = bulan yang masih punya uang belum masuk), dan tutup kaleng yang terpasang tidak terlihat.
+        return to_route('tagihan.index', ['periode' => $periode])->with('toast', $ubah ? $this->gudang->cariToko($toko)['nama'].' lunas · '.Rupiah::tulis($ubah[0]['total']).' masuk' : null);
     }
 
     public function batalLunas(int $toko, string $periode): RedirectResponse
     {
         $ubah = $this->gudang->ubahStatusTagihan([[$toko, $periode]], 'batal_lunas');
 
-        return back()->with('toast', $ubah ? 'Tanda lunas '.$this->gudang->cariToko($toko)['nama'].' dibatalkan' : null);
+        return to_route('tagihan.index', ['periode' => $periode])->with('toast', $ubah ? 'Tanda lunas '.$this->gudang->cariToko($toko)['nama'].' dibatalkan' : null);
     }
 }

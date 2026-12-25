@@ -1,27 +1,45 @@
-import { router, useForm, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Kolom, Masukan, MasukanAngka, MasukanUang } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Statistik } from '@/Components/Takar/Halaman';
+import { BilahLaku, SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/Laku';
 import { ribuan, rupiah } from '@/lib/format';
 import { useKirimForm } from '@/lib/kirim';
 
 /** Nama ikon untuk pembaca layar dan tooltip. */
-const NAMA_IKON = { package: 'Kemasan', flame: 'Pedas', wheat: 'Gandum', cookie: 'Kue kering', croissant: 'Roti', nut: 'Kacang', 'disc-3': 'Keripik bulat', candy: 'Permen', 'cake-slice': 'Kue', donut: 'Donat', sandwich: 'Roti lapis', coffee: 'Kopi', 'cup-soda': 'Minuman', egg: 'Telur', popcorn: 'Berondong', citrus: 'Buah' };
+const NAMA_IKON = {
+    package: 'Kemasan',
+    flame: 'Pedas',
+    wheat: 'Gandum',
+    cookie: 'Kue kering',
+    croissant: 'Roti',
+    nut: 'Kacang',
+    'disc-3': 'Keripik bulat',
+    candy: 'Permen',
+    'cake-slice': 'Kue',
+    donut: 'Donat',
+    sandwich: 'Roti lapis',
+    coffee: 'Kopi',
+    'cup-soda': 'Minuman',
+    egg: 'Telur',
+    popcorn: 'Berondong',
+    citrus: 'Buah',
+};
 
-const KOSONG = { nama: '', namaPendek: '', ikon: 'package', hargaSetor: '', hargaJualSaran: '', masaSimpanHari: '' };
+const KOSONG = { nama: '', namaPendek: '', ikon: 'package', hargaModal: '', hargaSetor: '', hargaJualSaran: '', masaSimpanHari: '' };
 
 /**
- * Produk (§6.3). Daftar produk yang dititipkan beserta harga setor (dasar tagihan),
+ * Produk (§6.3). Daftar produk yang dititipkan beserta harga modal (untung Ibu), harga setor (dasar tagihan),
  * harga jual saran (untung toko) dan masa simpan. Diarsipkan, tidak pernah dihapus.
  */
 export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
     const { aplikasi } = usePage().props;
     const [tab, setTab] = useState('aktif');
     const [cari, setCari] = useState('');
-    const [lembar, setLembar] = useState(null); // null | { id?: number }
+    const [lembar, setLembar] = useState(null); // null | { id?: number, mode: 'lihat' | 'ubah' }
     const [arsip, setArsip] = useState(null);
 
     const aktif = produk.filter((p) => !p.diarsipkan);
@@ -43,8 +61,8 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
     // ?baru=1 dari palet perintah, ?lihat=id dari tautan lain.
     useEffect(() => {
         const q = new URLSearchParams(window.location.search);
-        if (q.get('baru')) setLembar({});
-        else if (q.get('lihat') && produk.some((p) => p.id === Number(q.get('lihat')))) setLembar({ id: Number(q.get('lihat')) });
+        if (q.get('baru')) setLembar({ mode: 'ubah' });
+        else if (q.get('lihat') && produk.some((p) => p.id === Number(q.get('lihat')))) setLembar({ id: Number(q.get('lihat')), mode: 'lihat' });
         if (q.size) router.replace({ url: route('produk.index'), preserveState: true, preserveScroll: true });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -58,7 +76,7 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                 aksi={
                     <>
                         <SegmenMaster aktif="produk" jumlah={{ toko: aplikasi.toko.length, produk: aktif.length }} />
-                        <button type="button" className="btn ink" onClick={() => setLembar({})}>
+                        <button type="button" className="btn ink" onClick={() => setLembar({ mode: 'ubah' })}>
                             <Ikon nama="plus" />
                             <span>
                                 Tambah<span className="t-xs-hide"> produk</span>
@@ -78,7 +96,7 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                         ikon="package-plus"
                         judul="Belum ada produk"
                         aksi={
-                            <button type="button" className="btn w" onClick={() => setLembar({})}>
+                            <button type="button" className="btn w" onClick={() => setLembar({ mode: 'ubah' })}>
                                 <Ikon nama="plus" />
                                 Tambah produk pertama
                             </button>
@@ -105,7 +123,9 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
 
                         {hasil.length === 0 ? (
                             <Kosong ikon={cari ? 'search' : 'archive'} judul={cari ? `Tidak ada produk “${cari}”` : 'Belum ada produk yang diarsipkan'} kecil>
-                                {cari ? 'Coba nama lain atau nama pendeknya.' : 'Produk yang tidak dijual lagi pindah ke sini. Riwayat kiriman dan tagihannya tetap tersimpan.'}
+                                {cari
+                                    ? 'Coba nama lain atau nama pendeknya.'
+                                    : 'Produk yang tidak dijual lagi pindah ke sini. Riwayat kiriman dan tagihannya tetap tersimpan.'}
                             </Kosong>
                         ) : (
                             <div className="tbl tp" role="table" aria-label={tab === 'aktif' ? 'Produk aktif' : 'Produk diarsipkan'}>
@@ -115,9 +135,9 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                                         Harga setor
                                     </span>
                                     <span role="columnheader">Harga jual saran</span>
-                                    <span role="columnheader">Masa simpan</span>
-                                    <span role="columnheader" className="r t-dsk">
-                                        Kiriman {bulan}
+                                    <span role="columnheader">Laku {bulan}</span>
+                                    <span role="columnheader" className="t-dsk">
+                                        Masa simpan
                                     </span>
                                     <span role="columnheader" className="sr-only">
                                         Pilihan
@@ -128,7 +148,8 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                                         key={p.id}
                                         p={p}
                                         skalaHari={skalaHari}
-                                        onBuka={() => setLembar({ id: p.id })}
+                                        onBuka={() => setLembar({ id: p.id, mode: 'lihat' })}
+                                        onUbah={() => setLembar({ id: p.id, mode: 'ubah' })}
                                         onArsip={() => setArsip(p)}
                                         onPulihkan={() => pulihkan(p)}
                                     />
@@ -139,8 +160,18 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                 )}
             </section>
 
+            <DetailProduk
+                buka={lembar?.mode === 'lihat'}
+                produk={lembar?.id ? produk.find((p) => p.id === lembar.id) : null}
+                bulan={bulan}
+                onTutup={() => setLembar(null)}
+                onUbah={() => setLembar((l) => ({ ...l, mode: 'ubah' }))}
+                onArsip={(p) => setArsip(p)}
+                onPulihkan={pulihkan}
+            />
+
             <FormProduk
-                buka={lembar !== null}
+                buka={lembar?.mode === 'ubah'}
                 produk={lembar?.id ? produk.find((p) => p.id === lembar.id) : null}
                 ikonPilihan={ikonPilihan}
                 onTutup={() => setLembar(null)}
@@ -154,14 +185,18 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                 judul={`Arsipkan ${arsip?.namaPendek ?? ''}?`}
                 aksi="Arsipkan"
                 onAksi={() =>
-                    router.post(route('produk.arsip', arsip.id), {}, {
-                        preserveScroll: true,
-                        preserveState: true,
-                        onSuccess: () => {
-                            setArsip(null);
-                            setLembar(null);
+                    router.post(
+                        route('produk.arsip', arsip.id),
+                        {},
+                        {
+                            preserveScroll: true,
+                            preserveState: true,
+                            onSuccess: () => {
+                                setArsip(null);
+                                setLembar(null);
+                            },
                         },
-                    })
+                    )
                 }
             >
                 Produk ini tidak bisa dipilih lagi di kiriman baru. Riwayat kiriman dan tagihannya tetap utuh, dan bisa diaktifkan lagi kapan saja.
@@ -171,31 +206,47 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
 }
 
 function StatistikProduk({ aktif, bulan }) {
-    const rata = aktif.reduce((a, p) => a + p.hargaSetor, 0) / aktif.length;
     const tercepat = [...aktif].sort((a, b) => a.masaSimpanHari - b.masaSimpanHari)[0];
-    const laris = [...aktif].sort((a, b) => b.terjualBulanIni - a.terjualBulanIni)[0];
+    // Urut memakai nilai tanpa pembulatan: dua produk bisa sama-sama 66%.
+    const dihitung = aktif.filter((p) => p.laku?.nilai != null).sort((a, b) => b.laku.nilai - a.laku.nilai);
+    const laris = dihitung[0];
+    const sepi = dihitung.length > 1 ? dihitung[dihitung.length - 1] : null;
     return (
         <Statistik
             item={[
                 { label: 'Produk aktif', ikon: 'package', nilai: aktif.length, satuan: 'produk', ket: 'dititipkan ke toko' },
-                { label: 'Rata-rata harga setor', ikon: 'banknote', nilai: rupiah(rata), ket: 'per pcs, semua produk' },
-                { label: 'Masa simpan terpendek', ikon: 'hourglass', nilai: tercepat.masaSimpanHari, satuan: 'hari', ket: `${tercepat.namaPendek} paling cepat basi` },
-                laris.terjualBulanIni > 0
-                    ? { label: 'Produk terlaris', ikon: 'trending-up', nilai: laris.namaPendek, ket: `${ribuan(laris.terjualBulanIni)} pcs terjual ${bulan}` }
-                    : { label: 'Produk terlaris', ikon: 'trending-up', nilai: '–', ket: `belum ada laporan ${bulan}` },
+                laris
+                    ? { label: 'Paling laku', ikon: 'trending-up', nilai: `${laris.laku.persen}%`, satuan: 'laku', ket: laris.namaPendek }
+                    : { label: 'Paling laku', ikon: 'trending-up', nilai: '–', ket: `belum ada laporan ${bulan}` },
+                sepi
+                    ? {
+                          label: 'Paling banyak sisa',
+                          ikon: 'trending-down',
+                          nilai: `${sepi.laku.persen}%`,
+                          satuan: 'laku',
+                          ket: `${sepi.namaPendek}, ${ribuan(sepi.laku.sisa)} pcs masih di toko`,
+                      }
+                    : { label: 'Paling banyak sisa', ikon: 'trending-down', nilai: '–', ket: 'butuh dua produk yang sudah dilaporkan' },
+                {
+                    label: 'Masa simpan terpendek',
+                    ikon: 'hourglass',
+                    nilai: tercepat.masaSimpanHari,
+                    satuan: 'hari',
+                    ket: `${tercepat.namaPendek} paling cepat basi`,
+                },
             ]}
         />
     );
 }
 
-function BarisProduk({ p, skalaHari, onBuka, onArsip, onPulihkan }) {
+function BarisProduk({ p, skalaHari, onBuka, onUbah, onArsip, onPulihkan }) {
     const untung = p.hargaJualSaran ? p.hargaJualSaran - p.hargaSetor : null;
     const persen = untung !== null ? Math.round((untung / p.hargaJualSaran) * 100) : null;
 
     return (
         <div className={`tr ${p.diarsipkan ? 'off' : ''}`} role="row">
             {/* Seluruh baris bisa diklik; tombol tersembunyi ini jalur keyboard dan pembaca layar. */}
-            <button type="button" className="tr-hit" onClick={onBuka} aria-label={`Ubah ${p.nama}`} />
+            <button type="button" className="tr-hit" onClick={onBuka} aria-label={`Lihat ${p.nama}`} />
             <span className="who" role="cell">
                 <span className="tile pt" aria-hidden="true">
                     <Ikon nama={p.ikon} />
@@ -206,13 +257,26 @@ function BarisProduk({ p, skalaHari, onBuka, onArsip, onPulihkan }) {
                         {p.namaPendek}
                         <span className="t-hp">
                             {' '}
-                            · {rupiah(p.hargaSetor)} · {p.masaSimpanHari} hari
+                            · {rupiah(p.hargaSetor)}
+                            {p.laku?.persen != null && (
+                                <>
+                                    {' '}
+                                    · <span className={`lak-p ${nadaLaku(p.laku.persen)}`}>{p.laku.persen}% laku</span>
+                                </>
+                            )}
                         </span>
                     </small>
                 </span>
             </span>
-            <span className="num r t-tab" role="cell">
-                {rupiah(p.hargaSetor)}
+            <span className="num r t-tab hsc" role="cell">
+                <b>{rupiah(p.hargaSetor)}</b>
+                {p.hargaModal != null ? (
+                    <small className={p.hargaSetor < p.hargaModal ? 'rugi' : ''}>
+                        {p.hargaSetor < p.hargaModal ? `rugi ${rupiah(p.hargaModal - p.hargaSetor)}` : `untung ${rupiah(p.hargaSetor - p.hargaModal)}`}
+                    </small>
+                ) : (
+                    <small className="i">modal belum diisi</small>
+                )}
             </span>
             <span className="t-tab" role="cell">
                 {untung !== null ? (
@@ -232,17 +296,10 @@ function BarisProduk({ p, skalaHari, onBuka, onArsip, onPulihkan }) {
                 )}
             </span>
             <span className="t-tab" role="cell">
-                <Penggaris hari={p.masaSimpanHari} skala={skalaHari} />
+                {p.laku?.stok > 0 ? <SelLaku laku={p.laku} /> : <small>{p.pcsBulanIni > 0 ? 'Belum ada laporan' : 'Belum dikirim'}</small>}
             </span>
-            <span className="r t-dsk" role="cell">
-                {p.pcsBulanIni > 0 ? (
-                    <>
-                        <b className="num">{ribuan(p.pcsBulanIni)} pcs</b>
-                        <small className="block">{p.tokoBulanIni} toko</small>
-                    </>
-                ) : (
-                    <small>Belum dikirim</small>
-                )}
+            <span className="t-dsk" role="cell">
+                <Penggaris hari={p.masaSimpanHari} skala={skalaHari} />
             </span>
             <span className="tr-m" role="cell">
                 <MenuBaris
@@ -251,7 +308,8 @@ function BarisProduk({ p, skalaHari, onBuka, onArsip, onPulihkan }) {
                         p.diarsipkan
                             ? [{ ikon: 'archive-restore', label: 'Aktifkan lagi', onClick: onPulihkan }]
                             : [
-                                  { ikon: 'pencil', label: 'Ubah produk', onClick: onBuka },
+                                  { ikon: 'chart-column', label: 'Lihat laku per toko', onClick: onBuka },
+                                  { ikon: 'pencil', label: 'Ubah produk', onClick: onUbah },
                                   { ikon: 'archive', label: 'Arsipkan', onClick: onArsip },
                               ]
                     }
@@ -282,6 +340,147 @@ function Penggaris({ hari, skala }) {
     );
 }
 
+/**
+ * Lembar rincian produk: laku tiga bulan dan laku per toko bulan ini. Membantu memutuskan toko mana
+ * yang dikurangi kirimannya. Mengubah data produk lewat tombol "Ubah produk".
+ */
+function DetailProduk({ buka, produk, bulan, onTutup, onUbah, onArsip, onPulihkan }) {
+    // Simpan produk terakhir supaya isi tidak hilang selama lembar menutup.
+    const terakhir = useRef(null);
+    if (produk) terakhir.current = produk;
+    const p = produk ?? terakhir.current;
+    const [semua, setSemua] = useState(false);
+    useEffect(() => {
+        if (buka) setSemua(false);
+    }, [buka, produk?.id]);
+    if (!p) return null;
+
+    const l = p.laku;
+    const untung = p.hargaJualSaran ? p.hargaJualSaran - p.hargaSetor : null;
+    const daftar = l?.perToko ?? [];
+    const tampil = semua ? daftar : daftar.slice(0, 6);
+
+    return (
+        <Lembar
+            buka={buka}
+            onTutup={onTutup}
+            lebar={520}
+            label={`Rincian ${p.nama}`}
+            judul={p.nama}
+            sub={
+                p.diarsipkan
+                    ? 'Diarsipkan'
+                    : p.tokoBulanIni
+                      ? `${p.namaPendek} · dititipkan ke ${p.tokoBulanIni} toko ${bulan}`
+                      : `${p.namaPendek} · belum dititipkan ${bulan}`
+            }
+            kepala={
+                <span className="tile pt lg" aria-hidden="true">
+                    <Ikon nama={p.ikon} />
+                </span>
+            }
+            kaki={
+                p.diarsipkan ? (
+                    <>
+                        <span className="flex-1" />
+                        <button type="button" className="btn ink" onClick={() => onPulihkan(p)}>
+                            <Ikon nama="archive-restore" />
+                            Aktifkan lagi
+                        </button>
+                    </>
+                ) : (
+                    <>
+                        <button type="button" className="btn gh" onClick={() => onArsip(p)}>
+                            <Ikon nama="archive" />
+                            <span className="t-hp-hide">Arsipkan</span>
+                        </button>
+                        <span className="flex-1" />
+                        <button type="button" className="btn ink" onClick={onUbah}>
+                            <Ikon nama="pencil" />
+                            Ubah produk
+                        </button>
+                    </>
+                )
+            }
+        >
+            <dl className="dt-f">
+                <div>
+                    <dt>Harga setor</dt>
+                    <dd className="num">{rupiah(p.hargaSetor)}</dd>
+                    <small>
+                        {p.hargaModal != null
+                            ? `modal ${rupiah(p.hargaModal)}, ${p.hargaSetor < p.hargaModal ? 'rugi' : 'untung'} ${rupiah(Math.abs(p.hargaSetor - p.hargaModal))}`
+                            : 'harga modal belum diisi'}
+                    </small>
+                </div>
+                <div>
+                    <dt>Harga jual saran</dt>
+                    <dd className="num">{p.hargaJualSaran ? rupiah(p.hargaJualSaran) : '–'}</dd>
+                    {untung !== null && <small>toko untung {rupiah(untung)}</small>}
+                </div>
+                <div>
+                    <dt>Masa simpan</dt>
+                    <dd className="num">{p.masaSimpanHari} hari</dd>
+                </div>
+            </dl>
+
+            <section className="dt-s" aria-labelledby="dtp-tren">
+                <h3 id="dtp-tren">Laku tiga bulan terakhir</h3>
+                {l && l.bulan.some((x) => x.persen != null) ? (
+                    <TrenBesar
+                        bulan={l.bulan}
+                        ket={
+                            l.stok > 0
+                                ? `${bulan}: ${ribuan(l.terjual)} dari ${ribuan(l.stok)} pcs terjual, ${ribuan(l.sisa)} pcs masih di toko.`
+                                : `Belum ada laporan sisa ${bulan} untuk produk ini.`
+                        }
+                    />
+                ) : (
+                    <p className="dt-k">Belum ada laporan sisa untuk produk ini.</p>
+                )}
+            </section>
+
+            {daftar.length > 0 && (
+                <section className="dt-s" aria-labelledby="dtp-toko">
+                    <h3 id="dtp-toko">
+                        Laku per toko, {bulan}
+                        <small>paling laku di atas</small>
+                    </h3>
+                    <ol className="dt-l">
+                        {tampil.map((t) => (
+                            <li key={t.tokoId}>
+                                <Link href={route('toko.index', { lihat: t.tokoId })} className="dt-n">
+                                    <b>{t.nama}</b>
+                                    <small>{t.area}</small>
+                                </Link>
+                                <BilahLaku persen={t.persen} />
+                                <span className="dt-v">
+                                    <b className={`num ${nadaLaku(t.persen)}`}>{t.persen}%</b>
+                                    <small>
+                                        {t.terjual}/{t.stok} pcs
+                                    </small>
+                                </span>
+                            </li>
+                        ))}
+                    </ol>
+                    {daftar.length > 6 && (
+                        <button type="button" className="lnk sm dt-m" onClick={() => setSemua((x) => !x)} aria-expanded={semua}>
+                            {semua ? 'Ringkas' : `Tampilkan ${daftar.length - 6} toko lainnya`}
+                        </button>
+                    )}
+                </section>
+            )}
+
+            {l?.belum?.length > 0 && (
+                <p className="dt-k">
+                    <Ikon nama="clock" />
+                    <span>Belum dihitung: {l.belum.map((b) => `${b.nama} (${ketStatusLaku(b.status).toLowerCase()})`).join(', ')}.</span>
+                </p>
+            )}
+        </Lembar>
+    );
+}
+
 function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
     const form = useForm(KOSONG);
     const [kirim, gagal, hapusGagal] = useKirimForm();
@@ -291,7 +490,15 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
     useEffect(() => {
         if (!buka) return;
         const awal = produk
-            ? { nama: produk.nama, namaPendek: produk.namaPendek, ikon: produk.ikon, hargaSetor: produk.hargaSetor, hargaJualSaran: produk.hargaJualSaran ?? '', masaSimpanHari: produk.masaSimpanHari }
+            ? {
+                  nama: produk.nama,
+                  namaPendek: produk.namaPendek,
+                  ikon: produk.ikon,
+                  hargaModal: produk.hargaModal ?? '',
+                  hargaSetor: produk.hargaSetor,
+                  hargaJualSaran: produk.hargaJualSaran ?? '',
+                  masaSimpanHari: produk.masaSimpanHari,
+              }
             : KOSONG;
         form.setDefaults(awal);
         form.setData(awal);
@@ -314,8 +521,6 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
         form.setData(k, v);
         if (form.errors[k]) form.clearErrors(k);
     };
-    const untung = d.hargaSetor !== '' && d.hargaJualSaran !== '' ? d.hargaJualSaran - d.hargaSetor : null;
-
     return (
         <>
             <Lembar
@@ -350,7 +555,16 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
             >
                 <div className="fgrid">
                     <Kolom label="Nama produk" galat={e.nama} petunjuk="Seperti yang tertulis di kemasan.">
-                        {(a) => <Masukan {...a} value={d.nama} onChange={(x) => isi('nama', x.target.value)} maxLength={60} placeholder="Keripik singkong balado" data-autofocus />}
+                        {(a) => (
+                            <Masukan
+                                {...a}
+                                value={d.nama}
+                                onChange={(x) => isi('nama', x.target.value)}
+                                maxLength={60}
+                                placeholder="Keripik singkong balado"
+                                data-autofocus
+                            />
+                        )}
                     </Kolom>
                     <Kolom
                         label="Nama pendek"
@@ -379,7 +593,18 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
                             }}
                         >
                             {ikonPilihan.map((ik) => (
-                                <button key={ik} type="button" role="radio" aria-checked={d.ikon === ik} tabIndex={d.ikon === ik ? 0 : -1} data-ik={ik} aria-label={NAMA_IKON[ik] ?? ik} data-tip={NAMA_IKON[ik] ?? ik} className="ikb" onClick={() => isi('ikon', ik)}>
+                                <button
+                                    key={ik}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={d.ikon === ik}
+                                    tabIndex={d.ikon === ik ? 0 : -1}
+                                    data-ik={ik}
+                                    aria-label={NAMA_IKON[ik] ?? ik}
+                                    data-tip={NAMA_IKON[ik] ?? ik}
+                                    className="ikb"
+                                    onClick={() => isi('ikon', ik)}
+                                >
                                     <Ikon nama={ik} />
                                 </button>
                             ))}
@@ -387,22 +612,39 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
                     </fieldset>
 
                     <div className="f2">
+                        <Kolom label="Harga modal" opsional galat={e.hargaModal} petunjuk="Bahan dan kemasan per pcs.">
+                            {(a) => <MasukanUang {...a} value={d.hargaModal} onChange={(v) => isi('hargaModal', v)} placeholder="6.000" />}
+                        </Kolom>
                         <Kolom label="Harga setor" galat={e.hargaSetor} petunjuk="Yang Ibu tagih per pcs.">
                             {(a) => <MasukanUang {...a} value={d.hargaSetor} onChange={(v) => isi('hargaSetor', v)} placeholder="9.000" />}
                         </Kolom>
-                        <Kolom label="Harga jual saran" opsional galat={e.hargaJualSaran}>
+                        <Kolom label="Harga jual saran" opsional galat={e.hargaJualSaran} petunjuk="Harga di rak toko.">
                             {(a) => <MasukanUang {...a} value={d.hargaJualSaran} onChange={(v) => isi('hargaJualSaran', v)} placeholder="12.000" />}
                         </Kolom>
                     </div>
-                    <UntungToko setor={d.hargaSetor} jual={d.hargaJualSaran} untung={untung} />
+                    <RantaiHarga modal={d.hargaModal} setor={d.hargaSetor} jual={d.hargaJualSaran} />
 
                     <Kolom label="Masa simpan" galat={e.masaSimpanHari} petunjuk="Berapa hari produk masih layak dijual sejak dikirim.">
                         {(a) => (
                             <div className="fl-row">
-                                <MasukanAngka {...a} value={d.masaSimpanHari} onChange={(v) => isi('masaSimpanHari', v)} akhir="hari" maks={730} placeholder="60" className="w-num" />
+                                <MasukanAngka
+                                    {...a}
+                                    value={d.masaSimpanHari}
+                                    onChange={(v) => isi('masaSimpanHari', v)}
+                                    akhir="hari"
+                                    maks={730}
+                                    placeholder="60"
+                                    className="w-num"
+                                />
                                 <div className="chips" role="group" aria-label="Pilihan cepat masa simpan">
                                     {[30, 45, 60, 90].map((h) => (
-                                        <button key={h} type="button" className="chip" aria-pressed={d.masaSimpanHari === h} onClick={() => isi('masaSimpanHari', h)}>
+                                        <button
+                                            key={h}
+                                            type="button"
+                                            className="chip"
+                                            aria-pressed={d.masaSimpanHari === h}
+                                            onClick={() => isi('masaSimpanHari', h)}
+                                        >
                                             {h}
                                         </button>
                                     ))}
@@ -433,33 +675,63 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
     );
 }
 
-/** Pratinjau untung toko: batang setor (gelap) dan untung toko (kobalt muda) dari harga jual. */
-function UntungToko({ setor, jual, untung }) {
-    if (setor === '' || jual === '') {
-        return (
-            <p className="mgp kos-t">
-                <Ikon nama="info" />
-                Tanpa harga jual saran, toko menentukan harga sendiri. Isi supaya toko tahu untungnya.
-            </p>
-        );
-    }
-    if (untung < 0) return null; // galat dari server sudah menjelaskan; pratinjau tidak ikut menebak
-    const persen = Math.round((untung / jual) * 100);
+/**
+ * Rantai harga satu pcs: modal (abu) → untung Ibu (hitam) → untung toko (kobalt muda), selebar harga jual
+ * (atau harga setor bila harga jual kosong). Harga modal di atas harga setor hanya diperingatkan, tidak ditolak.
+ */
+function RantaiHarga({ modal, setor, jual }) {
+    if (setor === '') return null;
+    const adaModal = modal !== '';
+    const adaJual = jual !== '' && jual >= setor;
+    const rugi = adaModal && modal > setor;
+    const ujung = Math.max(adaJual ? jual : setor, adaModal ? modal : 0) || 1;
+    const lebar = (n) => `${(n / ujung) * 100}%`;
+    const untungIbu = adaModal ? setor - modal : null;
+    const persenIbu = adaModal && setor > 0 ? Math.round((untungIbu / setor) * 100) : null;
+    const untungToko = adaJual ? jual - setor : null;
+
     return (
         <div className="mgp" aria-live="polite">
-            <span className="mg-b lg" aria-hidden="true">
-                <i style={{ width: `${100 - persen}%` }} />
+            <span className="rh-b" aria-hidden="true">
+                {adaModal && !rugi && <i className="m" style={{ width: lebar(modal) }} />}
+                {rugi ? <i className="r" style={{ width: lebar(setor) }} /> : <i className="u" style={{ width: lebar(adaModal ? untungIbu : setor) }} />}
+                {adaJual && untungToko > 0 && <i className="t" style={{ width: lebar(untungToko) }} />}
             </span>
             <div className="mgp-k">
-                <span>
-                    <i className="k1" />
-                    Setor ke Ibu <b>{rupiah(setor)}</b>
-                </span>
-                <span>
-                    <i className="k2" />
-                    Untung toko <b>{rupiah(untung)}</b> ({persen}%)
-                </span>
+                {adaModal && (
+                    <span>
+                        <i className={rugi ? 'kr' : 'k0'} />
+                        Modal <b>{rupiah(modal)}</b>
+                    </span>
+                )}
+                {adaModal ? (
+                    !rugi && (
+                        <span>
+                            <i className="k1" />
+                            Untung Ibu <b>{rupiah(untungIbu)}</b> ({persenIbu}%)
+                        </span>
+                    )
+                ) : (
+                    <span>
+                        <i className="k1" />
+                        Setor ke Ibu <b>{rupiah(setor)}</b>
+                    </span>
+                )}
+                {adaJual && (
+                    <span>
+                        <i className="k2" />
+                        Untung toko <b>{rupiah(untungToko)}</b> ({Math.round((untungToko / jual) * 100)}%)
+                    </span>
+                )}
             </div>
+            {rugi && (
+                <p className="rh-w">
+                    <Ikon nama="triangle-alert" />
+                    Harga modal lebih tinggi dari harga setor. Ibu rugi {rupiah(modal - setor)} per pcs.
+                </p>
+            )}
+            {!adaModal && <p className="rh-n">Isi harga modal supaya Takar bisa menghitung untung Ibu.</p>}
+            {jual === '' && <p className="rh-n">Tanpa harga jual saran, toko menentukan harga sendiri.</p>}
         </div>
     );
 }

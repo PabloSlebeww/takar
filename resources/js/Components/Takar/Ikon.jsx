@@ -9,6 +9,7 @@ import {
     CalendarClock,
     Hand, Calculator, ScanSearch, Timer, Loader,
     ArrowUp,
+    Mail, EyeOff, KeyRound, LogIn, Lock,
 } from 'lucide-react';
 
 // Nama ikon mengikuti nama Lucide (kebab-case) seperti di DESIGN.md §3.5, supaya data dari
@@ -63,6 +64,10 @@ const PETA = {
     'scan-text': ScanText,
     'refresh-ccw': RefreshCcw,
     'eye': Eye,
+    'eye-off': EyeOff,
+    mail: Mail,
+    'key-round': KeyRound,
+    'log-in': LogIn, lock: Lock,
     'upload': Upload,
     'camera': Camera,
     'file-text': FileText,

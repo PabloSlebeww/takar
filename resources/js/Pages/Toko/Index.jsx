@@ -1,21 +1,24 @@
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
-import { GagalSimpan, Kolom, Masukan } from '@/Components/Takar/Isian';
+import { GagalSimpan, Kolom, Masukan, Stepper } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Statistik } from '@/Components/Takar/Halaman';
-import { BULAN, bacaKoordinat, koordinat, nomorWa, rapikanWa, tanggalPendek, waValid } from '@/lib/format';
+import { BULAN, bacaKoordinat, koordinat, nomorWa, rapikanWa, rupiah, tanggalPendek, waValid } from '@/lib/format';
+import { SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/Laku';
 import { useKirimForm } from '@/lib/kirim';
 
-const KOSONG = { nama: '', area: '', alamat: '', wa: '', lokasi: '' };
+const KOSONG = { nama: '', namaPemilik: '', tipe: 'warung', area: '', alamat: '', wa: '', lokasi: '', saldo: {} };
 const adaTitik = (t) => t.lat != null && t.lng != null;
+const namaBulanKode = (p) => `${BULAN[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4)}`;
 
 /**
- * Toko mitra (§6.4). Nama, area, alamat, nomor WhatsApp (tujuan tagihan) dan titik lokasi untuk kurir.
+ * Toko mitra (§6.4). Nama, pemilik, tipe, area, alamat, nomor WhatsApp (tujuan tagihan), titik lokasi untuk kurir,
+ * dan titipan awal (barang yang sudah ada di toko saat mulai dicatat).
  * Toko tidak dihapus: "berhenti dititipi", riwayat tagihannya tetap ada.
  */
-export default function TokoIndex({ toko, bulan, periode, jumlahProduk }) {
+export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko, produk }) {
     const [tab, setTab] = useState('aktif');
     const [cari, setCari] = useState('');
     const [area, setArea] = useState(null);
@@ -54,14 +57,15 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk }) {
 
     useEffect(() => {
         const q = new URLSearchParams(window.location.search);
-        if (q.get('baru')) setLembar({});
-        else if (q.get('lihat') && toko.some((t) => t.id === Number(q.get('lihat')))) setLembar({ id: Number(q.get('lihat')) });
+        if (q.get('baru')) setLembar({ mode: 'ubah' });
+        else if (q.get('lihat') && toko.some((t) => t.id === Number(q.get('lihat')))) setLembar({ id: Number(q.get('lihat')), mode: 'lihat' });
         if (q.size) router.replace({ url: route('toko.index'), preserveState: true, preserveScroll: true });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const pulihkan = (t) => router.post(route('toko.pulihkan', t.id), {}, { preserveScroll: true, preserveState: true });
-    const buka = (t) => setLembar({ id: t.id });
+    const buka = (t) => setLembar({ id: t.id, mode: 'lihat' });
+    const ubah = (t) => setLembar({ id: t.id, mode: 'ubah' });
 
     return (
         <TakarLayout halaman="toko" judul="Toko">
@@ -70,7 +74,7 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk }) {
                 aksi={
                     <>
                         <SegmenMaster aktif="toko" jumlah={{ toko: aktif.length, produk: jumlahProduk }} />
-                        <button type="button" className="btn ink" onClick={() => setLembar({})}>
+                        <button type="button" className="btn ink" onClick={() => setLembar({ mode: 'ubah' })}>
                             <Ikon nama="plus" />
                             <span>
                                 Tambah<span className="t-xs-hide"> toko</span>
@@ -82,7 +86,7 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk }) {
                 Toko yang menerima titipan. Tagihan dikirim ke nomor WhatsApp masing-masing toko.
             </KepalaHalaman>
 
-            {aktif.length > 0 && <StatistikToko aktif={aktif} area={areaDaftar.length} bulan={bulan} periode={periode} />}
+            {aktif.length > 0 && <StatistikToko aktif={aktif} area={areaDaftar.length} bulan={bulan} />}
 
             {toko.length === 0 ? (
                 <section className="card tcard">
@@ -90,7 +94,7 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk }) {
                         ikon="store"
                         judul="Belum ada toko"
                         aksi={
-                            <button type="button" className="btn w" onClick={() => setLembar({})}>
+                            <button type="button" className="btn w" onClick={() => setLembar({ mode: 'ubah' })}>
                                 <Ikon nama="plus" />
                                 Tambah toko pertama
                             </button>
@@ -126,7 +130,11 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk }) {
                         </div>
 
                         {hasil.length === 0 ? (
-                            <Kosong ikon={cari || area ? 'search' : 'archive'} judul={cari || area ? 'Tidak ada toko yang cocok' : 'Belum ada toko yang berhenti'} kecil>
+                            <Kosong
+                                ikon={cari || area ? 'search' : 'archive'}
+                                judul={cari || area ? 'Tidak ada toko yang cocok' : 'Belum ada toko yang berhenti'}
+                                kecil
+                            >
                                 {cari || area
                                     ? 'Coba kata lain, atau hapus saringan area.'
                                     : 'Toko yang tidak dititipi lagi pindah ke sini. Riwayat kiriman dan tagihannya tetap tersimpan.'}
@@ -135,8 +143,8 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk }) {
                             <div className="tbl tt" role="table" aria-label="Toko">
                                 <div className="th" role="row">
                                     <span role="columnheader">Toko</span>
-                                    <span role="columnheader">Area</span>
-                                    <span role="columnheader">WhatsApp</span>
+                                    <span role="columnheader">Laku {bulan}</span>
+                                    <span role="columnheader">Tagihan</span>
                                     <span role="columnheader" className="r">
                                         Kiriman terakhir
                                     </span>
@@ -146,11 +154,13 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk }) {
                                 </div>
                                 {hasil.map((t) => (
                                     <BarisToko
+                                        tipe={tipeToko[t.tipe]}
                                         key={t.id}
                                         t={t}
                                         lit={sorot === t.id}
                                         onSorot={setSorot}
                                         onBuka={() => buka(t)}
+                                        onUbah={() => ubah(t)}
                                         onBerhenti={() => setBerhenti(t)}
                                         onPulihkan={() => pulihkan(t)}
                                     />
@@ -160,15 +170,39 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk }) {
                     </section>
 
                     {aktif.length > 0 && (
-                        <PetaToko toko={aktif} area={area} setArea={setArea} areaDaftar={areaDaftar} sorot={sorot} setSorot={setSorot} onBuka={buka} />
+                        <PetaToko
+                            toko={aktif}
+                            area={area}
+                            setArea={setArea}
+                            areaDaftar={areaDaftar}
+                            sorot={sorot}
+                            setSorot={setSorot}
+                            onBuka={buka}
+                            onUbah={ubah}
+                        />
                     )}
                 </div>
             )}
 
+            <DetailToko
+                buka={lembar?.mode === 'lihat'}
+                toko={lembar?.id ? toko.find((t) => t.id === lembar.id) : null}
+                bulan={bulan}
+                tipeToko={tipeToko}
+                produk={produk}
+                onTutup={() => setLembar(null)}
+                onUbah={() => setLembar((l) => ({ ...l, mode: 'ubah' }))}
+                onBerhenti={(t) => setBerhenti(t)}
+                onPulihkan={pulihkan}
+            />
+
             <FormToko
-                buka={lembar !== null}
+                buka={lembar?.mode === 'ubah'}
                 toko={lembar?.id ? toko.find((t) => t.id === lembar.id) : null}
                 areaDaftar={areaDaftar.map(([a]) => a)}
+                tipeToko={tipeToko}
+                produk={produk}
+                bulan={bulan}
                 onTutup={() => setLembar(null)}
                 onBerhenti={(t) => setBerhenti(t)}
             />
@@ -180,52 +214,107 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk }) {
                 judul={`Berhenti menitip di ${berhenti?.nama ?? ''}?`}
                 aksi="Berhenti titip"
                 onAksi={() =>
-                    router.post(route('toko.arsip', berhenti.id), {}, {
-                        preserveScroll: true,
-                        preserveState: true,
-                        onSuccess: () => {
-                            setBerhenti(null);
-                            setLembar(null);
+                    router.post(
+                        route('toko.arsip', berhenti.id),
+                        {},
+                        {
+                            preserveScroll: true,
+                            preserveState: true,
+                            onSuccess: () => {
+                                setBerhenti(null);
+                                setLembar(null);
+                            },
                         },
-                    })
+                    )
                 }
             >
-                Toko ini tidak muncul lagi di kiriman dan laporan sisa bulan berikutnya. Tagihan yang masih terbuka dan riwayatnya tetap tersimpan, dan toko bisa diaktifkan lagi.
+                Toko ini tidak muncul lagi di kiriman dan laporan sisa bulan berikutnya. Tagihan yang masih terbuka dan riwayatnya tetap tersimpan, dan toko
+                bisa diaktifkan lagi.
             </Konfirmasi>
         </TakarLayout>
     );
 }
 
-function StatistikToko({ aktif, area, bulan, periode }) {
-    const tanpaTitik = aktif.filter((t) => !adaTitik(t)).length;
-    const dikirim = aktif.filter((t) => t.kirimanTerakhir?.tanggal?.startsWith(periode)).length;
-    const terbaru = [...aktif].sort((a, b) => b.bergabung.localeCompare(a.bergabung))[0];
-    const [y, m] = terbaru.bergabung.split('-').map(Number);
+function StatistikToko({ aktif, area, bulan }) {
+    // Persen dari toko yang sudah lapor saja; urut tanpa pembulatan supaya seri tidak acak.
+    const dihitung = aktif
+        .filter((t) => t.laku?.persen != null)
+        .sort((a, b) => b.laku.bulan.at(-1).terjual / b.laku.bulan.at(-1).stok - a.laku.bulan.at(-1).terjual / a.laku.bulan.at(-1).stok);
+    const laris = dihitung[0];
+    const sepi = dihitung.length > 1 ? dihitung[dihitung.length - 1] : null;
+    const telat = aktif.filter((t) => t.bayar?.keadaan === 'telat');
+    const belumMasuk = telat.reduce((a, t) => a + t.bayar.totalTerbuka, 0);
     return (
         <Statistik
             item={[
                 { label: 'Toko aktif', ikon: 'store', nilai: aktif.length, satuan: 'toko', ket: `tersebar di ${area} area` },
-                { label: `Dikirimi ${bulan}`, ikon: 'motorbike', nilai: dikirim, satuan: `dari ${aktif.length}`, ket: `toko sudah dikirimi ${bulan}` },
-                tanpaTitik > 0
-                    ? { label: 'Tanpa titik lokasi', ikon: 'map-pin-off', nilai: tanpaTitik, satuan: 'toko', ket: 'belum punya titik lokasi' }
-                    : { label: 'Titik lokasi', ikon: 'map-pin', nilai: 'Lengkap', ket: 'semua toko punya titik lokasi' },
-                { label: 'Toko terbaru', ikon: 'plus', nilai: terbaru.nama, ket: `bergabung ${BULAN[m - 1]} ${y}` },
+                laris
+                    ? { label: 'Paling laku', ikon: 'trending-up', nilai: `${laris.laku.persen}%`, satuan: 'laku', ket: laris.nama }
+                    : { label: 'Paling laku', ikon: 'trending-up', nilai: '–', ket: `belum ada laporan ${bulan}` },
+                sepi
+                    ? {
+                          label: 'Paling sepi',
+                          ikon: 'trending-down',
+                          nilai: `${sepi.laku.persen}%`,
+                          satuan: 'laku',
+                          ket: sepi.nama,
+                          warn: sepi.laku.persen < 40,
+                      }
+                    : { label: 'Paling sepi', ikon: 'trending-down', nilai: '–', ket: 'butuh dua toko yang sudah lapor' },
+                telat.length > 0
+                    ? { label: 'Telat bayar', ikon: 'hourglass', nilai: telat.length, satuan: 'toko', ket: `${rupiah(belumMasuk)} belum masuk`, warn: true }
+                    : { label: 'Telat bayar', ikon: 'hourglass', nilai: 'Tidak ada', ket: 'semua tagihan dibayar tepat waktu' },
             ]}
         />
     );
 }
 
-function BarisToko({ t, lit, onSorot, onBuka, onBerhenti, onPulihkan }) {
+/** Chip keadaan bayar toko: telat menang atas menunggu; toko yang belum pernah ditagih tidak disebut lunas. */
+function ChipBayar({ b }) {
+    if (!b?.keadaan) return <span className="pl none">Belum ditagih</span>;
+    if (b.keadaan === 'telat')
+        return (
+            <span className="pl bad">
+                <span className="d" />
+                Telat {b.telatHari} hari
+            </span>
+        );
+    if (b.keadaan === 'tunggu') return <span className="pl up">{b.sisaHari > 0 ? `Jatuh tempo ${b.sisaHari} hari lagi` : 'Jatuh tempo hari ini'}</span>;
+    return (
+        <span className="pl ok">
+            <Ikon nama="check" />
+            Lunas
+        </span>
+    );
+}
+
+function BarisToko({ t, tipe, lit, onSorot, onBuka, onUbah, onBerhenti, onPulihkan }) {
     return (
         <div className={`tr ${t.diarsipkan ? 'off' : ''} ${lit ? 'lit' : ''}`} role="row" onMouseEnter={() => onSorot(t.id)} onMouseLeave={() => onSorot(null)}>
-            <button type="button" className="tr-hit" onClick={onBuka} aria-label={`Ubah ${t.nama}`} onFocus={() => onSorot(t.id)} onBlur={() => onSorot(null)} />
+            <button
+                type="button"
+                className="tr-hit"
+                onClick={onBuka}
+                aria-label={`Lihat ${t.nama}`}
+                onFocus={() => onSorot(t.id)}
+                onBlur={() => onSorot(null)}
+            />
             <span className="who" role="cell">
                 <AvatarToko status={t.statusLaporan === 'baru' ? 'belum_lapor' : undefined} />
                 <span className="min-w-0">
                     <b>{t.nama}</b>
                     <small>
-                        <span className="t-hp">{t.area} · </span>
-                        {t.alamat ?? 'Alamat belum diisi'}
+                        {tipe ? `${tipe} · ` : ''}
+                        {t.area} · <span className="t-tab">{t.alamat ?? 'Alamat belum diisi'}</span>
+                        <span className="t-hp">
+                            {/* HP: telat bayar didahulukan, baru persen laku; yang terpotong di layar sempit adalah lakunya. */}
+                            {t.bayar?.keadaan === 'telat' && <span className="lak-w">Telat {t.bayar.telatHari} hari · </span>}
+                            {t.laku?.persen != null ? (
+                                <span className={`lak-p ${nadaLaku(t.laku.persen)}`}>{t.laku.persen}% laku</span>
+                            ) : (
+                                ketStatusLaku(t.laku?.status)
+                            )}
+                        </span>
                         {!adaTitik(t) && (
                             <span className="nopin" data-tip="Belum ada titik lokasi">
                                 <Ikon nama="map-pin-off" />
@@ -235,13 +324,10 @@ function BarisToko({ t, lit, onSorot, onBuka, onBerhenti, onPulihkan }) {
                 </span>
             </span>
             <span className="t-tab" role="cell">
-                {t.area}
+                <SelLaku laku={t.laku} status={t.statusLaporan === 'baru' ? 'kosong' : t.laku?.status} />
             </span>
-            <span className="t-tab tr-x wa" role="cell">
-                <span className="num">{nomorWa(t.wa)}</span>
-                <a className="ib sm rd gh" href={`https://wa.me/${t.wa}`} target="_blank" rel="noreferrer" aria-label={`Buka WhatsApp ${t.nama}`} data-tip="Buka WhatsApp">
-                    <Ikon nama="message-circle" />
-                </a>
+            <span className="t-tab" role="cell">
+                <ChipBayar b={t.bayar} />
             </span>
             <span className="r t-tab" role="cell">
                 {t.kirimanTerakhir ? (
@@ -260,7 +346,13 @@ function BarisToko({ t, lit, onSorot, onBuka, onBerhenti, onPulihkan }) {
                         t.diarsipkan
                             ? [{ ikon: 'archive-restore', label: 'Aktifkan lagi', onClick: onPulihkan }]
                             : [
-                                  { ikon: 'pencil', label: 'Ubah toko', onClick: onBuka },
+                                  { ikon: 'store', label: 'Lihat rincian toko', onClick: onBuka },
+                                  { ikon: 'pencil', label: 'Ubah toko', onClick: onUbah },
+                                  {
+                                      ikon: 'message-circle',
+                                      label: 'Buka WhatsApp',
+                                      onClick: () => window.open(`https://wa.me/${t.wa}`, '_blank', 'noreferrer'),
+                                  },
                                   { ikon: 'motorbike', label: 'Catat kiriman', onClick: () => router.visit(route('kiriman.create', { toko: t.id })) },
                                   { ikon: 'archive', label: 'Berhenti titip', onClick: onBerhenti },
                               ]
@@ -275,7 +367,7 @@ function BarisToko({ t, lit, onSorot, onBuka, onBerhenti, onPulihkan }) {
  * Peta toko: titik di posisi sebenarnya (dari koordinat), tanpa ubin peta.
  * Cukup untuk melihat sebaran dan merencanakan rute kurir; area di bawahnya sekaligus saringan tabel.
  */
-function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka }) {
+function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka, onUbah }) {
     const kotak = useRef(null);
     const [rasio, setRasio] = useState(1.3);
     useLayoutEffect(() => {
@@ -345,7 +437,7 @@ function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka }) 
                             <Fragment key={t.id}>
                                 {/* Koma menempel pada nama, tidak pernah terlempar ke awal baris. */}
                                 <span className="pt-nm">
-                                    <button type="button" className="lnk" onClick={() => onBuka(t)}>
+                                    <button type="button" className="lnk" onClick={() => onUbah(t)} aria-label={`Isi titik lokasi ${t.nama}`}>
                                         {t.nama}
                                     </button>
                                     {i < l.length - 1 ? ',' : ''}
@@ -372,7 +464,202 @@ function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka }) 
     );
 }
 
-function FormToko({ buka, toko, areaDaftar, onTutup, onBerhenti }) {
+const KET_TAGIHAN = {
+    draf: ['Draf', 'gr'],
+    siap: ['Disetujui', 'gr'],
+    tunggu: ['Menunggu', 'up'],
+    telat: ['Telat', 'bad'],
+    lunas: ['Lunas', 'ok'],
+    tolak: ['Ditolak', 'rej'],
+};
+
+/**
+ * Lembar rincian toko: kontak, laku tiga bulan, tagihan dan kiriman terakhir.
+ * Satu tempat untuk menjawab "toko ini laris? masih punya utang?" sebelum menelepon atau mengirim.
+ */
+/** Sama dengan ambang Siklus::usulan (di bawah 40% dikurangi, di atas 85% ditambah), dari angka sebelum dibulatkan. */
+function usulan(b) {
+    const r = b.stok ? b.terjual / b.stok : 0;
+    if (r < 0.4) return ' Usulan kiriman bulan depan dikurangi 20%.';
+    if (r > 0.85) return ' Usulan kiriman bulan depan ditambah 20%.';
+    return '';
+}
+
+function DetailToko({ buka, toko, bulan, tipeToko, produk, onTutup, onUbah, onBerhenti, onPulihkan }) {
+    const terakhir = useRef(null);
+    if (toko) terakhir.current = toko;
+    const t = toko ?? terakhir.current;
+    if (!t) return null;
+
+    const l = t.laku;
+    const b = t.bayar;
+    const akhir = l?.bulan.at(-1);
+    const [y, m] = (t.bergabung ?? '').split('-').map(Number);
+
+    return (
+        <Lembar
+            buka={buka}
+            onTutup={onTutup}
+            lebar={520}
+            label={`Rincian ${t.nama}`}
+            judul={t.nama}
+            sub={`${tipeToko[t.tipe] ?? 'Toko'} di ${t.area}${m ? ` · bergabung ${BULAN[m - 1]} ${y}` : ''}${t.diarsipkan ? ' · berhenti dititipi' : ''}`}
+            kepala={<AvatarToko className="lg" status={b?.keadaan === 'telat' || l?.status === 'janggal' ? 'janggal' : undefined} />}
+            kaki={
+                t.diarsipkan ? (
+                    <>
+                        <span className="flex-1" />
+                        <button type="button" className="btn ink" onClick={() => onPulihkan(t)}>
+                            <Ikon nama="archive-restore" />
+                            Aktifkan lagi
+                        </button>
+                    </>
+                ) : (
+                    <>
+                        <button type="button" className="btn gh" onClick={() => onBerhenti(t)}>
+                            <Ikon nama="archive" />
+                            <span className="t-hp-hide">Berhenti titip</span>
+                        </button>
+                        <span className="flex-1" />
+                        <Link href={route('kiriman.create', { toko: t.id })} className="btn w">
+                            <Ikon nama="motorbike" />
+                            <span className="t-hp-hide">Catat kiriman</span>
+                        </Link>
+                        <button type="button" className="btn ink" onClick={onUbah}>
+                            <Ikon nama="pencil" />
+                            Ubah toko
+                        </button>
+                    </>
+                )
+            }
+        >
+            <div className="dt-c">
+                <a className="dt-wa" href={`https://wa.me/${t.wa}`} target="_blank" rel="noreferrer">
+                    <span className="tile" aria-hidden="true">
+                        <Ikon nama="message-circle" />
+                    </span>
+                    <span className="min-w-0">
+                        <b>{t.namaPemilik ?? 'Pemilik belum diisi'}</b>
+                        <small className="num">{nomorWa(t.wa)}</small>
+                    </span>
+                    <Ikon nama="external-link" className="dt-x" aria-hidden="true" />
+                </a>
+                <div className="dt-al">
+                    <span className="tile" aria-hidden="true">
+                        <Ikon nama={adaTitik(t) ? 'map-pin' : 'map-pin-off'} />
+                    </span>
+                    <span className="min-w-0">
+                        <b>{t.alamat ?? 'Alamat belum diisi'}</b>
+                        {adaTitik(t) ? (
+                            <a className="lnk sm" href={`https://www.google.com/maps?q=${t.lat},${t.lng}`} target="_blank" rel="noreferrer">
+                                Buka di Google Maps
+                            </a>
+                        ) : (
+                            <button type="button" className="lnk sm" onClick={onUbah}>
+                                Isi titik lokasi
+                            </button>
+                        )}
+                    </span>
+                </div>
+            </div>
+
+            {b?.keadaan === 'telat' && (
+                <div className="alert dt-a">
+                    <Ikon nama="triangle-alert" />
+                    <div>
+                        <b>
+                            {rupiah(b.totalTerbuka)} belum dibayar, telat {b.telatHari} hari
+                        </b>
+                        Ingatkan lewat WhatsApp dari halaman Tagihan.
+                    </div>
+                    <Link href={route('tagihan.index', { periode: b.riwayat.find((r) => r.keadaan === 'telat')?.periode, toko: t.id })} className="btn w sm">
+                        Buka tagihan
+                    </Link>
+                </div>
+            )}
+
+            <section className="dt-s" aria-labelledby="dtt-tren">
+                <h3 id="dtt-tren">Laku tiga bulan terakhir</h3>
+                {l && l.bulan.some((x) => x.persen != null) ? (
+                    <TrenBesar
+                        bulan={l.bulan}
+                        ket={
+                            akhir?.persen != null
+                                ? `${bulan}: ${akhir.terjual} dari ${akhir.stok} pcs terjual.${t.diarsipkan ? '' : usulan(akhir)}`
+                                : `${bulan}: ${ketStatusLaku(l.status).toLowerCase()}, belum dihitung.`
+                        }
+                    />
+                ) : (
+                    <p className="dt-k">Belum ada laporan sisa dari toko ini.</p>
+                )}
+            </section>
+
+            <section className="dt-s" aria-labelledby="dtt-tagihan">
+                <h3 id="dtt-tagihan">Tagihan terakhir</h3>
+                {b?.riwayat?.length ? (
+                    <ul className="dt-r">
+                        {b.riwayat.map((r) => {
+                            const [label, nada] = KET_TAGIHAN[r.keadaan] ?? [r.keadaan, 'gr'];
+                            return (
+                                <li key={r.periode}>
+                                    <Link href={route('tagihan.index', { periode: r.periode, toko: t.id })} className="dt-ri">
+                                        <span className="min-w-0">
+                                            <b>{r.bulan}</b>
+                                            {r.kode && <small>{r.kode}</small>}
+                                        </span>
+                                        <b className="num">{rupiah(r.total)}</b>
+                                        <span className={`pl ${nada}`}>
+                                            {label}
+                                            {r.keadaan === 'telat' ? ` ${r.telatHari} hari` : ''}
+                                        </span>
+                                    </Link>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                ) : (
+                    <p className="dt-k">Belum pernah ditagih.</p>
+                )}
+            </section>
+
+            <section className="dt-s" aria-labelledby="dtt-kirim">
+                <h3 id="dtt-kirim">Kiriman terakhir</h3>
+                {t.kirimanDaftar?.length ? (
+                    <ul className="dt-r">
+                        {t.kirimanDaftar.map((k) => (
+                            <li key={k.id}>
+                                <Link href={route('kiriman.index', { lihat: k.id })} className="dt-ri">
+                                    <span className="min-w-0">
+                                        <b>{tanggalPendek(k.tanggal)}</b>
+                                        <small>{k.kode}</small>
+                                    </span>
+                                    <b className="num">{k.pcs} pcs</b>
+                                    <span className={`pl ${k.status === 'draf' ? 'none' : 'gr'}`}>{k.status === 'draf' ? 'Draf' : 'Dikirim'}</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="dt-k">Belum pernah dikirimi.</p>
+                )}
+                {t.saldoAwal && (
+                    <p className="dt-k">
+                        <Ikon nama="package" />
+                        <span>
+                            Titipan awal saat mulai dicatat ({namaBulanKode(t.saldoAwal.periode)}):{' '}
+                            {Object.entries(t.saldoAwal.item)
+                                .map(([pid, q]) => `${produk.find((p) => p.id === Number(pid))?.namaPendek ?? 'Produk'} ${q}`)
+                                .join(', ')}{' '}
+                            pcs.
+                        </span>
+                    </p>
+                )}
+            </section>
+        </Lembar>
+    );
+}
+
+function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, onBerhenti }) {
     const form = useForm(KOSONG);
     const [kirim, gagal, hapusGagal] = useKirimForm();
     const [tanya, setTanya] = useState(false);
@@ -381,7 +668,16 @@ function FormToko({ buka, toko, areaDaftar, onTutup, onBerhenti }) {
     useEffect(() => {
         if (!buka) return;
         const awal = toko
-            ? { nama: toko.nama, area: toko.area, alamat: toko.alamat ?? '', wa: nomorWa(toko.wa).replace(/-/g, ' '), lokasi: adaTitik(toko) ? koordinat(toko.lat, toko.lng) : '' }
+            ? {
+                  nama: toko.nama,
+                  namaPemilik: toko.namaPemilik ?? '',
+                  tipe: toko.tipe ?? 'warung',
+                  area: toko.area,
+                  alamat: toko.alamat ?? '',
+                  wa: nomorWa(toko.wa).replace(/-/g, ' '),
+                  lokasi: adaTitik(toko) ? koordinat(toko.lat, toko.lng) : '',
+                  saldo: { ...(toko.saldoAwal?.item ?? {}) },
+              }
             : KOSONG;
         form.setDefaults(awal);
         form.setData(awal);
@@ -402,6 +698,8 @@ function FormToko({ buka, toko, areaDaftar, onTutup, onBerhenti }) {
     };
     const titik = bacaKoordinat(d.lokasi);
     const wa = rapikanWa(d.wa);
+    const bisaSaldo = !toko || toko.bisaSaldoAwal;
+    const totalSaldo = Object.values(d.saldo).reduce((a, q) => a + (Number(q) || 0), 0);
     const saranArea = areaDaftar.filter((a) => a !== d.area && (!d.area || a.toLowerCase().includes(d.area.toLowerCase()))).slice(0, 6);
 
     const simpan = () => {
@@ -410,7 +708,18 @@ function FormToko({ buka, toko, areaDaftar, onTutup, onBerhenti }) {
             return;
         }
         setGalatLokasi(null);
-        form.transform((x) => ({ nama: x.nama, area: x.area, alamat: x.alamat, wa: x.wa, lat: titik?.lat ?? null, lng: titik?.lng ?? null }));
+        form.transform((x) => ({
+            nama: x.nama,
+            namaPemilik: x.namaPemilik,
+            tipe: x.tipe,
+            area: x.area,
+            alamat: x.alamat,
+            wa: x.wa,
+            lat: titik?.lat ?? null,
+            lng: titik?.lng ?? null,
+            // Titipan awal hanya dikirim selama masih boleh diubah; server tetap memeriksa ulang.
+            ...(bisaSaldo ? { saldoAwal: x.saldo } : {}),
+        }));
         kirim(form, toko ? 'put' : 'post', toko ? route('toko.update', toko.id) : route('toko.store'), { onSuccess: () => onTutup() });
     };
 
@@ -444,8 +753,52 @@ function FormToko({ buka, toko, areaDaftar, onTutup, onBerhenti }) {
             >
                 <div className="fgrid">
                     <Kolom label="Nama toko" galat={e.nama} petunjuk="Nama yang dikenal kurir dan tertulis di tagihan.">
-                        {(a) => <Masukan {...a} value={d.nama} onChange={(x) => isi('nama', x.target.value)} maxLength={60} placeholder="Warung Bu Sari" data-autofocus />}
+                        {(a) => (
+                            <Masukan
+                                {...a}
+                                value={d.nama}
+                                onChange={(x) => isi('nama', x.target.value)}
+                                maxLength={60}
+                                placeholder="Warung Bu Sari"
+                                data-autofocus
+                            />
+                        )}
                     </Kolom>
+                    <Kolom label="Nama pemilik" opsional galat={e.namaPemilik} petunjuk="Dipakai menyapa di pesan WhatsApp, misalnya Halo Bu Sari.">
+                        {(a) => (
+                            <Masukan
+                                {...a}
+                                value={d.namaPemilik}
+                                onChange={(x) => isi('namaPemilik', x.target.value)}
+                                maxLength={40}
+                                placeholder="Bu Sari"
+                                autoComplete="off"
+                            />
+                        )}
+                    </Kolom>
+                    <fieldset className="fl">
+                        <legend className="fl-l">Tipe toko</legend>
+                        <div className="chips" role="radiogroup" aria-label="Tipe toko">
+                            {Object.entries(tipeToko).map(([k, label]) => (
+                                <button
+                                    key={k}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={d.tipe === k}
+                                    aria-pressed={d.tipe === k}
+                                    className="chip"
+                                    onClick={() => isi('tipe', k)}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                        {e.tipe && (
+                            <p className="fe" role="alert">
+                                {e.tipe}
+                            </p>
+                        )}
+                    </fieldset>
                     <Kolom label="Area" galat={e.area} petunjuk={saranArea.length ? null : 'Kecamatan atau kawasan, untuk mengelompokkan rute kirim.'}>
                         {(a) => (
                             <>
@@ -465,7 +818,14 @@ function FormToko({ buka, toko, areaDaftar, onTutup, onBerhenti }) {
                     <Kolom label="Alamat" opsional galat={e.alamat}>
                         {(a) => (
                             <div className="in ta">
-                                <textarea {...a} rows={2} value={d.alamat} onChange={(x) => isi('alamat', x.target.value)} maxLength={160} placeholder="Jl. Dago Barat No. 7" />
+                                <textarea
+                                    {...a}
+                                    rows={2}
+                                    value={d.alamat}
+                                    onChange={(x) => isi('alamat', x.target.value)}
+                                    maxLength={160}
+                                    placeholder="Jl. Dago Barat No. 7"
+                                />
                             </div>
                         )}
                     </Kolom>
@@ -486,7 +846,17 @@ function FormToko({ buka, toko, areaDaftar, onTutup, onBerhenti }) {
                             )
                         }
                     >
-                        {(a) => <Masukan {...a} type="tel" inputMode="tel" value={d.wa} onChange={(x) => isi('wa', x.target.value)} maxLength={20} placeholder="0812 3456 7890" />}
+                        {(a) => (
+                            <Masukan
+                                {...a}
+                                type="tel"
+                                inputMode="tel"
+                                value={d.wa}
+                                onChange={(x) => isi('wa', x.target.value)}
+                                maxLength={20}
+                                placeholder="0812 3456 7890"
+                            />
+                        )}
                     </Kolom>
                     <Kolom
                         label="Titik lokasi"
@@ -519,6 +889,49 @@ function FormToko({ buka, toko, areaDaftar, onTutup, onBerhenti }) {
                             />
                         )}
                     </Kolom>
+
+                    {bisaSaldo ? (
+                        <fieldset className="fl sa">
+                            <legend className="fl-l">
+                                Titipan yang sudah ada di toko <span className="fl-o">Opsional</span>
+                            </legend>
+                            <p className="fh">
+                                Barang Ibu yang sudah di rak sebelum dicatat di Takar. Angka ini jadi stok awal {bulan} dan terkunci setelah laporan sisa
+                                pertama.
+                            </p>
+                            <ul className="sa-l">
+                                {produk.map((p) => (
+                                    <li key={p.id}>
+                                        <span className="tile pt sm" aria-hidden="true">
+                                            <Ikon nama={p.ikon} />
+                                        </span>
+                                        <span className="sa-n">{p.nama}</span>
+                                        <Stepper
+                                            kecil
+                                            value={Number(d.saldo[p.id]) || 0}
+                                            onChange={(v) => isi('saldo', { ...d.saldo, [p.id]: v })}
+                                            label={`titipan awal ${p.namaPendek}`}
+                                            max={9999}
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                            {(e.saldoAwal || Object.keys(e).some((k) => k.startsWith('saldoAwal.'))) && (
+                                <p className="fe" role="alert">
+                                    {e.saldoAwal ?? Object.entries(e).find(([k]) => k.startsWith('saldoAwal.'))[1]}
+                                </p>
+                            )}
+                            {totalSaldo > 0 && <p className="fh">Total {totalSaldo} pcs sudah di toko.</p>}
+                        </fieldset>
+                    ) : (
+                        toko?.saldoAwal && (
+                            <p className="mgp kos-t">
+                                <Ikon nama="lock" />
+                                Titipan awal {Object.values(toko.saldoAwal.item).reduce((a, q) => a + q, 0)} pcs sudah dipakai menghitung laporan sisa, jadi
+                                tidak bisa diubah lagi.
+                            </p>
+                        )
+                    )}
 
                     <GagalSimpan jenis={gagal} onCobaLagi={() => {}} />
                 </div>

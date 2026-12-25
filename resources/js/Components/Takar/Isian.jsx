@@ -106,17 +106,19 @@ export function MasukanAngka({ value, onChange, maks = 9999, ...props }) {
 /**
  * Stepper (§4.9): − angka +. Angka bisa diketik langsung; ↑ ↓ menambah/mengurangi 1, Shift = 10.
  */
-export function Stepper({ value, onChange, min = 0, max = 9999, label, kecil = false, peringatan = false, disabled = false }) {
+/** kosong: belum pernah diisi. Kotak tampil kosong (bukan 0) supaya "0 = habis" bisa diketik dan terbedakan dari belum diisi. */
+export function Stepper({ value, onChange, min = 0, max = 9999, label, kecil = false, peringatan = false, disabled = false, kosong }) {
     const ubah = (n) => onChange(Math.max(min, Math.min(max, n)));
     return (
-        <div className={`stp ${kecil ? 'sm' : ''} ${peringatan ? 'warn' : ''} ${value > 0 ? 'isi' : ''}`}>
+        <div className={`stp ${kecil ? 'sm' : ''} ${peringatan ? 'warn' : ''} ${value > 0 || kosong === false ? 'isi' : ''}`}>
             <button type="button" onClick={() => ubah(value - 1)} disabled={disabled || value <= min} aria-label={`Kurangi ${label}`} tabIndex={-1}>
                 <Ikon nama="minus" />
             </button>
             <input
                 inputMode="numeric"
                 aria-label={label}
-                value={value}
+                value={kosong ? '' : value}
+                placeholder={kosong ? 'isi' : undefined}
                 disabled={disabled}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => {

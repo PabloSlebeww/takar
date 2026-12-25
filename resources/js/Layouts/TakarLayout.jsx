@@ -189,7 +189,7 @@ function Notifikasi({ dibaca, setDibaca }) {
     );
 }
 
-/** Menu akun (Arc user-menu). "Keluar" menunggu login dipasang di tahap akhir. */
+/** Menu akun (Arc user-menu). "Keluar" mengakhiri sesi, jadi data contoh kembali seperti awal. */
 function MenuAkun({ lengkap = false }) {
     const { aplikasi } = usePage().props;
     const segera = useSegera();
@@ -246,10 +246,10 @@ function MenuAkun({ lengkap = false }) {
                 ))}
                 <div className="msep" />
                 <MenuItem>
-                    <button type="button" className="mi" onClick={() => segera('Keluar')}>
+                    <Link href={route('logout')} method="post" as="button" className="mi">
                         <Ikon nama="log-out" />
                         Keluar
-                    </button>
+                    </Link>
                 </MenuItem>
             </MenuItems>
         </Menu>

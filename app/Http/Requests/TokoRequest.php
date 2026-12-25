@@ -5,9 +5,10 @@ namespace App\Http\Requests;
 use App\Support\GudangSesi;
 use App\Support\NomorWa;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** Simpan toko mitra (PRD F0): nama, area, alamat, nomor WhatsApp (disimpan 62...), koordinat opsional. */
+/** Simpan toko mitra (PRD F0): nama, pemilik, tipe, area, alamat, nomor WhatsApp (disimpan 62...), koordinat opsional, titipan awal. */
 class TokoRequest extends FormRequest
 {
     public function authorize(): bool
@@ -19,6 +20,8 @@ class TokoRequest extends FormRequest
     {
         $this->merge([
             'nama' => trim((string) $this->input('nama')),
+            'namaPemilik' => trim((string) $this->input('namaPemilik')) ?: null,
+            'tipe' => $this->input('tipe') ?: 'warung',
             'area' => trim((string) $this->input('area')),
             'alamat' => trim((string) $this->input('alamat')) ?: null,
             'wa' => NomorWa::rapikan((string) $this->input('wa')),
@@ -31,11 +34,15 @@ class TokoRequest extends FormRequest
     {
         return [
             'nama' => ['required', 'string', 'max:60'],
+            'namaPemilik' => ['nullable', 'string', 'max:40'],
+            'tipe' => ['required', Rule::in(array_keys(GudangSesi::TIPE_TOKO))],
             'area' => ['required', 'string', 'max:40'],
             'alamat' => ['nullable', 'string', 'max:160'],
             'wa' => ['required', 'regex:/^62[1-9][0-9]{7,12}$/'],
             'lat' => ['nullable', 'numeric', 'between:-11,6', 'required_with:lng'],
             'lng' => ['nullable', 'numeric', 'between:95,141', 'required_with:lat'],
+            'saldoAwal' => ['sometimes', 'nullable', 'array'],
+            'saldoAwal.*' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ];
     }
 
@@ -44,6 +51,13 @@ class TokoRequest extends FormRequest
         return [function (Validator $v) {
             $id = $this->route('id');
             $nama = mb_strtolower($this->input('nama'));
+            $produk = array_column(app(GudangSesi::class)->produk(), 'id');
+            foreach (array_keys((array) $this->input('saldoAwal', [])) as $pid) {
+                if (! in_array((int) $pid, $produk, true)) {
+                    $v->errors()->add('saldoAwal', 'Ada produk titipan awal yang tidak dikenal. Muat ulang halaman lalu coba lagi.');
+                    break;
+                }
+            }
             foreach (app(GudangSesi::class)->toko(false) as $t) {
                 if ((int) $t['id'] !== (int) $id && mb_strtolower($t['nama']) === $nama) {
                     $v->errors()->add('nama', 'Sudah ada toko dengan nama ini. Tambahkan nama jalan atau area supaya mudah dibedakan.');
@@ -57,6 +71,9 @@ class TokoRequest extends FormRequest
         return [
             'nama.required' => 'Isi nama toko.',
             'nama.max' => 'Nama toko paling panjang 60 huruf.',
+            'namaPemilik.max' => 'Nama pemilik paling panjang 40 huruf.',
+            'tipe.*' => 'Pilih tipe toko.',
+            'saldoAwal.*.*' => 'Jumlah titipan awal ditulis angka bulat, 0 sampai 9999.',
             'area.required' => 'Isi area atau kecamatan toko.',
             'area.max' => 'Area paling panjang 40 huruf.',
             'alamat.max' => 'Alamat paling panjang 160 huruf.',

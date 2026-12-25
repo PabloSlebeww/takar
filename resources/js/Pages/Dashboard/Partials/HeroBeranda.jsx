@@ -17,7 +17,11 @@ export default function HeroBeranda({ ringkasan, periode }) {
                 </h1>
                 <p>{periode.nama} hampir selesai. Ini yang perlu Ibu tahu hari ini.</p>
                 <div className="act">
-                    <button type="button" className="btn ink" onClick={() => router.post(route('agen.store'), { instruksi: `Rekap dan tagih semua toko bulan ${aplikasi.hariIni.namaBulan}` })}>
+                    <button
+                        type="button"
+                        className="btn ink"
+                        onClick={() => router.post(route('agen.store'), { instruksi: `Rekap dan tagih semua toko bulan ${aplikasi.hariIni.namaBulan}` })}
+                    >
                         <AgentMascot size={20} />
                         Rekap dan tagih
                     </button>
@@ -49,6 +53,18 @@ export default function HeroBeranda({ ringkasan, periode }) {
                             )}
                         </b>
                         <small>Siap ditagih dari {r.tokoSiap} toko</small>
+                        <small
+                            className="hs-u"
+                            data-tip={
+                                r.tanpaModal.length
+                                    ? `Harga modal ${r.tanpaModal.join(', ')} belum diisi, jadi belum ikut dihitung. Barang retur belum dikurangkan.`
+                                    : 'Harga setor dikurangi harga modal produk yang terjual. Barang retur belum dikurangkan.'
+                            }
+                            tabIndex={0}
+                        >
+                            Untung kotor <b>{rupiah(r.untung)}</b>
+                            {r.tanpaModal.length > 0 && <Ikon nama="circle-alert" />}
+                        </small>
                     </div>
                 </div>
                 <div className="hs">
@@ -62,15 +78,17 @@ export default function HeroBeranda({ ringkasan, periode }) {
                         <small>Terjual {periode.nama}</small>
                     </div>
                 </div>
-                <Link className="hs" href={route('tagihan.index')} aria-label={`Belum dibayar ${rupiah(r.belumDibayar)}, ${r.tagihanTelat} telat. Buka tagihan`}>
+                <Link
+                    className="hs"
+                    href={route('tagihan.index')}
+                    aria-label={`Belum dibayar ${rupiah(r.belumDibayar)}, ${r.tagihanTelat} telat. Buka tagihan`}
+                >
                     <span className="ic w" aria-hidden="true">
                         <Ikon nama="hourglass" />
                     </span>
                     <div>
                         <b>{rupiah(r.belumDibayar)}</b>
-                        <small>
-                            Belum dibayar{r.tagihanTelat > 0 && `, ${r.tagihanTelat} telat`}
-                        </small>
+                        <small>Belum dibayar{r.tagihanTelat > 0 && `, ${r.tagihanTelat} telat`}</small>
                     </div>
                 </Link>
             </div>

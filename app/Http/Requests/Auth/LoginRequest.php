@@ -39,6 +39,20 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * Pesan dalam bahasa layar Takar.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Isi email akun usaha Ibu.',
+            'email.email' => 'Penulisan email belum benar, misalnya nama@contoh.com.',
+            'password.required' => 'Isi kata sandinya.',
+        ];
+    }
+
+    /**
      * Attempt to authenticate the request's credentials.
      *
      * @throws ValidationException
@@ -51,7 +65,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => 'Email atau kata sandi tidak cocok. Periksa lagi, atau pakai akun demo di bawah.',
             ]);
         }
 
@@ -74,10 +88,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'email' => 'Terlalu banyak percobaan. Coba lagi '.($seconds > 60 ? 'dalam '.ceil($seconds / 60).' menit' : 'dalam '.$seconds.' detik').'.',
         ]);
     }
 

@@ -88,6 +88,23 @@ final class ContohData
         return $hasil;
     }
 
+    /** Harga modal per pcs (bahan + kemasan, sintetis). Kunci = id produk(). */
+    public static function hargaModal(): array
+    {
+        return [1 => 6000, 2 => 5200, 3 => 22000, 4 => 24000, 5 => 4500, 6 => 3800];
+    }
+
+    /** Nama pemilik dan tipe toko (sintetis). Kunci = id toko(). */
+    public static function tokoPemilik(): array
+    {
+        return [
+            1 => ['Pak Dedi', 'kantin'], 2 => ['Bu Wati', 'koperasi'], 3 => ['Bu Sari', 'warung'], 4 => ['Mang Ujang', 'kedai'],
+            5 => ['Pak Asep', 'warung'], 6 => ['Bu Yanti', 'toko'], 7 => ['Bu Neneng', 'kantin'], 8 => ['Teh Iis', 'warung'],
+            9 => ['Pak Hendra', 'koperasi'], 10 => ['Kang Rizal', 'kedai'], 11 => ['Mak Encum', 'warung'], 12 => ['Pak Budi', 'toko'],
+            13 => ['Bu Lilis', 'kantin'], 14 => ['Bang Odi', 'warung'], 15 => ['Pak Udin', 'minimarket'],
+        ];
+    }
+
     /**
      * Isian data master produk yang tidak dipakai Beranda (layar Produk, §6.3).
      * Kunci = id produk(). Harga jual saran boleh kosong (PRD: opsional).

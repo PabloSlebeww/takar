@@ -6,7 +6,7 @@ import AgentMascot from '@/Components/Takar/AgentMascot';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
 import { BULAN, geraknyaDikurangi, ribuan, rupiah } from '@/lib/format';
 import { WARUNG, esc, mesinSiap, sudahDiputar, tandaiDiputar, tungguMesin } from '@/lib/tiga/muat';
-import { STATUS_TUGAS } from './Index';
+import { IKON_ALAT, STATUS_TUGAS } from '@/lib/agen';
 
 /* Urutan kunjungan maskot mengikuti jalan melingkar di pulau (indeks tempat warung, DESIGN §4.18). */
 const TUR = [0, 1, 2, 3, 6, 7, 13, 11, 10, 9, 8, 5, 4, 12, 14];
@@ -14,17 +14,6 @@ const ALAT_TUR = ['cek_selisih', 'hitung_rekomendasi'];
 const LANGKAH_MS = 850;
 const TERBANG = 650;
 const KUNJUNG = 1500;
-
-const IKON_ALAT = {
-    ambil_pengiriman: 'motorbike',
-    ambil_laporan_sisa: 'clipboard-list',
-    hitung_rekap: 'calculator',
-    cek_selisih: 'scan-search',
-    buat_draf_invoice: 'receipt-text',
-    ajukan_persetujuan: 'stamp',
-    hitung_rekomendasi: 'truck',
-    ringkas: 'message-square-text',
-};
 
 /**
  * Tayangan kerja agen: langkah satu per satu, lalu tur per toko di langkah pemeriksaan.

@@ -24,23 +24,81 @@ class AgenController extends Controller
     public function index(GudangSesi $gudang): Response
     {
         $d = $gudang->semua();
-        $berjalan = Siklus::namaBulan($gudang->periodeBerjalan());
+        $berjalan = $gudang->periodeBerjalan();
+        $tugas = $gudang->tugas();
+
+        // Pilihan kalimat hanya untuk bulan yang punya titipan terkirim: menagih atau menghitung usulan
+        // dari bulan tanpa titipan pasti berhenti di langkah pertama.
+        $dikirim = array_values(array_unique(array_map(fn ($k) => Siklus::periode($k['tanggal']),
+            array_filter($d['kiriman'], fn ($k) => $k['status'] === 'dikirim'))));
+        rsort($dikirim);
+        $dikirim = array_slice($dikirim, 0, 4);
+        $pilihan = [];
+        foreach (['tagih', 'rekomendasi'] as $jenis) {
+            foreach ($dikirim as $sumber) {
+                $p = $jenis === 'tagih' ? $sumber : Siklus::geser($sumber, 1);
+                $t = collect($tugas)->first(fn ($x) => $x['jenis'] === $jenis && $x['periode'] === $p);
+                $kal = AgenTakar::kalimat($jenis, $p, $berjalan);
+                // Rencana dari data saat ini (tidak menulis apa pun), supaya jalur yang ditampilkan sama dengan yang akan dijalankan.
+                $r = AgenTakar::rencana($d, $kal, $berjalan);
+                $keluar = array_column($r['langkah'], 'output', 'tool');
+                // Siap = ada yang akan dikerjakan. Kalau tidak: semua tagihan sudah diputuskan, atau belum ada toko yang bisa dihitung.
+                $siap = $jenis === 'tagih' ? $r['status'] === 'menunggu' : ($keluar['hitung_rekomendasi']['toko'] ?? 0) > 0;
+                $kosong = match (true) {
+                    $siap => null,
+                    $jenis === 'tagih' && ($keluar['buat_draf_invoice']['dilewati'] ?? 0) > 0 => 'diputuskan',
+                    default => 'belumSiap',
+                };
+                // Kesiapan data: berapa toko yang sudah melapor sisa di bulan sumber (tagih: bulan itu, usulan: bulan sebelumnya).
+                $rekapSumber = array_filter(Siklus::rekap($d, $jenis === 'tagih' ? $p : $sumber), fn ($r) => $r['status'] !== 'kosong');
+                $pilihan[$jenis][] = [
+                    'periode' => $p,
+                    'sumber' => $jenis === 'tagih' ? $p : $sumber,
+                    'lapor' => [
+                        'masuk' => count(array_filter($rekapSumber, fn ($r) => in_array($r['status'], ['siap', 'janggal'], true))),
+                        'total' => count($rekapSumber),
+                    ],
+                    'label' => AgenTakar::labelBulan($jenis, $p, $berjalan),
+                    'kalimat' => $kal,
+                    'alat' => array_column($r['langkah'], 'tool'),
+                    'kosong' => $kosong,
+                    'tugas' => $t ? ['id' => $t['id'], 'status' => $t['status'], 'langkah' => count($t['langkah'])] : null,
+                ];
+            }
+        }
+        // Awal: pekerjaan terbaru yang belum pernah dikerjakan dan memang ada isinya; kalau tidak ada, tagihan bulan terbaru.
+        $urut = [];
+        foreach (array_keys($dikirim) as $i) {
+            $urut[] = ['tagih', $i];
+            $urut[] = ['rekomendasi', $i];
+        }
+        $awal = collect($urut)->first(fn ($x) => ($o = $pilihan[$x[0]][$x[1]] ?? null) && $o['tugas'] === null && $o['kosong'] === null) ?? ['tagih', 0];
 
         return Inertia::render('Agen/Index', [
-            'tugas' => array_map(fn ($t) => [
-                'id' => $t['id'],
-                'instruksi' => $t['instruksi'],
-                'jenis' => $t['jenis'],
-                'status' => $t['status'],
-                'langkah' => count($t['langkah']),
-                'mulai' => $t['mulai'],
-                'hasil' => $t['status'] === 'gagal' ? $t['galat'] : $t['hasil'],
-            ], $gudang->tugas()),
-            'contoh' => array_values(array_unique([
-                'Rekap dan tagih semua toko bulan '.$berjalan,
-                'Berapa yang harus dikirim ke tiap toko bulan '.Siklus::namaBulan(Siklus::geser($gudang->periodeBerjalan(), 1)).'?',
-                'Rekap dan tagih semua toko bulan '.Siklus::namaBulan(Siklus::geser($gudang->periodeBerjalan(), -1)),
-            ])),
+            'tugas' => array_map(function ($t) use ($d) {
+                $draf = $t['status'] === 'menunggu'
+                    ? array_filter($d['tagihan'], fn ($g) => $g['periode'] === $t['periode'] && $g['status'] === 'draft')
+                    : [];
+
+                return [
+                    'id' => $t['id'],
+                    'instruksi' => $t['instruksi'],
+                    'jenis' => $t['jenis'],
+                    'periode' => $t['periode'],
+                    'status' => $t['status'],
+                    // Perintah yang tidak dipahami tidak memakai tool apa pun: jalurnya langsung berhenti di langkah 1.
+                    'alat' => $t['jenis'] === 'tidak_dipahami' ? [] : array_column($t['langkah'], 'tool'),
+                    'langkahSelesai' => $t['langkahSelesai'],
+                    'mulai' => $t['mulai'],
+                    'hasil' => $t['status'] === 'gagal' ? $t['galat'] : $t['hasil'],
+                    'draf' => count($draf),
+                    'total' => array_sum(array_column($draf, 'total')),
+                ];
+            }, $tugas),
+            'pilihan' => $pilihan,
+            'awal' => ['jenis' => $awal[0], 'periode' => $pilihan[$awal[0]][$awal[1]]['periode'] ?? null],
+            'kalimat' => AgenTakar::KALIMAT,
+            'urutan' => AgenTakar::URUTAN,
             'batas' => AgenTakar::BATAS_LANGKAH,
             'jumlahToko' => count(array_filter($d['toko'], fn ($t) => $t['diarsipkan'] === null)),
         ]);
@@ -116,7 +174,7 @@ class AgenController extends Controller
             $x['aksi'] = match (true) {
                 $x['lane'] !== 2 && $x['lane'] !== 3 => null,
                 $t['jenis'] === 'tagih' && $x['status'] === 'janggal' && $wa => ['jenis' => 'wa', 'label' => 'Tanyakan lewat WA',
-                    'href' => Ringkasan::wa($wa, "Halo {$x['nama']}, laporan sisa {$bulan} sepertinya belum cocok (sisa + retur {$x['lapor']}, stok awal + kiriman {$x['stok']}). Boleh dicek lagi? Terima kasih. {$pemilik}")],
+                    'href' => Ringkasan::wa($wa, 'Halo '.Ringkasan::sapaan($d['toko'][$x['id']] ?? $x).", laporan sisa {$bulan} sepertinya belum cocok (sisa + retur {$x['lapor']}, stok awal + kiriman {$x['stok']}). Boleh dicek lagi? Terima kasih. {$pemilik}")],
                 $t['jenis'] === 'tagih' && $x['lane'] === 3 => ['jenis' => 'foto', 'label' => 'Isi laporan '.$x['nama'], 'href' => route('laporan.isi', $x['id'])],
                 $t['jenis'] === 'tagih' && $x['tolak'] => ['jenis' => 'link', 'label' => 'Buka persetujuan', 'href' => route('persetujuan.index')],
                 $t['jenis'] === 'rekomendasi' => ['jenis' => 'link', 'label' => 'Lihat usulan kiriman', 'href' => route('rekomendasi.index')],

@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** Simpan produk (PRD F0): nama, harga setor, harga jual saran (opsional), masa simpan. */
+/** Simpan produk (PRD F0): nama, harga modal (opsional, untuk untung kotor), harga setor, harga jual saran (opsional), masa simpan. */
 class ProdukRequest extends FormRequest
 {
     public function authorize(): bool
@@ -20,6 +20,7 @@ class ProdukRequest extends FormRequest
         $this->merge([
             'nama' => trim((string) $this->input('nama')),
             'namaPendek' => trim((string) $this->input('namaPendek')),
+            'hargaModal' => $this->filled('hargaModal') ? $this->input('hargaModal') : null,
             'hargaJualSaran' => $this->filled('hargaJualSaran') ? $this->input('hargaJualSaran') : null,
         ]);
     }
@@ -30,6 +31,7 @@ class ProdukRequest extends FormRequest
             'nama' => ['required', 'string', 'max:60'],
             'namaPendek' => ['required', 'string', 'max:14'],
             'ikon' => ['required', Rule::in(GudangSesi::IKON_PRODUK)],
+            'hargaModal' => ['nullable', 'integer', 'min:0', 'max:10000000'],
             'hargaSetor' => ['required', 'integer', 'min:100', 'max:10000000'],
             'hargaJualSaran' => ['nullable', 'integer', 'max:10000000', 'gte:hargaSetor'],
             'masaSimpanHari' => ['required', 'integer', 'min:1', 'max:730'],
@@ -61,6 +63,9 @@ class ProdukRequest extends FormRequest
             'hargaSetor.integer' => 'Harga setor ditulis tanpa koma atau titik.',
             'hargaSetor.min' => 'Harga setor paling kecil Rp 100.',
             'hargaSetor.max' => 'Harga setor terlalu besar. Periksa lagi angkanya.',
+            'hargaModal.integer' => 'Harga modal ditulis tanpa koma atau titik.',
+            'hargaModal.min' => 'Harga modal tidak boleh minus.',
+            'hargaModal.max' => 'Harga modal terlalu besar. Periksa lagi angkanya.',
             'hargaJualSaran.integer' => 'Harga jual ditulis tanpa koma atau titik.',
             'hargaJualSaran.max' => 'Harga jual terlalu besar. Periksa lagi angkanya.',
             'hargaJualSaran.gte' => 'Harga jual saran lebih kecil dari harga setor, toko akan rugi. Naikkan harga jualnya atau kosongkan.',

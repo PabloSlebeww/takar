@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TokoRequest;
 use App\Support\GudangSesi;
+use App\Support\Performa;
 use App\Support\Ringkasan;
 use App\Support\Siklus;
 use Illuminate\Http\RedirectResponse;
@@ -19,11 +20,19 @@ class TokoController extends Controller
     {
         $status = app(Ringkasan::class)->kerangka()['status'];
         $terakhir = [];
+        $kirimanToko = [];
         foreach ($this->gudang->kiriman() as $k) {
+            $pcs = array_sum(array_column($k['item'], 'qty'));
             if ($k['status'] === 'dikirim' && ! isset($terakhir[$k['tokoId']])) {
-                $terakhir[$k['tokoId']] = ['tanggal' => $k['tanggal'], 'pcs' => array_sum(array_column($k['item'], 'qty'))];
+                $terakhir[$k['tokoId']] = ['tanggal' => $k['tanggal'], 'pcs' => $pcs];
+            }
+            if (count($kirimanToko[$k['tokoId']] ?? []) < 3) {
+                $kirimanToko[$k['tokoId']][] = ['id' => $k['id'], 'kode' => $k['kode'], 'tanggal' => $k['tanggal'], 'pcs' => $pcs, 'status' => $k['status']];
             }
         }
+        $d = $this->gudang->semua();
+        $laku = Performa::toko($d, Performa::rekap($d, $this->gudang->periodeBerjalan()));
+        $bayar = Performa::bayar($d, $this->gudang->hariIni());
 
         $toko = array_map(fn (array $t) => [
             ...$t,
@@ -35,6 +44,10 @@ class TokoController extends Controller
                 default => $status[$t['id']],
             },
             'kirimanTerakhir' => $terakhir[$t['id']] ?? null,
+            'kirimanDaftar' => $kirimanToko[$t['id']] ?? [],
+            'laku' => $laku[$t['id']] ?? null,
+            'bayar' => $bayar[$t['id']] ?? null,
+            'bisaSaldoAwal' => GudangSesi::bisaSaldoAwal($d, $t['id']),
         ], $this->gudang->toko());
 
         return Inertia::render('Toko/Index', [
@@ -42,6 +55,9 @@ class TokoController extends Controller
             'bulan' => Siklus::namaBulan($this->gudang->periodeBerjalan()),
             'periode' => $this->gudang->periodeBerjalan(),
             'jumlahProduk' => count($this->gudang->produk(false)),
+            'tipeToko' => GudangSesi::TIPE_TOKO,
+            // Pilihan produk untuk titipan awal toko baru.
+            'produk' => array_map(fn ($p) => ['id' => $p['id'], 'nama' => $p['nama'], 'namaPendek' => $p['namaPendek'], 'ikon' => $p['ikon']], $this->gudang->produk(false)),
         ]);
     }
 

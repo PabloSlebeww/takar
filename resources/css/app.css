@@ -6,4 +6,7 @@
 @import './takar-data.css';
 @import './takar-siklus.css';
 @import './takar-layar.css';
+@import './takar-laporan.css';
+@import './takar-agen.css';
+@import './takar-masuk.css';
 @import 'tailwindcss/utilities';
