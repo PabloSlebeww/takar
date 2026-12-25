@@ -133,7 +133,7 @@
 .tgx-sum { grid-area: sum; display: grid; gap: 0; }
 .tgx-daf { grid-area: daf; }
 /* Umur piutang (semua bulan) di bawah daftar tagihan. Abu kobalt = belum jatuh tempo, merah makin tua = makin lama telat. */
-.ump { grid-area: ump; display: grid; gap: 14px; }
+.ump { grid-area: ump; display: grid; gap: 14px; container-type: inline-size; }
 .ump-h { display: flex; align-items: center; gap: 12px; }
 .ump-h h2 { font-size: 15px; line-height: 20px; font-weight: 600; }
 .ump-h small { display: block; font-size: 12.5px; line-height: 17px; color: var(--ink3); }
@@ -154,6 +154,8 @@
 .ump-l li small { font-size: 12px; line-height: 16px; color: var(--ink3); }
 .ump-l li.nol { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .ump-l li.nol b, .ump-l li.nol .ump-k1 { opacity: .5; }
+/* Kartu sempit (tablet berdampingan dengan kaleng, HP): ubin 2 × 2 supaya label tidak patah. */
+@container (max-width: 620px) { .ump-l { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ump-k { font-size: 12.5px; line-height: 17px; color: var(--ink3); }
 .tgx-sum h2 { font-size: 15px; font-weight: 600; color: var(--ink2); }
 .tgx-big { margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--ink2); line-height: 1.25; }
@@ -233,7 +235,6 @@
 }
 @media (max-width: 767px) {
     .tgx { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sum" "daf" "ump" "kal"; grid-template-rows: none; gap: 12px; }
-    .ump-l { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ump-h { flex-wrap: wrap; }
     .ump-t { margin-left: 0; width: 100%; text-align: left; display: flex; align-items: baseline; gap: 8px; }
     .kk { position: relative; top: auto; height: 460px; border-radius: 20px; }
@@ -247,6 +248,7 @@
 /* ═══ Riwayat (§6.13): buku catatan per hari dengan rel waktu ═══ */
 .rv { align-items: start; }
 .rv-sisi .card { display: grid; gap: 14px; }
+.rv-sisi .srch { width: auto; min-width: 0; }
 .rv-j { display: grid; gap: 4px; }
 .rv-jb { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 11px; font-size: 13.5px; font-weight: 600; color: var(--ink2); text-align: left; transition: background .12s; }
 .rv-jb:hover { background: var(--sunk); color: var(--ink); }
@@ -413,7 +415,7 @@ a.rv-s:hover { border-color: var(--line2); color: var(--ink); background: #fff; 
 .rk-dock .rk-lihat { margin-left: auto; }
 .rk-dock .rk-lihat + .btn { margin-left: 0; }
 .rk-p .ch .av .shop, .rr .av .shop { width: 16px; height: 16px; }
-.rk-p { max-height: calc(100vh - 128px); overflow: auto; }
+.rk-p { max-height: calc(100vh - 158px); overflow: auto; } /* lengket 24 dari atas, berhenti 12 di atas dock (66 + 16) */
 .rk-ada { display: flex; gap: 8px; margin-top: 12px; font-size: 12.5px; line-height: 18px; color: var(--ink3); }
 .rk-ada svg.lucide { width: 15px; height: 15px; flex: none; margin-top: 1px; }
 .hm-g { overflow-x: auto; margin: 0 -4px; padding: 4px; }

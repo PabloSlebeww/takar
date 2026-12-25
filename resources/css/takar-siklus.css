@@ -828,3 +828,6 @@ dialog[open]:not(.cmdk){animation:sheetIn .28s var(--ease)}
 .dock .ring .ring-j{stroke:var(--sunk)}
 .dock .ring circle:last-child{stroke:var(--acc)}
 }
+
+/* Sejak ada sidebar (panel ±1090 di 1440): antrean dan nota dibagi rata supaya nama toko tidak terpotong. */
+@media (min-width: 1100px) { .card.c5.qcard, .qcard ~ .card.c7.desk { grid-column: span 6; } }

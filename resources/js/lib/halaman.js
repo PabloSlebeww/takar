@@ -1,24 +1,31 @@
 /**
  * Daftar layar (DESIGN.md §5). `route` diisi saat layarnya sudah dibangun;
  * selama kosong, tombol menampilkan pesan "belum tersedia" (tidak ada tombol mati).
- * `nav: false` = tidak tampil di navigasi atas dan bawah (dibuka dari menu akun, palet, atau segmen
- * Produk | Toko di kepala halaman), tapi tetap punya nama untuk judul HP dan palet.
+ * `grup` = kelompok di sidebar desktop (kerja, data, lain). `hp` = tampil di dock bawah HP; layar lain
+ * di HP dibuka dari menu akun atau palet.
  */
 export const HALAMAN = [
-    { key: 'beranda', label: 'Beranda', ikon: 'layout-grid', route: 'dashboard', hp: true },
-    { key: 'laporan', label: 'Laporan sisa', ikon: 'scan-line', route: 'laporan.index', badge: 'laporan', merah: true, hp: true },
-    { key: 'agen', label: 'Agen', route: 'agen.index', hp: true },
-    { key: 'persetujuan', label: 'Persetujuan', ikon: 'stamp', route: 'persetujuan.index', badge: 'persetujuan', hp: true },
-    { key: 'tagihan', label: 'Tagihan', ikon: 'receipt-text', route: 'tagihan.index', badge: 'tagihan', merah: true },
-    { key: 'kiriman', label: 'Kiriman', ikon: 'motorbike', route: 'kiriman.index', hp: true },
-    { key: 'toko', label: 'Toko', ikon: 'store', route: 'toko.index', nav: false },
-    { key: 'produk', label: 'Produk', ikon: 'package', route: 'produk.index', nav: false },
-    { key: 'rekomendasi', label: 'Kiriman berikutnya', ikon: 'truck', route: 'rekomendasi.index', nav: false },
-    { key: 'riwayat', label: 'Riwayat', ikon: 'history', route: 'riwayat.index', nav: false },
-    { key: 'pengaturan', label: 'Pengaturan', ikon: 'settings', route: 'pengaturan.edit', nav: false },
+    { key: 'beranda', label: 'Beranda', ikon: 'layout-grid', route: 'dashboard', grup: 'kerja', hp: true },
+    { key: 'laporan', label: 'Laporan sisa', ikon: 'scan-line', route: 'laporan.index', badge: 'laporan', merah: true, grup: 'kerja', hp: true },
+    { key: 'agen', label: 'Agen', route: 'agen.index', grup: 'kerja', hp: true },
+    { key: 'persetujuan', label: 'Persetujuan', ikon: 'stamp', route: 'persetujuan.index', badge: 'persetujuan', grup: 'kerja', hp: true },
+    { key: 'tagihan', label: 'Tagihan', ikon: 'receipt-text', route: 'tagihan.index', badge: 'tagihan', merah: true, grup: 'kerja' },
+    { key: 'kiriman', label: 'Kiriman', ikon: 'motorbike', route: 'kiriman.index', grup: 'kerja', hp: true },
+    { key: 'toko', label: 'Toko', ikon: 'store', route: 'toko.index', grup: 'data' },
+    { key: 'produk', label: 'Produk', ikon: 'package', route: 'produk.index', grup: 'data' },
+    { key: 'rekomendasi', label: 'Kiriman berikutnya', ikon: 'truck', route: 'rekomendasi.index', grup: 'kerja' },
+    { key: 'riwayat', label: 'Riwayat', ikon: 'history', route: 'riwayat.index', grup: 'lain' },
+    { key: 'pengaturan', label: 'Pengaturan', ikon: 'settings', route: 'pengaturan.edit', grup: 'lain' },
 ];
 
-export const HALAMAN_NAV = HALAMAN.filter((h) => h.nav !== false);
+export const HALAMAN_HP = HALAMAN.filter((h) => h.hp);
+
+/** Kelompok sidebar. Kelompok pertama tanpa judul: menu kerja harian tidak perlu label. */
+export const GRUP_SIDEBAR = [
+    ['kerja', null],
+    ['data', 'Data'],
+    ['lain', 'Lainnya'],
+].map(([kunci, judul]) => ({ kunci, judul, halaman: HALAMAN.filter((h) => h.grup === kunci) }));
 
 export const namaHalaman = (key) => {
     const h = HALAMAN.find((x) => x.key === key);

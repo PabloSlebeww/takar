@@ -203,7 +203,7 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
 
     if (!toko.length)
         return (
-            <TakarLayout halaman="kiriman" judul="Kiriman berikutnya">
+            <TakarLayout halaman="rekomendasi" judul="Kiriman berikutnya">
                 <KepalaHalaman judul="Kiriman berikutnya" atas={<KembaliKiriman />} />
                 <Kosong ikon="motorbike" judul="Belum ada toko yang bisa dihitung">
                     Usulan dihitung dari laporan sisa {periode.sumber}. Catat kiriman dan laporan sisa dulu.
@@ -212,7 +212,7 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
         );
 
     return (
-        <TakarLayout halaman="kiriman" judul="Kiriman berikutnya">
+        <TakarLayout halaman="rekomendasi" judul="Kiriman berikutnya">
             <KepalaHalaman
                 judul="Kiriman berikutnya"
                 atas={<KembaliKiriman />}

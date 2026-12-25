@@ -34,27 +34,65 @@
 
 /* ═══ Kerangka (§5) ═══ */
 .t-body { min-height: 100vh; background: var(--bg); padding: 24px; }
-.t-app { max-width: 1440px; margin: 0 auto; background: var(--app); border-radius: 28px; padding: 16px 22px 28px; box-shadow: 0 0 0 1px rgba(17,18,20,.04), 0 30px 60px -30px rgba(17,18,20,.25); }
-.t-top { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; }
-.t-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: none; }
+/* Bingkai putih: sidebar di kiri, panel abu berisi halaman di kanan (DESIGN.md §5). */
+.t-app { max-width: 1440px; margin: 0 auto; background: #fff; border-radius: 28px; padding: 12px; display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 12px; box-shadow: 0 0 0 1px rgba(17,18,20,.04), 0 30px 60px -30px rgba(17,18,20,.25); }
+/* Spacing sidebar di grid 4: semua isi rata kiri di 12 dari tepi kartu putih (logo, label grup, ikon menu, avatar). */
+.t-side { position: sticky; top: 36px; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 72px); min-height: 560px; padding: 4px 0 0; overflow-y: auto; scrollbar-width: none; }
+.t-brand { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 12px 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.t-brand > div { min-width: 0; }
 .t-brand b { display: block; font-size: 15px; line-height: 19px; font-weight: 700; }
-.t-brand small { display: block; white-space: nowrap; }
+.t-brand small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t-logo { width: 40px; height: 40px; border-radius: 12px; background: var(--g-ink); box-shadow: var(--sh-3d); display: grid; place-items: center; flex: none; }
-.t-nav { position: relative; display: flex; gap: 2px; padding: 4px; background: #fff; border-radius: 999px; margin: 0 auto; box-shadow: 0 1px 2px rgba(17,18,20,.04); }
-.t-nav > a, .t-nav > button { position: relative; z-index: 1; height: 38px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: var(--ink2); white-space: nowrap; transition: background .15s, color .15s; }
+.t-nav { display: flex; flex-direction: column; gap: 4px; }
+.t-nav + .t-nav { margin-top: 16px; }
+.t-nl { padding: 0 12px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink3); }
+.t-nav > a, .t-nav > button { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 12px; font-size: 14px; font-weight: 500; color: var(--ink2); white-space: nowrap; transition: background-color .14s ease, color .14s ease; }
+.t-nav > a svg.lucide, .t-nav > button svg.lucide { width: 18px; height: 18px; flex: none; }
+.t-nav .bot { flex: none; margin: 0 -2px; }
 .t-nav > a:hover, .t-nav > button:hover { color: var(--ink); background: var(--sunk); }
-.t-nav > [aria-current=page] { background: var(--g-ink); color: #fff; box-shadow: var(--sh-3d); font-weight: 600; }
-.t-nav > [aria-current=page]:hover { background: var(--g-ink); color: #fff; }
+.t-nav > a:active, .t-nav > button:active { background: var(--line); }
+/* Menu aktif: latarnya sorotan bersama (.t-sorot) yang meluncur; item sendiri tetap transparan.
+   Tebal huruf tidak diubah supaya label tidak bergeser saat aktif. */
+.t-nav > [data-tampil], .t-nav > [data-tampil]:hover, .t-nav > [data-tampil]:active { background: transparent; color: #fff; }
+.t-sorot { position: absolute; top: 0; left: 0; z-index: 0; border-radius: 12px; background: var(--g-ink); box-shadow: var(--sh-3d); pointer-events: none; }
+.t-sorot[data-siap] { transition: transform .24s cubic-bezier(.22, 1, .36, 1), width .24s cubic-bezier(.22, 1, .36, 1), height .24s cubic-bezier(.22, 1, .36, 1), opacity .12s ease; }
+@media (prefers-reduced-motion: reduce) { .t-sorot[data-siap], .t-nav > a, .t-nav > button { transition: none; } }
+.t-nav .bd { margin-left: auto; }
+/* Kartu akun di sudut kiri bawah kartu putih (radius 28, padding 12): radius 28 − 12 = 16. */
+.t-akun { margin-top: auto; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); }
+.t-akun > div { min-width: 0; }
+.t-akun b { display: block; font-size: 13.5px; line-height: 17px; font-weight: 700; }
+.t-akun small { display: block; }
+.t-akun .ib { margin-left: auto; }
+.t-panel { min-width: 0; background: var(--app); border-radius: 16px; padding: 16px 24px 32px; } /* 28 − 12 = 16, sejajar dengan sudut kartu putih */
 .bd { min-width: 19px; height: 19px; border-radius: 999px; background: var(--acc); color: #fff; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; padding: 0 5px; line-height: 1; }
 .bd.w { background: var(--warn); }
-.t-top .r { display: flex; align-items: center; gap: 8px; flex: none; }
+.t-top { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.t-cari { height: 40px; flex: 0 1 340px; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; border-radius: 999px; background: #fff; color: var(--ink3); font-size: 13.5px; box-shadow: 0 1px 2px rgba(17,18,20,.05); transition: box-shadow .15s; }
+.t-cari:hover { box-shadow: 0 0 0 1px var(--line2), 0 1px 2px rgba(17,18,20,.05); }
+.t-cari svg.lucide { width: 17px; height: 17px; flex: none; }
+.t-cari span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-cari kbd { margin-left: auto; flex: none; font: inherit; font-size: 11.5px; font-weight: 700; color: var(--ink2); background: var(--sunk); border-radius: 999px; padding: 3px 9px; }
+.t-top .r { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
 .takar .t-top .ib, .takar .t-mtop .ib { border-radius: 50%; background: #fff; border-color: transparent; box-shadow: 0 1px 2px rgba(17,18,20,.05); }
 .t-date { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 6px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px rgba(17,18,20,.05); }
 .t-date b { width: 28px; height: 28px; border-radius: 50%; background: var(--sunk); display: grid; place-items: center; font-size: 12.5px; }
-.t-me { display: flex; align-items: center; gap: 10px; height: 44px; padding: 4px 12px 4px 4px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(17,18,20,.05); }
+.t-me { display: flex; align-items: center; height: 40px; padding: 2px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(17,18,20,.05); }
 .t-me .av { width: 36px; height: 36px; }
-.t-me b { display: block; font-size: 13px; line-height: 16px; font-weight: 600; }
-.t-me small { display: block; font-size: 12px; line-height: 15px; }
+/* 1100–1359: sidebar ikon saja (nama menu jadi tooltip, tetap terbaca pembaca layar). */
+@media (min-width: 1100px) and (max-width: 1359.98px) {
+    .t-app { grid-template-columns: 60px minmax(0, 1fr); }
+    .t-side { align-items: center; padding: 4px 0 0; }
+    .t-brand { padding: 0 0 16px; margin-bottom: 12px; justify-content: center; width: 100%; }
+    .t-brand > div, .t-akun > div { display: none; }
+    .t-nl { font-size: 0; line-height: 0; height: 1px; width: 32px; padding: 0; margin: 0 auto 12px; background: var(--line); }
+    .t-nav + .t-nav { margin-top: 12px; }
+    .t-nav > a, .t-nav > button { width: 44px; height: 44px; padding: 0; justify-content: center; }
+    .t-nav .t-nt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .t-nav .bd { position: absolute; top: 1px; right: -3px; min-width: 17px; height: 17px; font-size: 10px; padding: 0 4px; box-shadow: 0 0 0 2px #fff; }
+    .t-akun { flex-direction: column; gap: 8px; padding: 0; box-shadow: none; }
+    .t-akun .ib { margin: 0; }
+}
 .t-mtop, .t-bnav { display: none; }
 
 /* ═══ Tombol (§4.1) ═══ */
@@ -221,6 +259,10 @@ button.hs:hover small { color: var(--ink2); }
 .b-tk { display: flex; flex-direction: column; }
 /* baris tengah kartu tugas menyerap sisa tinggi, jadi kaki kartu selalu di bawah walau kartu Agen lebih tinggi */
 .tks { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); grid-auto-rows: auto 1fr auto; column-gap: 12px; row-gap: 12px; }
+/* 4 tugas: satu baris bila kartunya lebar, selain itu 2 × 2 (bukan 3 + 1 yang menyisakan ruang kosong). */
+.b-tk { container-type: inline-size; }
+@container (min-width: 520px) { .tks[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 900px) { .tks[data-n="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .tk { grid-row: span 3; display: grid; grid-template-rows: subgrid; row-gap: 18px; border-radius: 18px; padding: 14px; background: #fff; border: 1px solid var(--line); min-width: 0; transition: border-color .15s, box-shadow .2s var(--ease); }
 .tk.lit { border-color: rgba(17,18,20,.38); }
 .tk { container-type: inline-size; }
@@ -363,13 +405,9 @@ button.hs:hover small { color: var(--ink2); }
 .cft span { display: inline-flex; align-items: center; gap: 4px; }
 
 /* ═══ Responsif (§8) ═══ */
-@media (max-width: 1366px) { .t-date { display: none; } }
+@media (min-width: 1100px) and (max-width: 1199.98px) { .t-date { display: none; } }
 @media (max-width: 1280px) {
     .agm h3 { font-size: 26px; line-height: 30px; }
-    .t-me > div, .t-me > svg { display: none; }
-    .t-me { padding: 4px; }
-    .t-brand small { display: none; }
-    .t-nav > a, .t-nav > button { padding: 0 13px; }
     .hero h1 { font-size: 34px; line-height: 40px; }
 }
 /* Beranda (§6.2, §8). Urutan HTML: tugas, agen, laporan sisa, titipan, grafik.
@@ -388,14 +426,14 @@ button.hs:hover small { color: var(--ink2); }
 }
 @media (max-width: 1099.98px) {
     .t-body { padding: 0 0 100px; background: var(--app); }
-    .t-app { border-radius: 0; padding: 12px 16px 24px; box-shadow: none; }
-    .t-top { display: none; }
+    .t-app { display: block; border-radius: 0; padding: 0; background: var(--app); box-shadow: none; }
+    .t-side, .t-top { display: none; }
+    .t-panel { border-radius: 0; padding: 12px 16px 24px; }
     .t-mtop { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
     .t-mtop .t-logo { width: 36px; height: 36px; border-radius: 11px; }
     .t-mtop b { display: block; font-size: 15px; font-weight: 700; line-height: 18px; }
     .t-mtop small { display: block; }
     .t-mtop .r { margin-left: auto; display: flex; gap: 8px; }
-    .t-mtop .t-me { height: 40px; padding: 2px; }
     .t-bnav { display: flex; position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 30; height: 64px; border-radius: 20px; align-items: center; justify-content: space-around; padding: 0 8px; background: var(--g-ink); border: 1px solid #0B0C0E; box-shadow: var(--sh-3d), 0 18px 30px -14px rgba(17,18,20,.6); max-width: 560px; margin: 0 auto; }
     .t-bnav > a, .t-bnav > button { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; color: rgba(255,255,255,.6); position: relative; transition: background .15s, color .15s; }
     .t-bnav > a:hover, .t-bnav > button:hover { color: #fff; }
@@ -410,7 +448,7 @@ button.hs:hover small { color: var(--ink2); }
 }
 @media (max-width: 767.98px) {
     .bgrid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tk" "ag" "td" "dm" "ch"; }
-    .t-app { padding: 12px 12px 24px; }
+    .t-panel { padding: 12px 12px 24px; }
     .card { padding: 16px; }
     .hero h1 { font-size: 27px; line-height: 33px; }
     .hero > div:first-child { width: 100%; }

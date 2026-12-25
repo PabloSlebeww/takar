@@ -39,7 +39,7 @@ export default function KartuPerluTindakan({ tugas, filter, setFilter, sorot, se
                 )}
             </div>
 
-            <div className="tks">
+            <div className="tks" data-n={Math.min(tampil.length, 5)}>
                 {tampil.length === 0 && <p className="emp2">Semua beres. Tidak ada yang perlu Ibu kerjakan.</p>}
                 {tampil.map((t, i) => {
                     const utama = i === 0 && filter === 'semua';

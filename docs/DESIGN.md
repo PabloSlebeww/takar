@@ -1,6 +1,7 @@
-# Takar: Design System v3.10
+# Takar: Design System v3.11
 
-> **Status:** v3.10, 25 Desember 2026. v3.10: halaman **Tagihan** dirombak jadi **kaleng tagihan 3D** (§4.17, §6.11): kaleng kerupuk kaca di meja warung, satu bungkus per toko setinggi rupiahnya, bungkus jatuh lewat mulut kaleng saat ditandai lunas, tutup terpasang saat lunas semua; lembar "Ingatkan yang telat"; urutan HP ringkasan → daftar → kaleng.
+> **Status:** v3.11, 25 Desember 2026. v3.11: navigasi pindah ke **sidebar** di kiri (§5, kembali dari v3.1): tiga kelompok (kerja, Data, Lainnya), kartu akun di dasar, ikon saja di 1100–1359; data usaha (harga modal, pemilik dan tipe toko, titipan awal, umur piutang; §6.2–6.4, §6.11).
+> v3.10, 25 Desember 2026. v3.10: halaman **Tagihan** dirombak jadi **kaleng tagihan 3D** (§4.17, §6.11): kaleng kerupuk kaca di meja warung, satu bungkus per toko setinggi rupiahnya, bungkus jatuh lewat mulut kaleng saat ditandai lunas, tutup terpasang saat lunas semua; lembar "Ingatkan yang telat"; urutan HP ringkasan → daftar → kaleng.
 > v3.9, 25 Desember 2026. v3.9: layar data **Produk, Toko, Kiriman** (§6.3–6.5) dibangun di React untuk produksi: tabel §4.6, lembar samping 440 (HP: lembar bawah), keadaan kosong, galat di kolom, gagal simpan dengan "Coba lagi", dan penjaga isian yang belum disimpan. Ciri tiap layar: penggaris masa simpan + batang untung toko (Produk), peta sebaran toko dari koordinat (Toko), surat jalan yang terisi sambil mengisi (Kiriman). Navigasi "Kiriman" kini membuka catatan kiriman §6.5; Kiriman berikutnya §6.12 menyusul sebagai halaman turunannya.
 > v3.8, 24 Desember 2026. v3.8: halaman Kiriman mendapat **meja packing 3D** (§4.19, §6.12): dapur Bu Rina dengan satu peti per toko yang isinya mengikuti jumlah Januari dan ikut berubah saat Ibu menekan + atau −. "Jadikan draf" menutup peti lalu memuatnya ke motor. Ikon kiriman diganti **motor** (`motorbike`, bukan truk).
 > v3.7: toko di mana pun ditandai **ikon warung**, bukan singkatan nama. Panggung Agen jadi **pulau titipan 3D** (three.js, §4.18, §6.9): hanya 15 warung di pulau kecil, maskot berkeliling, cadangan 2D tetap ada. Tur dibuat rata 1,5 dtk per toko dengan gelembung yang terikat ke tokonya, panel di tengah vertikal dengan tinggi tetap, dan kualitas yang turun bertahap di perangkat lemah.
@@ -16,7 +17,7 @@
 > **Sampel interaktif:** `docs/design/sampel.html` (buka langsung di browser). Versi lama sudah dihapus; riwayatnya ada di git.
 > **Acuan perilaku dan data:** `PRD Agen Konsinyasi UMKM - Tech League 2026 (4).md`.
 > **Referensi gaya:** `docs/referensi-gambar-design/`.
-> **Sampel hidup:** `docs/design/sampel.html`. Buka di browser, pindah layar lewat navigasi atas
+> **Sampel hidup:** `docs/design/sampel.html` (masih navigasi atas; aplikasi memakai sidebar sejak v3.11, lihat §5). Buka di browser, pindah layar lewat navigasi atas
 > (`#beranda`, `#foto`, `#agen`, `#persetujuan`, `#rekomendasi`). Semua data sintetis sesuai skenario demo PRD.
 > **Aturan untuk pembangun (manusia atau AI):** pakai token dan komponen di sini persis.
 > Kalau ada yang tidak tertulis, pakai komponen terdekat, lalu catat di §14 "Celah".
@@ -480,30 +481,45 @@ Pertanyaan halaman ini adalah **berapa banyak** yang dikirim, jadi adegannya mem
 
 ```
  latar #E4E6EA
- ╭──────────────────────── bingkai #F2F3F5 r 28, padding 16/22 ─────────────────────────╮
- │ [▮] Takar   ( [▮ Beranda] Laporan sisa ② Agen Persetujuan ⑫ Tagihan ② Kiriman )   [28 Senin] (🔍)(🔔)(BR Bu Rina ▾) │
- │                                                                                       │
- │ Selamat siang, Bu Rina                                   (◎) Rp 5.038.000 ↗3%  (◎) 412 pcs  (◎) Rp 2.140.000 │
- │ Desember hampir selesai…                                     Siap ditagih          Terjual      Belum dibayar │
- │ [▮ Rekap dan tagih] [ Isi laporan sisa ]                                              │
- │ ┌──────────────── Perlu tindakan (9) ─── (Semua)(Belum lapor)(Janggal)(Telat) ┐ ┌ Agen (3) ┐ │
- │ │ [kobalt: tugas 1] [tugas 2] [tugas 3] [tugas 4]                             │ │ 12 tagihan│ │
- │ └─────────────────────────────────────────────────────────────────────────────┘ └──────────┘ │
- │ ┌ Laporan sisa (3) ┐ ┌ Titipan terjual (3) ┐ ┌──────── Penjualan per produk (6) ───────┐ │
- │ │ 13/15  ● ● ○ ● ● │ │ 63%  ∙∙∙∙∙∙∙∙●●●●   │ │  ▥   ▥   ▇   ▥   ▥   ▥                  │ │
- │ └──────────────────┘ └─────────────────────┘ └─────────────────────────────────────────┘ │
+ ╭─ bingkai putih r 28, padding 12 ──────────────────────────────────────────────────────╮
+ │ [▮] Takar          │ ╭─ panel #F2F3F5 r 20, padding 16/22 ─────────────────────────╮ │
+ │     Keripik & Kue  │ │ (🔍 Cari toko, produk, atau perintah  Ctrl K)  [28 Senin](🔔)│ │
+ │ ────────────────── │ │                                                             │ │
+ │ [▮ Beranda       ] │ │ Selamat siang, Bu Rina          (◎) Rp 5.038.000  (◎) 412 … │ │
+ │  Laporan sisa   ②  │ │ [▮ Rekap dan tagih] [ Isi laporan sisa ]                    │ │
+ │  Agen              │ │ ┌──── Perlu tindakan ─────────────────────┐ ┌ Agen ┐       │ │
+ │  Persetujuan   ⑫   │ │ └──────────────────────────────────────────┘ └──────┘       │ │
+ │  Tagihan        ②  │ │                                                             │ │
+ │  Kiriman           │ │                                                             │ │
+ │  Kiriman berikutnya│ │                                                             │ │
+ │ Data               │ │                                                             │ │
+ │  Toko · Produk     │ │                                                             │ │
+ │ Lainnya            │ │                                                             │ │
+ │  Riwayat           │ │                                                             │ │
+ │  Pengaturan        │ │                                                             │ │
+ │ ( BR Bu Rina  [⇥]) │ ╰─────────────────────────────────────────────────────────────╯ │
  ╰───────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-- **Bilah atas:** merek (logo hitam timbul + nama usaha) di kiri; **navigasi pil putih** di tengah, item tulisan saja 38 tinggi, aktif = hitam timbul,
-  badge (kobalt = menunggu persetujuan, merah = belum lapor); di kanan pil tanggal, tombol bulat cari dan notifikasi (titik merah), pil akun.
-- Navigasi atas berisi 6 item: Beranda, Laporan sisa, Agen, Persetujuan, **Tagihan** (badge merah = jumlah tagihan telat), Kiriman.
-  "Kiriman" membuka catatan kiriman (§6.5). Kiriman berikutnya (§6.12, usulan bulan depan) menjadi halaman turunannya dan dibuka dari kepala halaman Kiriman saat dibangun.
-- Menu akun: Toko, Produk, Tagihan, Riwayat, Pengaturan. Toko dan Produk adalah data master yang jarang diubah, jadi tidak memakan tempat di navigasi utama;
-  keduanya juga saling terhubung lewat segmen **Toko | Produk** di kepala halaman dan bisa dibuka dari palet perintah ("Tambah toko", "Tambah produk", nama toko).
-- **Bilah bawah HP tetap 5 ikon** (Beranda, Laporan sisa, Agen, Persetujuan, Kiriman). Di HP Tagihan dibuka dari menu akun, angka "Belum dibayar" di Beranda, notifikasi telat bayar, atau tautan di nota yang sudah terkirim.
+- **Sidebar 228** (kembali dari v3.1, sejak v3.11) di bingkai putih, lengket saat menggulir. Merek di atas (logo hitam timbul + nama usaha, garis bawah tipis),
+  lalu tiga kelompok dari `GRUP_SIDEBAR` di `lib/halaman.js`: menu kerja tanpa judul (Beranda, Laporan sisa, Agen, Persetujuan, Tagihan, Kiriman, Kiriman berikutnya),
+  **Data** (Toko, Produk; nanti Stok dan Supplier), **Lainnya** (Riwayat, Pengaturan). Item 40 tinggi r 12, ikon 18, aktif = sorotan hitam timbul; Agen memakai maskot 22.
+  Badge di ujung kanan: merah = belum lapor dan tagihan telat, kobalt = menunggu persetujuan. Kartu akun di dasar (avatar, nama, peran, tombol keluar).
+- **Spacing sidebar (grid 4, aturan Arc):** semua isi rata kiri di 12 dari tepi bingkai putih: logo, judul kelompok, ikon menu, dan avatar akun berada di satu garis.
+  Jarak antar item 4, antar kelompok 16, judul kelompok ke item pertama 4, merek ke menu 16 + garis. Sudut konsentris: bingkai r 28 dengan padding 12,
+  jadi panel konten dan kartu akun r 16 (28 − 12). Panel konten padding 16 24 32, bilah atas ke judul 24.
+- **Pindah halaman terasa mulus:** kerangka (sidebar, bilah atas, dock HP) adalah layout persisten Inertia yang dipasang di `app.jsx`, jadi tidak dibangun ulang
+  saat berpindah layar; halaman hanya memakai `TakarLayout` tipis untuk judul tab dan layar aktif. Latar menu aktif adalah **satu sorotan bersama** yang meluncur
+  ke menu yang diklik (0,24 dtk, ease-out tanpa pantulan, berangkat saat klik tanpa menunggu server; kembali bila kunjungan batal). Tebal huruf menu aktif
+  tidak berubah supaya label tidak bergeser. Menu memuat halaman lebih dulu saat diarahkan (prefetch 20 dtk); setiap simpan/ubah/hapus mengosongkan simpanan itu.
+  Gerak dikurangi: sorotan pindah tanpa transisi.
+- Sapaan dan jejak halaman **tidak** ada di sidebar (sudah ada di kepala halaman). Judul kelompok hanya kalimat kecil abu, tanpa tombol buka-tutup.
+- **Bilah atas di panel:** kotak cari pil (membuka palet perintah, Ctrl K) di kiri; pil tanggal dan notifikasi di kanan. Tidak ada tombol aksi global: aksi utama tiap layar ada di kepala halamannya.
+- **1100–1359:** sidebar ikon saja (60): judul kelompok jadi garis pemisah, nama menu jadi tooltip (hanya di lebar ini) dan tetap terbaca pembaca layar, badge menempel di pojok ikon,
+  kartu akun tinggal avatar + tombol keluar. Panel tetap ± 956 di 1100, jadi tabel lebar punya kolom versi ringkas (mis. Produk).
+- **Bilah bawah HP tetap 5 ikon** (Beranda, Laporan sisa, Agen, Persetujuan, Kiriman). Layar lain di HP dibuka dari menu akun (avatar di kanan atas) atau palet perintah.
 - **Kepala halaman:** Beranda memakai sapaan 38/600 + tombol hitam dan putih + angka utama di kanan (§4.3). Halaman lain: judul 32/600 + kalimat penjelas, aksi atau segmen di kanan.
-- **< 1100:** bilah atas disembunyikan. Atas: logo + nama halaman + notifikasi + avatar. Bawah: **bilah navigasi gelap timbul** (64, r 20, 14 dari tepi)
+- **< 1100:** sidebar dan bilah atas disembunyikan. Atas: logo + nama halaman + notifikasi + avatar. Bawah: **bilah navigasi gelap timbul** (64, r 20, 14 dari tepi)
   berisi 5 ikon, item aktif putih transparan, Agen di tengah berupa tombol kobalt.
 
 ---
@@ -540,6 +556,7 @@ Semua layar Takar butuh login (`auth`). Halaman: `Auth/Login.jsx`, gaya `takar-m
 2. **Baris 1:** Perlu tindakan §4.7 (9) · Agen §4.8 (3). Yang harus dikerjakan tampil lebih dulu, termasuk satu-satunya kartu kobalt, sehingga di 1280×720 sudah terlihat tanpa menggulir.
 3. **Baris 2:** Laporan sisa §4.3a (3) · Titipan terjual §4.3b (3) · Penjualan per produk §4.4 (6).
 Urutan di HTML: tugas, Agen, Laporan sisa, Titipan, grafik; posisi tiap lebar diatur dengan `grid-template-areas` (bukan `order`).
+Kartu tugas: 4 tugas = satu baris bila kartunya ≥ 900, selain itu 2 × 2 (tidak pernah 3 + 1 yang menyisakan ruang kosong); jumlah lain memakai kolom isi otomatis min 196.
 Sorot kartu tugas (saat diarahkan atau dari titik toko): hanya bingkai 1 hitam transparan (ink 38%), tanpa bayangan.
 Tidak ada tabel tagihan di Beranda; daftar lengkap ada di Persetujuan dan Tagihan. Setiap toko bermasalah muncul satu kali saja (di kartu tugas), titik toko hanya menunjukkan warnanya.
 **Untung kotor** (terjual × (harga setor − harga modal), toko yang sudah lapor; retur tidak dikurangkan) tampil sebagai baris kecil di bawah "Siap ditagih", bukan angka utama keempat.
@@ -746,7 +763,8 @@ Tabel kronologis per hari: avatar pemilik atau simpul agen kecil, kalimat aksi, 
 
 | Lebar | Aturan |
 |---|---|
-| ≥ 1100 | Bingkai + navigasi atas, grid 12 sesuai §6 |
+| ≥ 1360 | Bingkai + sidebar 228, grid 12 sesuai §6 |
+| 1100–1359 | Sidebar ikon 60, grid 12 sesuai §6 |
 | ≤ 1366 | Pil tanggal disembunyikan, tabel Persetujuan tanpa kolom Terjual |
 | ≤ 1280 | Pil akun hanya avatar, nama usaha disembunyikan, item menu lebih rapat, sapaan 34 |
 | 1100–1279 | Beranda: Perlu tindakan penuh (4 kartu sejajar); Agen (4) + grafik (8); Laporan sisa + Titipan terjual (6 + 6, waffle maks. 248 di tengah). Agen selalu berpasangan dengan kartu yang tingginya lentur supaya tidak ada ruang kosong |

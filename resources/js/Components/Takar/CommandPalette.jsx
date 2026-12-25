@@ -7,7 +7,6 @@ import { useSegera } from '@/Components/Takar/Feedback';
 import { HALAMAN, namaHalaman } from '@/lib/halaman';
 import { BULAN } from '@/lib/format';
 
-
 /** Perintah agen memakai bulan berjalan; memilihnya langsung menjalankan agen. */
 const daftarPerintah = (bulan) => {
     const depan = BULAN[(BULAN.indexOf(bulan) + 1) % 12];
@@ -91,7 +90,18 @@ export default function CommandPalette({ buka, setBuka }) {
             <DialogBackdrop transition className="cmdk-back" />
             {/* Area gelap menutup palet dalam satu klik. Tanpa ini, klik pertama hanya menutup daftar Combobox
                 (lapisan teratas) dan baru klik kedua menutup dialog. */}
-            <div className="cmdk-wrap takar" onClick={(e) => e.target === e.currentTarget && tutup()}>
+            <div
+                className="cmdk-wrap takar"
+                onClick={(e) => e.target === e.currentTarget && tutup()}
+                onKeyDownCapture={(e) => {
+                    // Esc lewat jalur bawaan (Combobox lalu Dialog) meninggalkan #app inert; tutup dari sini seperti klik di luar.
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        tutup();
+                    }
+                }}
+            >
                 <DialogPanel transition className="cmdk" aria-label="Cari">
                     <Combobox onChange={pilih} immediate>
                         <div className="ci">
@@ -106,7 +116,8 @@ export default function CommandPalette({ buka, setBuka }) {
                             />
                             <kbd>Esc</kbd>
                         </div>
-                        <ComboboxOptions static className="cl" aria-label="Hasil pencarian">
+                        {/* modal={false}: Dialog sudah modal, daftar hasil tidak perlu mengunci halaman lagi. */}
+                        <ComboboxOptions static modal={false} className="cl" aria-label="Hasil pencarian">
                             {hasil.length === 0 && <p className="cemp">Tidak ada yang cocok dengan “{cari}”. Coba nama toko atau area.</p>}
                             {hasil.map(([grup, isi]) => (
                                 <div key={grup} role="group" aria-label={grup}>
@@ -115,8 +126,7 @@ export default function CommandPalette({ buka, setBuka }) {
                                     </p>
                                     {isi.map((o) => (
                                         <ComboboxOption key={o.id} value={o} className="co">
-                                            {o.jenis === 'halaman' &&
-                                                (o.id === 'agen' ? <AgentMascot size={20} /> : <Ikon nama={o.h.ikon} />)}
+                                            {o.jenis === 'halaman' && (o.id === 'agen' ? <AgentMascot size={20} /> : <Ikon nama={o.h.ikon} />)}
                                             {o.jenis === 'perintah' && (o.ikon ? <Ikon nama={o.ikon} /> : <AgentMascot size={20} />)}
                                             {o.jenis === 'toko' && <AvatarToko status={o.t.status} />}
                                             <span>{o.label}</span>
