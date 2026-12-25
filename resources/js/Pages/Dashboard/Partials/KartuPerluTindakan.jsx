@@ -1,0 +1,112 @@
+import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
+import { Link } from '@inertiajs/react';
+
+const FILTER = [
+    { key: 'semua', label: 'Semua' },
+    { key: 'belum_lapor', label: 'Belum lapor', titik: 'n' },
+    { key: 'janggal', label: 'Janggal', titik: 'w' },
+    { key: 'telat', label: 'Telat bayar', titik: 'k' },
+];
+const TITIK = { janggal: 'w', belum_lapor: 'n', telat: '' };
+
+/**
+ * Perlu tindakan (§4.7): urutan janggal → belum lapor → telat bayar. Kartu pertama kobalt
+ * (satu-satunya kartu biru di Beranda). Kepala, tengah, dan kaki kartu sejajar lewat subgrid.
+ */
+export default function KartuPerluTindakan({ tugas, filter, setFilter, sorot, setSorot }) {
+    const jumlah = (k) => (k === 'semua' ? tugas.length : tugas.filter((t) => t.jenis === k).length);
+    const tampil = tugas.filter((t) => filter === 'semua' || t.jenis === filter);
+
+    return (
+        <section className="card b-tk" aria-labelledby="judul-tugas">
+            <div className="ch">
+                <span className="tile" aria-hidden="true">
+                    <Ikon nama="bell-ring" />
+                </span>
+                <div>
+                    <h2 id="judul-tugas">Perlu tindakan</h2>
+                    <small>{tugas.length ? `${tugas.length} hal, yang paling mendesak lebih dulu` : 'Tidak ada yang perlu dikerjakan'}</small>
+                </div>
+                {tugas.length > 0 && (
+                    <div className="r fps" role="group" aria-label="Saring tugas">
+                        {FILTER.filter((f) => jumlah(f.key) > 0).map((f) => (
+                            <button key={f.key} type="button" className="fp" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>
+                                {f.titik && <span className={`d ${f.titik}`} aria-hidden="true" />}
+                                {f.label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            <div className="tks">
+                {tampil.length === 0 && <p className="emp2">Semua beres. Tidak ada yang perlu Ibu kerjakan.</p>}
+                {tampil.map((t, i) => {
+                    const utama = i === 0 && filter === 'semua';
+                    const aksiLabel = `${t.judul}: ${t.toko.nama}`;
+                    const aksi = t.tautan ? (
+                        <a className="ib rd ink" href={t.tautan} target="_blank" rel="noopener noreferrer" aria-label={`${aksiLabel} (WhatsApp)`} data-tip={`${t.judul} lewat WA`}>
+                            <Ikon nama="arrow-right" />
+                        </a>
+                    ) : (
+                        <Link className="ib rd ink" aria-label={aksiLabel} data-tip={t.judul} href={t.href}>
+                            <Ikon nama="arrow-right" />
+                        </Link>
+                    );
+
+                    return (
+                        <article
+                            key={t.id}
+                            id={`tugas-${t.toko.id}`}
+                            className={`tk ${utama ? 'feat' : ''} ${sorot === t.toko.id ? 'lit' : ''}`}
+                            onMouseEnter={() => setSorot(t.toko.id)}
+                            onMouseLeave={() => setSorot(null)}
+                            aria-label={`${t.judul}, ${t.toko.nama}`}
+                        >
+                            <div className="tk-h">
+                                <AvatarToko status={utama ? undefined : t.toko.status} />
+                                <div>
+                                    <b>{t.toko.nama}</b>
+                                    <small>{t.toko.area}</small>
+                                </div>
+                            </div>
+                            <div className="tk-m">
+                                <span className="tk-i" aria-hidden="true">
+                                    <Ikon nama={t.ikon} />
+                                </span>
+                                <div>
+                                    <h4>{t.judul}</h4>
+                                    <small>
+                                        <Ikon nama={t.ikonKeterangan} aria-hidden="true" />
+                                        <span>{t.keterangan}</span>
+                                    </small>
+                                </div>
+                            </div>
+                            <div className="tk-f">
+                                <div>
+                                    <span className="sp">
+                                        <span className={`d ${TITIK[t.jenis]}`} aria-hidden="true" />
+                                        {t.label}
+                                    </span>
+                                </div>
+                                {aksi}
+                            </div>
+                        </article>
+                    );
+                })}
+                {/* Saat disaring, sisa ruang dipakai jalan pulang ke semua tugas, bukan dibiarkan kosong */}
+                {filter !== 'semua' && tampil.length > 0 && (
+                    <button type="button" className="tk-all" onClick={() => setFilter('semua')}>
+                        <span className="tk-i" aria-hidden="true">
+                            <Ikon nama="layout-grid" />
+                        </span>
+                        <span>
+                            <b>Tampilkan semua</b>
+                            <small>{tugas.length - tampil.length} tugas lain disembunyikan</small>
+                        </span>
+                    </button>
+                )}
+            </div>
+        </section>
+    );
+}

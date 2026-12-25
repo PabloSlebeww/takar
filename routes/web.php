@@ -1,22 +1,94 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\AgenController;
+use App\Http\Controllers\KirimanController;
+use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\PengaturanController;
+use App\Http\Controllers\PersetujuanController;
+use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\ProfileController;
-use Illuminate\Foundation\Application;
+use App\Http\Controllers\RekomendasiController;
+use App\Http\Controllers\RiwayatController;
+use App\Http\Controllers\TagihanController;
+use App\Http\Controllers\TokoController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
+// Halaman utama Takar adalah Beranda.
+Route::redirect('/', '/beranda');
+
+// Tahap frontend: semua layar terbuka tanpa login. Login dipasang di tahap akhir;
+// saat itu bungkus route di bawah dengan ->middleware(['auth', 'verified']).
+// Nama route `dashboard` dipertahankan karena dipakai alur login Breeze dan test-nya.
+Route::get('/beranda', DashboardController::class)->name('dashboard');
+
+// Data master (PRD F0). Tahap frontend: disimpan di sesi lewat GudangSesi.
+Route::controller(ProdukController::class)->prefix('produk')->name('produk.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->name('store');
+    Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+    Route::post('/{id}/arsip', 'arsip')->whereNumber('id')->name('arsip');
+    Route::post('/{id}/pulihkan', 'pulihkan')->whereNumber('id')->name('pulihkan');
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::controller(TokoController::class)->prefix('toko')->name('toko.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->name('store');
+    Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+    Route::post('/{id}/arsip', 'arsip')->whereNumber('id')->name('arsip');
+    Route::post('/{id}/pulihkan', 'pulihkan')->whereNumber('id')->name('pulihkan');
+});
+
+// Kiriman berikutnya (PRD F3, §6.12) didaftarkan sebelum /kiriman/{id} supaya tidak tertangkap pola id.
+Route::controller(RekomendasiController::class)->prefix('kiriman/berikutnya')->name('rekomendasi.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'draf')->name('draf');
+});
+
+Route::controller(KirimanController::class)->prefix('kiriman')->name('kiriman.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/baru', 'create')->name('create');
+    Route::post('/', 'store')->name('store');
+    Route::get('/{id}/ubah', 'edit')->whereNumber('id')->name('edit');
+    Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+    Route::post('/{id}/kirim', 'kirim')->whereNumber('id')->name('kirim');
+    Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+});
+
+// Siklus tagihan (PRD F1, F2).
+Route::controller(LaporanController::class)->prefix('laporan')->name('laporan.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/foto/{berkas}', 'berkas')->where('berkas', '[A-Za-z0-9_.-]+')->name('berkas');
+    Route::get('/{toko}', 'isi')->whereNumber('toko')->name('isi');
+    Route::post('/{toko}', 'simpan')->whereNumber('toko')->name('simpan');
+    Route::post('/{toko}/foto', 'unggah')->whereNumber('toko')->name('unggah');
+    Route::get('/{toko}/foto', 'foto')->whereNumber('toko')->name('foto');
+    Route::post('/{toko}/foto/baca-ulang', 'bacaUlang')->whereNumber('toko')->name('baca-ulang');
+});
+
+Route::controller(PersetujuanController::class)->prefix('persetujuan')->name('persetujuan.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/setujui', 'setujui')->name('setujui');
+    Route::post('/{toko}/tolak', 'tolak')->whereNumber('toko')->name('tolak');
+});
+
+Route::controller(TagihanController::class)->prefix('tagihan')->name('tagihan.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/{toko}/{periode}/kirim', 'kirim')->whereNumber('toko')->name('kirim');
+    Route::post('/{toko}/{periode}/lunas', 'lunas')->whereNumber('toko')->name('lunas');
+    Route::post('/{toko}/{periode}/batal-lunas', 'batalLunas')->whereNumber('toko')->name('batal-lunas');
+});
+
+Route::controller(AgenController::class)->prefix('agen')->name('agen.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->name('store');
+    Route::get('/{id}', 'show')->whereNumber('id')->name('show');
+    Route::post('/{id}/lewati', 'lewati')->whereNumber('id')->name('lewati');
+});
+
+Route::get('/riwayat', RiwayatController::class)->name('riwayat.index');
+Route::get('/pengaturan', [PengaturanController::class, 'edit'])->name('pengaturan.edit');
+Route::put('/pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

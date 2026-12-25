@@ -1,0 +1,209 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\GudangSesi;
+use App\Support\PembacaNota;
+use App\Support\Ringkasan;
+use App\Support\Siklus;
+use App\Support\Tanggal;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Laporan sisa (PRD F1, DESIGN.md §6.6) dan Konfirmasi foto (§6.7).
+ * Hanya periode berjalan yang bisa diisi; laporan yang tagihannya sudah disetujui dikunci.
+ */
+class LaporanController extends Controller
+{
+    private const DISK = 'local';
+
+    public function __construct(private readonly GudangSesi $gudang) {}
+
+    public function index(Request $request, Ringkasan $ringkasan): Response
+    {
+        $d = $this->gudang->semua();
+        $periode = $this->gudang->periodeBerjalan();
+        $lalu = Siklus::geser($periode, -1);
+        $toko = [];
+        foreach ($ringkasan->toko($periode) as $tid => $t) {
+            if ($t['status'] === 'kosong') {
+                continue;
+            }
+            $r = $t['rekap'];
+            $toko[] = [
+                'id' => $tid,
+                'nama' => $d['toko'][$tid]['nama'],
+                'area' => $d['toko'][$tid]['area'],
+                'wa' => $d['toko'][$tid]['wa'],
+                'status' => $r['status'],
+                'tagihan' => $t['tagihan']['status'] ?? null,
+                'stok' => $r['stok'],
+                'terjual' => $r['status'] === 'siap' ? $r['pcs'] : null,
+                'sisa' => $r['laporan'] ? array_sum(array_map(fn ($b) => $b['sisa'] ?? 0, $r['baris'])) : null,
+                'retur' => $r['laporan'] ? array_sum(array_map(fn ($b) => $b['retur'] ?? 0, $r['baris'])) : null,
+                'lebih' => $r['status'] === 'janggal' ? $r['lapor'] - $r['stok'] : null,
+                'sumber' => $r['laporan']['sumber'] ?? null,
+                'dikonfirmasi' => $r['laporan']['dikonfirmasi'] ?? null,
+                'laluDikonfirmasi' => $d['laporan'][$tid.'|'.$lalu]['dikonfirmasi'] ?? null,
+                'pengingat' => in_array($r['status'], ['belum_lapor', 'data_kurang'], true)
+                    ? Ringkasan::wa($d['toko'][$tid]['wa'], "Halo {$d['toko'][$tid]['nama']}, boleh minta laporan sisa titipan {$d['pengaturan']['usaha']} bulan ".Siklus::namaBulan($periode).'? Cukup foto nota atau raknya lalu kirim ke sini. Terima kasih.')
+                    : null,
+            ];
+        }
+
+        return Inertia::render('Laporan/Index', [
+            'periode' => ['kode' => $periode, 'nama' => Siklus::namaPeriode($periode), 'bulan' => Siklus::namaBulan($periode)],
+            'toko' => $toko,
+            'sorot' => $request->integer('sorot') ?: null,
+        ]);
+    }
+
+    public function isi(int $toko): Response|RedirectResponse
+    {
+        return Inertia::render('Laporan/Isi', $this->dasar($toko));
+    }
+
+    public function simpan(Request $request, int $toko): RedirectResponse
+    {
+        $dasar = $this->dasar($toko);
+        abort_if($dasar['terkunci'], 409, 'Laporan ini sudah dikunci karena tagihannya sudah disetujui.');
+        $ids = array_column($dasar['baris'], 'produkId');
+        $isi = $request->validate([
+            'item' => ['required', 'array'],
+            'item.*.sisa' => ['required', 'integer', 'min:0', 'max:9999'],
+            'item.*.retur' => ['required', 'integer', 'min:0', 'max:9999'],
+            'sumber' => ['required', 'in:form,foto'],
+        ], [
+            'item.*.sisa.required' => 'Isi sisa untuk semua produk.',
+            'item.*.retur.required' => 'Isi retur untuk semua produk (0 jika tidak ada).',
+        ]);
+        $item = [];
+        foreach ($ids as $pid) {
+            if (! isset($isi['item'][$pid])) {
+                return back()->withErrors(['item' => 'Isi sisa dan retur untuk semua produk.']);
+            }
+            $item[$pid] = $isi['item'][$pid];
+        }
+
+        $foto = $isi['sumber'] === 'foto' ? (session('takar.foto.'.$toko)['berkas'] ?? null) : null;
+        $hasil = $this->gudang->simpanLaporan($toko, $dasar['periode']['kode'], $item, $isi['sumber'], $foto);
+        session()->forget('takar.foto.'.$toko);
+
+        $sisa = count(array_filter(app(Ringkasan::class)->toko(), fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)));
+        $pesan = 'Laporan '.$dasar['toko']['nama'].' tersimpan';
+        $pesan .= match (true) {
+            $hasil['rekap']['status'] === 'janggal' => '. Selisihnya janggal, tagihannya ditahan',
+            $sisa > 0 => " · belum lapor tinggal {$sisa}",
+            default => ' · semua toko sudah lapor',
+        };
+
+        return to_route('laporan.index', ['sorot' => $toko])->with('toast', $pesan);
+    }
+
+    public function unggah(Request $request, int $toko): RedirectResponse
+    {
+        $dasar = $this->dasar($toko);
+        abort_if($dasar['terkunci'], 409);
+        $request->validate(['foto' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']], [
+            'foto.required' => 'Pilih foto nota atau rak dulu.',
+            'foto.image' => 'Berkas ini bukan foto. Pilih JPG atau PNG.',
+            'foto.mimes' => 'Pilih foto JPG atau PNG.',
+            'foto.max' => 'Foto lebih dari 5 MB. Kecilkan dulu, atau foto ulang dengan resolusi lebih rendah.',
+            'foto.uploaded' => 'Foto gagal diunggah. Coba lagi, atau pilih foto yang lebih kecil dari 5 MB.',
+        ]);
+        $berkas = $request->file('foto');
+        $nama = Str::uuid().'.'.$berkas->extension();
+        $berkas->storeAs('laporan-foto', $nama, self::DISK);
+        session()->put('takar.foto.'.$toko, ['berkas' => $nama, 'nama' => $berkas->getClientOriginalName(), 'ulang' => 0]);
+
+        return to_route('laporan.foto', $toko);
+    }
+
+    public function foto(int $toko): Response|RedirectResponse
+    {
+        $foto = session('takar.foto.'.$toko);
+        if (! $foto) {
+            return to_route('laporan.isi', ['toko' => $toko, 'cara' => 'foto']);
+        }
+        $dasar = $this->dasar($toko);
+        $hasil = PembacaNota::baca($this->gudang->semua(), $toko, $dasar['periode']['kode'], $foto['ulang']);
+        unset($hasil['tebakan']);
+
+        return Inertia::render('Laporan/Foto', [
+            ...$dasar,
+            'foto' => ['url' => route('laporan.berkas', $foto['berkas']), 'nama' => $foto['nama'], 'ulang' => $foto['ulang']],
+            'baca' => $hasil,
+        ]);
+    }
+
+    public function bacaUlang(int $toko): RedirectResponse
+    {
+        $foto = session('takar.foto.'.$toko) ?? abort(404);
+        session()->put('takar.foto.'.$toko, [...$foto, 'ulang' => $foto['ulang'] + 1]);
+
+        return to_route('laporan.foto', $toko);
+    }
+
+    /** Foto nota hanya bisa dibuka dari sesi yang mengunggahnya atau dari laporan yang menyimpannya. */
+    public function berkas(string $berkas): StreamedResponse
+    {
+        $milik = collect(session()->all())->flatten()->contains($berkas)
+            || collect($this->gudang->semua()['laporan'])->contains(fn ($l) => ($l['foto'] ?? null) === $berkas);
+        abort_unless($milik && Storage::disk(self::DISK)->exists('laporan-foto/'.$berkas), 404);
+
+        return Storage::disk(self::DISK)->response('laporan-foto/'.$berkas, null, ['Cache-Control' => 'private, max-age=3600']);
+    }
+
+    /** Data bersama Isi manual dan Konfirmasi foto. */
+    private function dasar(int $tokoId): array
+    {
+        $d = $this->gudang->semua();
+        $toko = $d['toko'][$tokoId] ?? abort(404);
+        $periode = $this->gudang->periodeBerjalan();
+        $r = Siklus::rekapToko($d, $tokoId, $periode);
+        $tagihan = $d['tagihan'][$tokoId.'|'.$periode] ?? null;
+        $lalu = $d['laporan'][$tokoId.'|'.Siklus::geser($periode, -1)] ?? null;
+        $baris = [];
+        foreach ($r['baris'] as $pid => $b) {
+            $p = $d['produk'][$pid];
+            $baris[] = [
+                'produkId' => $pid,
+                'nama' => $p['nama'],
+                'namaPendek' => $p['namaPendek'] ?: $p['nama'],
+                'ikon' => $p['ikon'],
+                'harga' => $p['hargaSetor'],
+                'stokAwal' => $b['stokAwal'],
+                'kirim' => $b['kirim'],
+                'sisa' => $b['sisa'],
+                'retur' => $b['retur'],
+            ];
+        }
+        // Toko lain yang masih perlu dilaporkan, untuk lanjut tanpa kembali ke daftar.
+        $berikut = null;
+        foreach (Siklus::rekap($d, $periode) as $tid => $x) {
+            if ($tid !== $tokoId && in_array($x['status'], ['belum_lapor', 'data_kurang'], true)) {
+                $berikut = ['id' => $tid, 'nama' => $d['toko'][$tid]['nama']];
+                break;
+            }
+        }
+
+        return [
+            'toko' => ['id' => $tokoId, 'nama' => $toko['nama'], 'area' => $toko['area']],
+            'periode' => ['kode' => $periode, 'nama' => Siklus::namaPeriode($periode), 'bulan' => Siklus::namaBulan($periode), 'lalu' => Siklus::namaBulan(Siklus::geser($periode, -1))],
+            'status' => $r['status'],
+            'baris' => $baris,
+            'laporan' => $r['laporan'] ? ['sumber' => $r['laporan']['sumber'], 'dikonfirmasi' => $r['laporan']['dikonfirmasi']] : null,
+            'laluDikonfirmasi' => $lalu ? Tanggal::sedang($lalu['dikonfirmasi']) : null,
+            'terkunci' => in_array($tagihan['status'] ?? null, ['approved', 'sent', 'paid'], true),
+            'statusTagihan' => $tagihan ? GudangSesi::NAMA_STATUS[$tagihan['status']] : null,
+            'berikut' => $berikut,
+            'cara' => request('cara') === 'foto' ? 'foto' : 'manual',
+        ];
+    }
+}

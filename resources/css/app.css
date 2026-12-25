@@ -1,3 +1,9 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Komponen Takar dimuat di antara base dan utilities: menimpa preflight
+   (mis. [type=button]), tetapi tetap bisa ditimpa utilitas Tailwind. */
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import './takar.css';
+@import './takar-data.css';
+@import './takar-siklus.css';
+@import './takar-layar.css';
+@import 'tailwindcss/utilities';

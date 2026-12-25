@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\GudangSesi;
+use App\Support\Ringkasan;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -34,6 +37,49 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // Kerangka aplikasi (navigasi, badge, notifikasi). Fase 1: dari data contoh.
+            'aplikasi' => fn () => $this->aplikasi(),
+            // Pesan sesudah simpan/ubah/arsip, tampil sebagai toast di atas tengah.
+            'flash' => fn () => ['toast' => $request->session()->get('toast')],
+        ];
+    }
+
+    /**
+     * Data kerangka yang dipakai semua layar: pemilik, tanggal, badge navigasi, notifikasi.
+     */
+    private function aplikasi(): array
+    {
+        $gudang = app(GudangSesi::class);
+        $ringkasan = app(Ringkasan::class);
+        $hari = CarbonImmutable::parse($gudang->sekarang())->locale('id');
+        $k = $ringkasan->kerangka();
+        $p = $gudang->pengaturan();
+        $kata = array_values(array_filter(preg_split('/\s+/', trim($p['nama']))));
+
+        return [
+            'pemilik' => [
+                'nama' => $p['nama'],
+                'inisial' => mb_strtoupper(implode('', array_map(fn ($k) => mb_substr($k, 0, 1), array_slice($kata, 0, 2))) ?: 'T'),
+                'usaha' => $p['usaha'],
+                'peran' => 'Pemilik',
+            ],
+            'hariIni' => [
+                'iso' => $hari->toDateString(),
+                'tanggal' => $hari->day,
+                'hari' => $hari->dayName,
+                'bulan' => $hari->isoFormat('MMM YYYY'),
+                'namaBulan' => \App\Support\Siklus::namaBulan($hari->format('Y-m')),
+                'jam' => (int) $hari->format('G'),
+            ],
+            'badge' => $k['badge'],
+            'notifikasi' => $k['notifikasi'],
+            // Daftar toko untuk palet perintah (semua layar). Status = laporan sisa + tagihan bulan berjalan.
+            'toko' => array_map(fn ($t) => [
+                'id' => $t['id'],
+                'nama' => $t['nama'],
+                'area' => $t['area'],
+                'status' => $k['status'][$t['id']] ?? 'kosong',
+            ], $gudang->toko(false)),
         ];
     }
 }

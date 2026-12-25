@@ -1,0 +1,75 @@
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
+import Ikon from '@/Components/Takar/Ikon';
+
+/**
+ * Lembar samping (§6.3: panel kanan 440; HP: lembar bawah penuh). Headless UI Dialog:
+ * fokus terkunci di dalam, Esc menutup, fokus kembali ke pemicunya.
+ * `onSubmit` menjadikan isi lembar sebuah <form>, sehingga Enter di kolom ikut menyimpan.
+ */
+export default function Lembar({ buka, onTutup, judul, sub, kepala, children, kaki, onSubmit, lebar = 440, label }) {
+    const Isi = onSubmit ? 'form' : 'div';
+
+    return (
+        <Dialog open={buka} onClose={onTutup}>
+            <DialogBackdrop transition className="sh-back" />
+            {/* Satu klik di area gelap langsung menutup, sama seperti palet perintah. */}
+            <div className="sh-wrap takar" onMouseDown={(e) => e.target === e.currentTarget && onTutup()}>
+                <DialogPanel transition className="sh" style={{ '--sh-w': `${lebar}px` }} aria-label={label}>
+                    <Isi
+                        className="sh-in"
+                        onSubmit={
+                            onSubmit &&
+                            ((e) => {
+                                e.preventDefault();
+                                onSubmit(e);
+                            })
+                        }
+                        noValidate={Boolean(onSubmit)}
+                    >
+                        <header className="shh">
+                            {kepala}
+                            <div className="min-w-0 flex-1">
+                                <DialogTitle as="h2">{judul}</DialogTitle>
+                                {sub && <small>{sub}</small>}
+                            </div>
+                            <button type="button" className="ib sm rd" onClick={onTutup} aria-label="Tutup" data-tip="Tutup (Esc)">
+                                <Ikon nama="x" />
+                            </button>
+                        </header>
+                        <div className="shb">{children}</div>
+                        {kaki && <footer className="shf">{kaki}</footer>}
+                    </Isi>
+                </DialogPanel>
+            </div>
+        </Dialog>
+    );
+}
+
+/**
+ * Dialog konfirmasi (§4.14). Satu pertanyaan, akibatnya ditulis jelas, tombol memakai kata kerja yang sama
+ * dengan aksinya. `bahaya` = merah, hanya untuk yang tidak bisa dibatalkan.
+ */
+export function Konfirmasi({ buka, onTutup, ikon = 'circle-alert', judul, children, aksi, onAksi, batal = 'Batal', bahaya = false, sibuk = false }) {
+    return (
+        <Dialog open={buka} onClose={onTutup}>
+            <DialogBackdrop transition className="dl-back" />
+            <div className="dl-wrap takar" onMouseDown={(e) => e.target === e.currentTarget && onTutup()}>
+                <DialogPanel transition className="dl">
+                    <span className={`dl-i ${bahaya ? 'w' : ''}`} aria-hidden="true">
+                        <Ikon nama={ikon} />
+                    </span>
+                    <DialogTitle as="h3">{judul}</DialogTitle>
+                    <div className="dl-p">{children}</div>
+                    <div className="dl-a">
+                        <button type="button" className="btn w" onClick={onTutup} data-autofocus>
+                            {batal}
+                        </button>
+                        <button type="button" className={`btn ${bahaya ? 'warn' : 'ink'}`} onClick={onAksi} disabled={sibuk}>
+                            {aksi}
+                        </button>
+                    </div>
+                </DialogPanel>
+            </div>
+        </Dialog>
+    );
+}

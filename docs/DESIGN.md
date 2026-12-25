@@ -1,6 +1,7 @@
-# Takar: Design System v3.8
+# Takar: Design System v3.9
 
-> **Status:** v3.8, 24 Desember 2026. v3.8: halaman Kiriman mendapat **meja packing 3D** (§4.19, §6.12): dapur Bu Rina dengan satu peti per toko yang isinya mengikuti jumlah Januari dan ikut berubah saat Ibu menekan + atau −. "Jadikan draf" menutup peti lalu memuatnya ke motor. Ikon kiriman diganti **motor** (`motorbike`, bukan truk).
+> **Status:** v3.9, 25 Desember 2026. v3.9: layar data **Produk, Toko, Kiriman** (§6.3–6.5) dibangun di React untuk produksi: tabel §4.6, lembar samping 440 (HP: lembar bawah), keadaan kosong, galat di kolom, gagal simpan dengan "Coba lagi", dan penjaga isian yang belum disimpan. Ciri tiap layar: penggaris masa simpan + batang untung toko (Produk), peta sebaran toko dari koordinat (Toko), surat jalan yang terisi sambil mengisi (Kiriman). Navigasi "Kiriman" kini membuka catatan kiriman §6.5; Kiriman berikutnya §6.12 menyusul sebagai halaman turunannya.
+> v3.8, 24 Desember 2026. v3.8: halaman Kiriman mendapat **meja packing 3D** (§4.19, §6.12): dapur Bu Rina dengan satu peti per toko yang isinya mengikuti jumlah Januari dan ikut berubah saat Ibu menekan + atau −. "Jadikan draf" menutup peti lalu memuatnya ke motor. Ikon kiriman diganti **motor** (`motorbike`, bukan truk).
 > v3.7: toko di mana pun ditandai **ikon warung**, bukan singkatan nama. Panggung Agen jadi **pulau titipan 3D** (three.js, §4.18, §6.9): hanya 15 warung di pulau kecil, maskot berkeliling, cadangan 2D tetap ada. Tur dibuat rata 1,5 dtk per toko dengan gelembung yang terikat ke tokonya, panel di tengah vertikal dengan tinggi tetap, dan kualitas yang turun bertahap di perangkat lemah.
 > v3.6: halaman **Tagihan** dengan **toples takar** (§4.17, §6.11), Tagihan masuk navigasi atas,
 > angka "Belum dibayar" di Beranda, tugas telat, dan notifikasi diambil dari data tagihan.
@@ -157,7 +158,7 @@ Menu desktop hanya tulisan (tanpa ikon), seperti referensi 2. Menu HP hanya ikon
 
 | Hal | Ikon |
 |---|---|
-| Menu HP | Beranda `layout-grid`, Laporan sisa `scan-line`, Agen = **maskot agen** §4.15 (bukan ikon Lucide), Persetujuan `stamp`, Kiriman berikutnya `motorbike` |
+| Menu HP | Beranda `layout-grid`, Laporan sisa `scan-line`, Agen = **maskot agen** §4.15 (bukan ikon Lucide), Persetujuan `stamp`, Kiriman `motorbike` (membuka §6.5) |
 | Tagihan | `receipt-text` (menu akun, palet perintah) |
 | Agen di tempat lain | Selalu maskot agen §4.15: tombol "Rekap dan tagih", kepala kartu Agen, palet perintah. `sparkles` tidak dipakai lagi |
 | Tugas | periksa selisih `scale`, cek foto `scan-line`, minta laporan `message-circle`, tagih ulang `hourglass` |
@@ -216,8 +217,8 @@ Tombol `••` di kepala kartu membuka menu kecil (§4.13).
 ### 4.4 Grafik batang per produk
 Kartu memakai container query: di bawah 540px nama produk diganti ikon, di bawah 420px pil persen disembunyikan.
 6 batang (lebar maks 72, r 16) abu polos `#EDEFF2`. **Batang terpilih = hitam bergradasi**. **Tooltip gelap** (nama produk, terjual, tagihan, laku di n toko)
-**hanya muncul saat batang diarahkan, difokus, atau diketuk**, dan hilang saat kursor keluar, supaya tidak menutupi pil persen. Di dalam setiap batang ada pil persen laku: kobalt untuk paling laku, merah lembut untuk paling sepi, putih untuk lainnya.
-Sumbu Y 5 garis putus-putus. Segmen **Rupiah / Pcs** mengganti ukuran. Hover, fokus, atau klik batang memindahkan sorotan.
+**hanya muncul saat batangnya sendiri diarahkan atau diketuk, atau saat difokus dengan keyboard**; area kosong di atas batang tidak memicunya, dan hilang saat kursor keluar, supaya tidak menutupi pil persen. Di dalam setiap batang ada pil persen laku: kobalt untuk paling laku, merah lembut untuk paling sepi, putih untuk lainnya.
+Sumbu Y 5 garis putus-putus. Segmen **Rupiah / Pcs** mengganti ukuran. Hover, fokus keyboard, atau klik pada batang memindahkan sorotan.
 
 ### 4.5 Heatmap toko × produk (ref 9)
 Baris = 15 toko (label 13/600, toko terpilih tebal), kolom = 6 produk (ikon + nama pendek). Kotak tinggi 34 r 9, celah 5.
@@ -239,14 +240,14 @@ Grid `auto-fill, minmax(210px, 1fr)`, celah 12. Satu kartu r 18, bingkai `garis`
 2. Tengah: ikon dalam lingkaran berbingkai 46 + judul tugas 17/600 + keterangan kecil berikon (waktu atau angka).
 3. Kaki: pil status (titik + teks) + tombol bulat hitam → yang langsung membawa ke tempat menyelesaikannya (dengan tooltip).
 Urutan: janggal → belum lapor → telat bayar. **Kartu pertama = kobalt** (satu-satunya kartu biru di Beranda).
-Filter pil di kepala kartu: Semua (aktif hitam timbul), Belum lapor (titik garis), Janggal (titik merah), Telat bayar (titik hitam). Filter tanpa isi disembunyikan.
+Filter pil di kepala kartu: Semua (aktif hitam timbul), Belum lapor (titik garis), Janggal (titik merah), Telat bayar (titik hitam). Filter tanpa isi disembunyikan. Saat disaring, kartu pertama tidak kobalt, dan sesudah kartu terakhir ada ubin garis putus "Tampilkan semua" (ikon grid + "n tugas lain disembunyikan") yang mengembalikan filter ke Semua.
 Kosong: blok abu `lekuk` "Semua beres. Tidak ada yang perlu Ibu kerjakan."
 **HP (< 768):** hanya tugas paling mendesak yang tetap kartu penuh. Sisanya **baris ringkas** (min. 44 tinggi): avatar + nama + area, judul tugas 14/600 di bawahnya,
 tombol → di kanan. Ikon lingkaran, keterangan kecil, dan pil status disembunyikan (status sudah terbaca dari judul tugas dan warna avatar). Tidak memakai geser ke samping supaya tugas mendesak tidak tersembunyi.
 
 ### 4.8 Kartu Agen (ref 7 "Your Report")
 Kartu gelap: kepala (maskot agen 34 tanpa pendar, "Agen Takar", pil "Siap"), lalu di bawah kalimat besar 28/600 "12 tagihan menunggu Ibu" (`text-wrap: balance`, tidak boleh menyisakan satu kata), tugas + strip jatah langkah biru muda,
-dan dua tombol bulat 50: kobalt ↗ (buka persetujuan) dan transparan + (perintah baru di halaman Agen).
+dan dua tombol bulat 50: kobalt ↗ (buka persetujuan) dan transparan + (perintah baru di halaman Agen). Strip jatah langkah ada di ujung kanan baris tombol (seperti titik di ref 7), supaya kartu tetap rapat.
 
 ### 4.8a Daftar perubahan kiriman
 Satu **grup berbingkai** (r 14, garis pemisah `garis`) berisi baris toko, bukan kartu per baris (pola Arc). Satu baris:
@@ -315,7 +316,7 @@ Sampel memakai **versi port** (HTML + JS biasa, tanpa React dan tanpa CDN tambah
 |---|---|---|---|
 | `ProductSelect` | Arc `morph-select` | Foto: baris yang tidak dikenali | Daftar membuka dari pemicu (atas jika ruang bawah sempit), ikon + nama + stok, ↑ ↓ Home End, ketik huruf untuk melompat, Esc kembali ke pemicu |
 | `Tooltip` | Arc `tooltip` | Tombol ikon, kotak heatmap, nama toko terpotong, tombol tugas | Muncul setelah 300 ms (langsung jika baru saja ada tooltip lain), juga lewat fokus keyboard, tidak muncul di sentuh. Info penting tidak boleh hanya ada di tooltip |
-| `AccountMenu` | Arc `user-menu` | Pil akun (desktop) dan avatar (HP) | Tagihan, Toko & produk, Riwayat, Pengaturan, Keluar. Di bawah 640px menjadi lembar bawah dengan latar redup |
+| `AccountMenu` | Arc `user-menu` | Pil akun (desktop) dan avatar (HP) | Toko, Produk, Tagihan, Riwayat, Pengaturan, Keluar. Di bawah 640px menjadi lembar bawah dengan latar redup |
 | `CardMenu` | Arc `dropdown-menu` | Tombol `••` kartu Laporan sisa dan Titipan terjual | 2 aksi singkat, sorotan meluncur antar item |
 | `NotificationPopover` | BeUI `popover` + `notification-stack` | Tombol lonceng | Daftar notifikasi bertitik biru, "Tandai sudah dibaca" menghapus titik merah di lonceng |
 | `CommandPalette` | BeUI `command-palette` | Tombol cari, **Ctrl K** atau `/` | Halaman, Perintah, dan Toko. Nama yang cocok tampil sebelum yang cocok di area saja. ↑ ↓ Enter Esc |
@@ -476,20 +477,21 @@ Pertanyaan halaman ini adalah **berapa banyak** yang dikirim, jadi adegannya mem
  │ Selamat siang, Bu Rina                                   (◎) Rp 5.038.000 ↗3%  (◎) 412 pcs  (◎) Rp 2.140.000 │
  │ Desember hampir selesai…                                     Siap ditagih          Terjual      Belum dibayar │
  │ [▮ Rekap dan tagih] [ Isi laporan sisa ]                                              │
- │ ┌ Laporan sisa (3) ┐ ┌ Titipan terjual (3) ┐ ┌──────── Penjualan per produk (6) ───────┐ │
- │ │ 13/15  ● ● ○ ● ● │ │ 63%  ∙∙∙∙∙∙∙∙●●●●   │ │  ▥   ▥   ▇   ▥   ▥   ▥                  │ │
- │ └──────────────────┘ └─────────────────────┘ └─────────────────────────────────────────┘ │
  │ ┌──────────────── Perlu tindakan (9) ─── (Semua)(Belum lapor)(Janggal)(Telat) ┐ ┌ Agen (3) ┐ │
  │ │ [kobalt: tugas 1] [tugas 2] [tugas 3] [tugas 4]                             │ │ 12 tagihan│ │
  │ └─────────────────────────────────────────────────────────────────────────────┘ └──────────┘ │
+ │ ┌ Laporan sisa (3) ┐ ┌ Titipan terjual (3) ┐ ┌──────── Penjualan per produk (6) ───────┐ │
+ │ │ 13/15  ● ● ○ ● ● │ │ 63%  ∙∙∙∙∙∙∙∙●●●●   │ │  ▥   ▥   ▇   ▥   ▥   ▥                  │ │
+ │ └──────────────────┘ └─────────────────────┘ └─────────────────────────────────────────┘ │
  ╰───────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
 - **Bilah atas:** merek (logo hitam timbul + nama usaha) di kiri; **navigasi pil putih** di tengah, item tulisan saja 38 tinggi, aktif = hitam timbul,
   badge (kobalt = menunggu persetujuan, merah = belum lapor); di kanan pil tanggal, tombol bulat cari dan notifikasi (titik merah), pil akun.
 - Navigasi atas berisi 6 item: Beranda, Laporan sisa, Agen, Persetujuan, **Tagihan** (badge merah = jumlah tagihan telat), Kiriman.
-  Di navigasi, "Kiriman berikutnya" disingkat jadi "Kiriman" (judul halaman tetap lengkap) supaya muat di 1100.
-- Menu akun: Tagihan, Kiriman berikutnya, Toko & produk, Riwayat, Pengaturan (tiga terakhir belum ada di sampel).
+  "Kiriman" membuka catatan kiriman (§6.5). Kiriman berikutnya (§6.12, usulan bulan depan) menjadi halaman turunannya dan dibuka dari kepala halaman Kiriman saat dibangun.
+- Menu akun: Toko, Produk, Tagihan, Riwayat, Pengaturan. Toko dan Produk adalah data master yang jarang diubah, jadi tidak memakan tempat di navigasi utama;
+  keduanya juga saling terhubung lewat segmen **Toko | Produk** di kepala halaman dan bisa dibuka dari palet perintah ("Tambah toko", "Tambah produk", nama toko).
 - **Bilah bawah HP tetap 5 ikon** (Beranda, Laporan sisa, Agen, Persetujuan, Kiriman). Di HP Tagihan dibuka dari menu akun, angka "Belum dibayar" di Beranda, notifikasi telat bayar, atau tautan di nota yang sudah terkirim.
 - **Kepala halaman:** Beranda memakai sapaan 38/600 + tombol hitam dan putih + angka utama di kanan (§4.3). Halaman lain: judul 32/600 + kalimat penjelas, aksi atau segmen di kanan.
 - **< 1100:** bilah atas disembunyikan. Atas: logo + nama halaman + notifikasi + avatar. Bawah: **bilah navigasi gelap timbul** (64, r 20, 14 dari tepi)
@@ -507,16 +509,49 @@ Kartu putih di tengah `latar`: logo, "Masuk ke Takar", email, password, tombol u
 
 ### 6.2 Beranda ★
 1. **Kepala:** sapaan, kalimat pendek, tombol "Rekap dan tagih" (utama) + "Isi laporan sisa" (putih), angka utama di kanan §4.3.
-2. **Baris 1:** Laporan sisa §4.3a (3) · Titipan terjual §4.3b (3) · Penjualan per produk §4.4 (6).
-3. **Baris 2:** Perlu tindakan §4.7 (9) · Agen §4.8 (3).
+2. **Baris 1:** Perlu tindakan §4.7 (9) · Agen §4.8 (3). Yang harus dikerjakan tampil lebih dulu, termasuk satu-satunya kartu kobalt, sehingga di 1280×720 sudah terlihat tanpa menggulir.
+3. **Baris 2:** Laporan sisa §4.3a (3) · Titipan terjual §4.3b (3) · Penjualan per produk §4.4 (6).
+Urutan di HTML: tugas, Agen, Laporan sisa, Titipan, grafik; posisi tiap lebar diatur dengan `grid-template-areas` (bukan `order`).
+Sorot kartu tugas (saat diarahkan atau dari titik toko): hanya bingkai 1 hitam transparan (ink 38%), tanpa bayangan.
 Tidak ada tabel tagihan di Beranda; daftar lengkap ada di Persetujuan dan Tagihan. Setiap toko bermasalah muncul satu kali saja (di kartu tugas), titik toko hanya menunjukkan warnanya.
 
 ### 6.3 Produk · 6.4 Toko
 Angka utama di kepala (jumlah aktif, rata-rata harga setor, masa simpan terpendek, produk terlaris). Tabel §4.6 dengan ubin ikon produk atau avatar toko.
 Form dibuka di panel kanan 440 (HP: lembar bawah penuh). Tombol utama "Simpan produk" / "Simpan toko".
 
+**Bersama (Produk dan Toko):** kepala = judul + kalimat penjelas, kanan segmen tautan **Toko | Produk** (dengan jumlah) + satu tombol hitam "Tambah …".
+Di atas tabel: segmen Aktif/Diarsipkan (Toko: Aktif/Berhenti) + kotak cari. Seluruh baris bisa diklik untuk mengubah (tombol transparan di lapisan bawah, jadi Tab dan pembaca layar mendapat satu tombol per baris);
+menu ••• di ujung baris berisi Ubah, Arsipkan/Berhenti titip, Aktifkan lagi. Tidak ada hapus permanen: konfirmasi menjelaskan bahwa riwayat kiriman dan tagihan tetap utuh.
+Lembar: kolom berlabel di atas, petunjuk abu di bawah, galat merah menggantikan petunjuk dan hilang begitu kolomnya diubah. Menutup lembar yang sudah diisi menanyakan "Buang perubahan?".
+Gagal jaringan atau server: kotak merah "Belum tersimpan" di atas tombol, isian tetap utuh, tombol "Coba lagi". Keadaan kosong: ikon, satu judul, satu kalimat, satu tombol.
+`?baru=1` membuka lembar tambah, `?lihat=id` membuka lembar ubah (dipakai palet perintah), lalu alamatnya dibersihkan.
+
+**Produk:** kolom Produk · Harga setor · Harga jual saran · Masa simpan · Kiriman bulan ini (≥ 1100).
+- Harga jual saran memakai **batang untung toko**: bagian gelap = setor ke Ibu, bagian kobalt muda = untung toko, dengan teks "toko untung Rp 3.000 (25%)". Kosong = "Toko menentukan sendiri".
+- Masa simpan memakai **penggaris**: semua produk di skala yang sama (kelipatan 30 hari di atas yang terlama), garis bantu putih tiap 30 hari, jadi produk yang cepat basi langsung terlihat pendek.
+- Form: nama, nama pendek (maks 14, untuk grafik dan surat jalan), ikon (16 pilihan, pola radio dengan panah), harga setor + harga jual saran berdampingan dengan pratinjau batang untung, masa simpan + pilihan cepat 30/45/60/90.
+
+**Toko:** kiri tabel (Toko + alamat · Area · WhatsApp + tombol buka chat saat diarahkan · Kiriman terakhir), kanan kartu **Sebaran toko** 340 menempel.
+- Peta tanpa ubin: titik toko di posisi koordinatnya (bujur dikali cos lintang), latar kisi halus, penanda U. Arahkan ke baris = titiknya membesar kobalt, dan sebaliknya; klik titik membuka lembar toko.
+- Di bawah peta: daftar toko tanpa titik (maks 3 nama + "+N lainnya", tiap nama membuka lembarnya), lalu chip area dengan jumlah yang sekaligus menyaring tabel.
+- < 1100: kartu peta pindah ke atas tabel (teks kiri, peta kanan). HP: peta di bawah daftar, chip area disembunyikan (area ikut dicari di kotak cari).
+- Form: nama, area (chip area yang sudah ada sebagai saran), alamat (opsional), nomor WhatsApp (ditulis bebas, disimpan 62…, petunjuk menampilkan hasil + "Coba buka chat"),
+  titik lokasi (opsional, tempel tautan Google Maps atau "lat, lng"; petunjuk menampilkan hasil baca + "Lihat di peta").
+
 ### 6.5 Kiriman
 Segmen Semua/Draf/Dikirim, tabel kiriman. Form: pilih toko + tanggal, baris produk dengan stepper, ringkasan menempel di kanan (total pcs, nilai setor). "Simpan kiriman".
+
+**Daftar** (`/kiriman`): angka utama bulan berjalan (jumlah kiriman, pcs, nilai setor, draf). Tabel dikelompokkan per bulan (judul bulan + jumlah + total pcs dan rupiah);
+dua bulan terbaru tampil, bulan lebih lama dibuka satu per satu dengan tombol lebar "Tampilkan November 2026". Kolom: Toko + nomor surat jalan (KRM-yymm-urut) · Tanggal · Isi (ikon produk bertumpuk, ≥ 1100) · Jumlah · Nilai setor · Status (pil Draf putih bergaris / Dikirim kobalt muda).
+Klik baris membuka **surat jalan** di lembar 460: kertas bertepi sobekan seperti nota (§4.10), cap miring "Dikirim" (kobalt) atau "Draf" (abu putus-putus), kolom tanda tangan pengirim dan penerima.
+Draf: Hapus · Ubah · **Tandai dikirim** (nonaktif bila tanggalnya belum tiba). Dikirim: Salin ke kiriman baru · **Cetak** (hanya kertasnya yang tercetak).
+Belum ada toko atau produk: kartu "Sebelum mencatat kiriman" berisi dua langkah dengan tombol ke Toko dan Produk.
+
+**Form** (`/kiriman/baru`, `/kiriman/{id}/ubah`, halaman penuh): kiri kartu Tujuan (pilih toko = combobox cari nama atau area; tanggal = kalender Indonesia, minggu mulai Senin, panah/PageUp/PageDown) dan kartu Isi kiriman
+(baris produk: ubin ikon, nama + harga setor + "terakhir n", stepper yang bisa diketik, subtotal). "Samakan dengan 3 Des" mengisi jumlah dari kiriman terakhir ke toko itu.
+Kanan 384 menempel: surat jalan yang **terisi sambil mengisi** (baris produk muncul saat jumlahnya > 0), lalu "Simpan sebagai" Draf | Sudah dikirim (tanggal yang belum tiba memaksa Draf), lalu tombol hitam "Simpan kiriman".
+< 1100: satu kolom, surat jalan di bawah isian, tombol simpan pindah ke **dock gelap** di atas navigasi bawah (jumlah pcs + rupiah + tombol kobalt), tetap satu tombol utama.
+Pindah halaman dengan isian yang belum disimpan menanyakan "Tinggalkan kiriman ini?". `?toko=id` memilih toko lebih dulu, `?salin=id` menyalin isi kiriman lain.
 
 ### 6.6 Laporan sisa
 Pilih toko + periode, lalu dua kartu pilihan berdampingan: **"Isi manual"** dan **"Foto nota atau rak"** (area seret bergaris putus-putus, JPG/PNG maks 5 MB).
@@ -645,8 +680,8 @@ Tabel kronologis per hari: avatar pemilik atau simpul agen kecil, kalimat aksi, 
 | ≥ 1100 | Bingkai + navigasi atas, grid 12 sesuai §6 |
 | ≤ 1366 | Pil tanggal disembunyikan, tabel Persetujuan tanpa kolom Terjual |
 | ≤ 1280 | Pil akun hanya avatar, nama usaha disembunyikan, item menu lebih rapat, sapaan 34 |
-| 1100–1279 | Beranda: Laporan sisa, Titipan terjual, Agen (4 + 4 + 4); Perlu tindakan penuh; grafik penuh di bawah |
-| 768–1099 | Tanpa bilah atas, navigasi bawah. Beranda: Perlu tindakan paling atas (kartu tugas 2 kolom), lalu Agen + Laporan sisa, lalu Titipan terjual + grafik. Panel kanan tidak menempel |
+| 1100–1279 | Beranda: Perlu tindakan penuh (4 kartu sejajar); Agen (4) + grafik (8); Laporan sisa + Titipan terjual (6 + 6, waffle maks. 248 di tengah). Agen selalu berpasangan dengan kartu yang tingginya lentur supaya tidak ada ruang kosong |
+| 768–1099 | Tanpa bilah atas, navigasi bawah. Beranda: Perlu tindakan paling atas (kartu tugas 2 kolom), lalu Agen + grafik, lalu Laporan sisa + Titipan terjual. Panel kanan tidak menempel |
 | < 768 | Satu kolom, padding 12–16. Angka utama jadi ubin. Kartu tugas 1 kolom, filter pil digulir. Tabel ringkas (§4.6), langkah agen tanpa chevron, dock di atas navigasi bawah. Grafik ikut container query. Foto: nama produk satu baris penuh, stepper Sisa/Retur berdampingan. Heatmap: label toko 2 baris, ikon produk saja. Dialog jadi lembar bawah. Segmen boleh digulir |
 | 640–1099 | Nota tagihan maksimal 520px di tengah |
 
@@ -768,8 +803,14 @@ Ikon `lucide-react`. Adegan 3D: `npm i three@0.188`, dipisah ke chunk sendiri (`
 - Sorot baris di foto asli bergantung pada apakah model mengembalikan koordinat. Jika tidak, sorot hanya di daftar hasil baca.
 - Jika survei P9 memilih model persentase, kolom harga setor di nota diganti "harga jual × (1 − persen toko)".
 - Ikon Lucide dimuat dari CDN. Jika gagal dimuat, halaman tetap jalan tanpa ikon. Di aplikasi pakai `lucide-react` agar tidak bergantung jaringan.
-- Layar 6.1, 6.3–6.6, 6.8, 6.13 belum ada di sampel; ikuti komponen di §4. Item menu akun Toko & produk, Riwayat, Pengaturan di sampel hanya menampilkan toast.
+- Layar 6.6, 6.8, 6.13 dan Pengaturan tidak ada di sampel; di React dibangun dari komponen §4. Hanya Login (6.1) dan item menu "Keluar" yang belum ada (login dipasang terakhir); semua tombol lain sudah menuju layarnya.
+- Semua layar React menyimpan data di sesi (`App\Support\GudangSesi`, diisi `IsiAwal`) karena backend belum ada. Baca foto nota (`PembacaNota`) dan perencana agen (`AgenTakar`) masih tiruan. Daftar data contoh vs data yang wajib diisi ada di `docs/DATA-DUMMY.md`.
+- Adegan 3D (pulau agen §6.9, meja packing §6.12) di React: `resources/js/lib/tiga/mesin.js` adalah port langsung dari sampel, satu renderer dan satu canvas yang dipindah antar halaman, dimuat lewat `import()` (chunk `mesin`, ±600 KB). Jika mesin tidak siap dalam 3,5 detik atau WebGL tidak ada, halaman memakai tampilan 2D.
+- Aturan yang belum diatur PRD: kiriman yang sudah **dikirim tidak bisa diubah atau dihapus** (jumlahnya dasar stok dan tagihan). Koreksi memakai kiriman baru atau fitur koreksi yang perlu diputuskan.
+- Kolom yang dipakai desain tapi belum ada di skema: `stores.area`, `products.nama_pendek`, `products.ikon`, `shipments.kode` (nomor surat jalan). Tambahkan di migrasi.
+- Sapaan "Ibu" di teks antarmuka masih tetap; jika pemilik bukan ibu-ibu, ambil sapaan dari pengaturan akun.
 - Komponen §4.13 di sampel adalah port tanpa React. Saat membangun versi React, salin sumber aslinya lewat MCP Arc/BeUI dan sesuaikan ke Tailwind 3 (atau naikkan ke Tailwind 4 lebih dulu).
 - Ikon `motorbike` belum ada di Lucide 0.469 yang dipakai sampel; sampel memakai SVG sendiri bergaya Lucide (garis 2, ujung bulat). Di aplikasi, pakai `Bike` atau ikon kustom yang sama.
 - Meja packing tidak menampilkan rute antar. Urutan dan rute di peta masuk Fase 3 PRD; jangan menulis km, perkiraan waktu, atau "rute tercepat" sebelum datanya ada.
 - Aturan usulan kiriman (§4.8b) masih aturan sederhana untuk demo; `hitung_rekomendasi` di backend yang menentukan angka finalnya.
+- Beranda React (Fase 1): klik titik toko bermasalah di kartu Laporan sisa menggulir ke kartu tugasnya di Perlu tindakan dan memfokuskan tombolnya, bukan langsung membuka foto atau WA seperti §4.3a. Arahkan ke titik dan arahkan ke kartu tugas saling menyorot. Pill tren turun berwarna abu-abu (bukan kobalt), dan toast untuk layar yang belum ada memakai ikon info. Perlu diputuskan apakah perilaku ini jadi standar.

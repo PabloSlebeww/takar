@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\GudangSesi;
+use App\Support\Ringkasan;
+use App\Support\Siklus;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Persetujuan (PRD F2 langkah 6, DESIGN.md §6.10 "meja nota"). Tidak ada tagihan terkirim sebelum disetujui;
+ * link WhatsApp hanya untuk tagihan yang sudah disetujui dan dibuat PHP, bukan LLM.
+ */
+class PersetujuanController extends Controller
+{
+    public function __construct(private readonly GudangSesi $gudang, private readonly Ringkasan $ringkasan) {}
+
+    public function index(Request $request): Response
+    {
+        $d = $this->gudang->semua();
+        $periode = $this->gudang->periodeBerjalan();
+        $usaha = $d['pengaturan']['usaha'];
+        $bulan = Siklus::namaBulan($periode);
+        $toko = [];
+        foreach ($this->ringkasan->toko($periode) as $tid => $t) {
+            if ($t['status'] === 'kosong') {
+                continue;
+            }
+            $x = $d['toko'][$tid];
+            $tg = $t['tagihan'];
+            $r = $t['rekap'];
+            $toko[] = [
+                'id' => $tid,
+                'nama' => $x['nama'],
+                'area' => $x['area'],
+                'status' => $t['status'] === 'data_kurang' ? 'belum_lapor' : $t['status'],
+                'tagihan' => $tg ? $this->nota($d, $tg) : null,
+                'stok' => $r['stok'],
+                'lapor' => $r['lapor'],
+                'waKirim' => $tg && in_array($tg['status'], ['approved', 'sent'], true) ? Ringkasan::wa($x['wa'], $this->ringkasan->pesanTagihan($tg)) : null,
+                'pesan' => $tg ? $this->ringkasan->pesanTagihan($tg) : null,
+                'waMinta' => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)
+                    ? Ringkasan::wa($x['wa'], "Halo {$x['nama']}, boleh minta laporan sisa titipan {$usaha} bulan {$bulan}? Cukup foto nota atau raknya. Terima kasih.") : null,
+                'waTanya' => $t['status'] === 'janggal'
+                    ? Ringkasan::wa($x['wa'], "Halo {$x['nama']}, laporan sisa {$bulan} sepertinya belum cocok (sisa + retur {$r['lapor']}, stok {$r['stok']}). Boleh dicek lagi? Terima kasih.") : null,
+            ];
+        }
+
+        $adaDraf = (bool) $this->gudang->tagihan($periode);
+        $tugas = array_values(array_filter($this->gudang->tugas(), fn ($x) => $x['jenis'] === 'tagih' && $x['periode'] === $periode))[0] ?? null;
+
+        return Inertia::render('Persetujuan/Index', [
+            'periode' => ['kode' => $periode, 'nama' => Siklus::namaPeriode($periode), 'bulan' => $bulan],
+            'toko' => $toko,
+            'adaDraf' => $adaDraf,
+            'tugas' => $tugas ? ['id' => $tugas['id'], 'status' => $tugas['status']] : null,
+            'perintah' => 'Rekap dan tagih semua toko bulan '.$bulan,
+            'awal' => $request->integer('toko') ?: null,
+        ]);
+    }
+
+    /** Setujui satu atau beberapa tagihan sekaligus (dock atau nota). */
+    public function setujui(Request $request): RedirectResponse
+    {
+        $isi = $request->validate(['toko' => ['required', 'array', 'min:1'], 'toko.*' => ['integer']]);
+        $periode = $this->gudang->periodeBerjalan();
+        $ubah = $this->gudang->ubahStatusTagihan(array_map(fn ($t) => [(int) $t, $periode], $isi['toko']), 'approved');
+        $d = $this->gudang->semua();
+        $pesan = count($ubah) === 1
+            ? 'Tagihan '.$d['toko'][$ubah[0]['tokoId']]['nama'].' disetujui · link WA siap'
+            : count($ubah).' tagihan disetujui · link WA siap';
+
+        return back()->with('toast', $ubah ? $pesan : 'Tidak ada tagihan yang berubah. Mungkin sudah diputuskan.');
+    }
+
+    public function tolak(Request $request, int $toko): RedirectResponse
+    {
+        $isi = $request->validate(['alasan' => ['required', 'string', 'max:200']], ['alasan.required' => 'Pilih atau tulis alasannya.']);
+        $ubah = $this->gudang->ubahStatusTagihan([[$toko, $this->gudang->periodeBerjalan()]], 'rejected', trim($isi['alasan']));
+
+        return back()->with('toast', $ubah ? 'Tagihan '.$this->gudang->cariToko($toko)['nama'].' ditolak, tercatat di riwayat' : 'Tagihan ini sudah diputuskan.');
+    }
+
+    /** Bentuk nota yang sama dengan Tagihan (lembar nota). */
+    private function nota(array $d, array $t): array
+    {
+        return [
+            'kode' => $t['kode'],
+            'status' => $t['status'],
+            'pcs' => $t['pcs'],
+            'total' => $t['total'],
+            'alasanTolak' => $t['alasanTolak'],
+            'tugasId' => $t['tugasId'],
+            'item' => array_values(array_map(fn ($i) => [
+                'produkId' => $i['produkId'],
+                'nama' => $d['produk'][$i['produkId']]['nama'] ?? 'Produk',
+                'ikon' => $d['produk'][$i['produkId']]['ikon'] ?? 'package',
+                'qty' => $i['terjual'],
+                'harga' => $i['harga'],
+                'subtotal' => $i['subtotal'],
+            ], array_filter($t['item'], fn ($i) => $i['terjual'] > 0))),
+        ];
+    }
+
+}

@@ -1,0 +1,120 @@
+import {
+    ArrowRight, ArrowUpRight, Bell, BellRing, Calendar, ChartColumn, Check, ChevronDown, ClipboardCheck,
+    Clock, Cookie, Croissant, Disc3, Download, Ellipsis, Flame, Grid3x3, History, Hourglass, LayoutGrid,
+    LogOut, MessageCircle, Motorbike, Nut, Package, Plus, ReceiptText, Scale, ScanLine, Search, Send,
+    Settings, Stamp, Store, TrendingDown, TrendingUp, TriangleAlert, UserRound, Wallet, Wheat,
+    Archive, ArchiveRestore, ArrowLeft, Banknote, CakeSlice, CalendarDays, Candy, ChevronLeft, ChevronRight, ChevronsUpDown, CircleAlert, Citrus, Coffee, Copy, CupSoda, Donut, Egg, ExternalLink, MapPin, MapPinOff, Minus, PackagePlus, Pencil, Popcorn, Printer, RotateCcw, Sandwich, Tag, Trash2, WifiOff, X, Info, CopyCheck, ListRestart,
+    Image, ZoomIn, RotateCw, ScanText, RefreshCcw, Eye, Upload, Camera, FileText, Hash, SkipForward, ListChecks, SearchCheck, Sparkles, CircleCheck, CircleX, Undo2, ImageUp, Play, ArrowDown, ShieldCheck, Phone, SquarePen, Keyboard, HandCoins, Truck, LoaderCircle, ClipboardList, FileImage, BadgeCheck, MessageSquareText, Bot,
+    CircleDot, OctagonX, CheckCheck, Map,
+    CalendarClock,
+    Hand, Calculator, ScanSearch, Timer, Loader,
+    ArrowUp,
+} from 'lucide-react';
+
+// Nama ikon mengikuti nama Lucide (kebab-case) seperti di DESIGN.md §3.5, supaya data dari
+// controller cukup mengirim nama, misalnya "scale" atau "scan-line".
+const PETA = {
+    'arrow-right': ArrowRight, 'arrow-up-right': ArrowUpRight, bell: Bell, 'bell-ring': BellRing,
+    calendar: Calendar, 'chart-column': ChartColumn, check: Check, 'chevron-down': ChevronDown,
+    'clipboard-check': ClipboardCheck, clock: Clock, cookie: Cookie, croissant: Croissant, 'disc-3': Disc3,
+    download: Download, ellipsis: Ellipsis, flame: Flame, 'grid-3x3': Grid3x3, history: History,
+    hourglass: Hourglass, 'layout-grid': LayoutGrid, 'log-out': LogOut, 'message-circle': MessageCircle,
+    motorbike: Motorbike, nut: Nut, package: Package, plus: Plus, 'receipt-text': ReceiptText, scale: Scale,
+    'scan-line': ScanLine, search: Search, send: Send, settings: Settings, stamp: Stamp, store: Store,
+    'trending-down': TrendingDown, 'trending-up': TrendingUp, 'triangle-alert': TriangleAlert,
+    user: UserRound, wallet: Wallet, wheat: Wheat,
+    'archive': Archive,
+    'archive-restore': ArchiveRestore,
+    'arrow-left': ArrowLeft,
+    'banknote': Banknote,
+    'cake-slice': CakeSlice,
+    'calendar-days': CalendarDays,
+    'candy': Candy,
+    'chevron-left': ChevronLeft,
+    'chevron-right': ChevronRight,
+    'chevrons-up-down': ChevronsUpDown,
+    'circle-alert': CircleAlert,
+    'citrus': Citrus,
+    'coffee': Coffee,
+    'copy': Copy,
+    'cup-soda': CupSoda,
+    'donut': Donut,
+    'egg': Egg,
+    'external-link': ExternalLink,
+    'map-pin': MapPin,
+    'map-pin-off': MapPinOff,
+    'minus': Minus,
+    'package-plus': PackagePlus,
+    'pencil': Pencil,
+    'popcorn': Popcorn,
+    'printer': Printer,
+    'rotate-ccw': RotateCcw,
+    'sandwich': Sandwich,
+    'tag': Tag,
+    'trash-2': Trash2,
+    'wifi-off': WifiOff,
+    'x': X,
+    'info': Info,
+    'copy-check': CopyCheck,
+    'list-restart': ListRestart,
+    'image': Image,
+    'zoom-in': ZoomIn,
+    'rotate-cw': RotateCw,
+    'scan-text': ScanText,
+    'refresh-ccw': RefreshCcw,
+    'eye': Eye,
+    'upload': Upload,
+    'camera': Camera,
+    'file-text': FileText,
+    'hash': Hash,
+    'skip-forward': SkipForward,
+    'list-checks': ListChecks,
+    'search-check': SearchCheck,
+    'sparkles': Sparkles,
+    'circle-check': CircleCheck,
+    'circle-x': CircleX,
+    'undo-2': Undo2,
+    'image-up': ImageUp,
+    'play': Play,
+    'arrow-down': ArrowDown,
+    'shield-check': ShieldCheck,
+    'phone': Phone,
+    'square-pen': SquarePen,
+    'keyboard': Keyboard,
+    'hand-coins': HandCoins,
+    'user-round': UserRound,
+    'truck': Truck,
+    'loader-circle': LoaderCircle,
+    'clipboard-list': ClipboardList,
+    'file-image': FileImage,
+    'badge-check': BadgeCheck,
+    'message-square-text': MessageSquareText,
+    'bot': Bot,
+    'circle-dot': CircleDot,
+    'octagon-x': OctagonX,
+    'check-check': CheckCheck,
+    'map': Map,
+    'calendar-clock': CalendarClock,
+    'hand': Hand,
+    'calculator': Calculator,
+    'scan-search': ScanSearch,
+    'timer': Timer,
+    'loader': Loader,
+    'arrow-up': ArrowUp,
+};
+
+export default function Ikon({ nama, size, strokeWidth = 1.9, ...props }) {
+    const Komponen = PETA[nama];
+    if (!Komponen) return null;
+    return <Komponen size={size} strokeWidth={strokeWidth} {...props} />;
+}
+
+/** Avatar toko: ikon warung di bulatan, warnanya mengikuti status (§3.2). */
+export function AvatarToko({ status, className = '', ...props }) {
+    const warna = { janggal: 'w', belum_lapor: 'n', disetujui: 'k', terkirim: 'k' }[status] ?? '';
+    return (
+        <span className={`av ${warna} ${className}`} aria-hidden="true" {...props}>
+            <Store strokeWidth={2} />
+        </span>
+    );
+}

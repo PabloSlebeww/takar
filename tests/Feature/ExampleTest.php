@@ -2,18 +2,34 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_returns_a_successful_response(): void
-    {
-        $response = $this->get('/');
+    use RefreshDatabase;
 
-        $response->assertStatus(200);
+    public function test_halaman_utama_mengarah_ke_beranda(): void
+    {
+        $this->get('/')->assertRedirect('/beranda');
+    }
+
+    public function test_beranda_memuat_ringkasan_contoh(): void
+    {
+        // Tahap frontend: Beranda terbuka tanpa login.
+        $this->get('/beranda')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard/Index')
+                ->where('ringkasan.siapDitagih', 5038000)
+                ->where('ringkasan.terjualPcs', 412)
+                ->where('ringkasan.belumDibayar', 2140000)
+                ->where('ringkasan.tagihanTelat', 2)
+                ->where('titipan.persenTerjual', 63)
+                ->has('toko', 15)
+                ->has('tugas', 4)
+                ->where('tugas.3.toko.nama', 'Koperasi Karyawan Sinar')
+                ->where('aplikasi.badge.persetujuan', 12)
+            );
     }
 }

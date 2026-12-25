@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\GudangSesi;
+use App\Support\Ringkasan;
+use App\Support\Rupiah;
+use App\Support\Siklus;
+use App\Support\Tanggal;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Beranda (layar 2 PRD, DESIGN.md §6.2). Semua angka dari Siklus lewat Ringkasan, jadi ikut berubah
+ * begitu laporan disimpan, tagihan disetujui, atau ditandai lunas.
+ */
+class DashboardController extends Controller
+{
+    /** Toko yang sudah lapor dan tagihannya tidak ditolak: dasar angka penjualan. */
+    private const SIAP = ['siap', 'ok', 'kirim', 'lunas'];
+
+    public function __invoke(GudangSesi $gudang, Ringkasan $ringkasan): Response
+    {
+        $d = $gudang->semua();
+        $periode = $ringkasan->periode();
+        $lalu = Siklus::geser($periode, -1);
+        $toko = array_filter($ringkasan->toko($periode), fn ($t) => $t['status'] !== 'kosong');
+        $siap = array_filter($toko, fn ($t) => in_array($t['status'], self::SIAP, true));
+        $harga = array_column($d['produk'], 'hargaSetor', 'id');
+
+        $siapDitagih = array_sum(array_map(fn ($t) => $t['rekap']['total'], $siap));
+        $siapLalu = array_sum(array_map(fn ($tid) => $d['tagihan'][$tid.'|'.$lalu]['total'] ?? 0, array_keys($siap)));
+        $terbuka = $ringkasan->tagihanTerbuka();
+        $telat = array_values(array_filter($terbuka, fn ($t) => $t['keadaan'] === 'telat'));
+
+        // Penjualan per produk dan titipan terjual, hanya dari toko yang sudah lapor.
+        $produk = array_values(array_filter($d['produk'], fn ($p) => $p['diarsipkan'] === null));
+        $perProduk = array_map(function (array $p) use ($siap, $harga) {
+            $terjual = $sisa = $laku = 0;
+            foreach ($siap as $t) {
+                $b = $t['rekap']['baris'][$p['id']] ?? null;
+                if ($b) {
+                    $terjual += $b['terjual'];
+                    $sisa += $b['sisa'];
+                    $laku += $b['terjual'] > 0 ? 1 : 0;
+                }
+            }
+
+            return [
+                'id' => $p['id'],
+                'nama' => $p['namaPendek'] ?: $p['nama'],
+                'namaLengkap' => $p['nama'],
+                'ikon' => $p['ikon'],
+                'terjual' => $terjual,
+                'sisa' => $sisa,
+                'rupiah' => $terjual * $harga[$p['id']],
+                'persenLaku' => (int) round($terjual / max(1, $terjual + $sisa) * 100),
+                'tokoLaku' => $laku,
+            ];
+        }, $produk);
+
+        $totalTerjual = array_sum(array_column($perProduk, 'terjual'));
+        $totalSisa = array_sum(array_column($perProduk, 'sisa'));
+
+        $daftarToko = [];
+        foreach ($toko as $tid => $t) {
+            $daftarToko[] = ['id' => $tid, 'nama' => $d['toko'][$tid]['nama'], 'area' => $d['toko'][$tid]['area'], 'status' => $t['status'] === 'data_kurang' ? 'belum_lapor' : $t['status']];
+        }
+
+        return Inertia::render('Dashboard/Index', [
+            'periode' => ['kode' => $periode, 'nama' => Siklus::namaBulan($periode)],
+            'ringkasan' => [
+                'siapDitagih' => $siapDitagih,
+                'tokoSiap' => count($siap),
+                'perubahanPersen' => $siapLalu ? (int) round(($siapDitagih - $siapLalu) / $siapLalu * 100) : 0,
+                'terjualPcs' => $totalTerjual,
+                'belumDibayar' => array_sum(array_column($terbuka, 'total')),
+                'tagihanTelat' => count($telat),
+            ],
+            'toko' => $daftarToko,
+            'titipan' => [
+                'persenTerjual' => (int) round($totalTerjual / max(1, $totalTerjual + $totalSisa) * 100),
+                'sisaPcs' => $totalSisa,
+            ],
+            'produk' => $perProduk,
+            'tugas' => $this->tugas($d, $toko, $telat),
+            'agen' => $this->agen($gudang, $toko, $d),
+        ]);
+    }
+
+    /** Kartu Agen: tugas tagih terakhir dan catatan singkatnya. */
+    private function agen(GudangSesi $gudang, array $toko, array $d): array
+    {
+        $tugas = array_values(array_filter($gudang->tugas(), fn ($t) => $t['jenis'] === 'tagih'))[0] ?? null;
+        $hitung = fn (array $s) => count(array_filter($toko, fn ($t) => in_array($t['status'], $s, true)));
+        $catatan = [['jenis' => 'ok', 'teks' => $hitung(self::SIAP).' toko sudah direkap']];
+        if ($n = $hitung(['janggal'])) {
+            $catatan[] = ['jenis' => 'janggal', 'teks' => $n.' toko ditahan karena selisih janggal'];
+        }
+        $berhenti = array_keys(array_filter(Siklus::rekomendasi($d, $gudang->periodeBerjalan()), fn ($u) => $u['berhenti']));
+        if ($berhenti) {
+            $catatan[] = ['jenis' => 'turun', 'teks' => $d['toko'][$berhenti[0]]['nama'].' sepi 3 bulan'];
+        } elseif ($n = $hitung(['belum_lapor', 'data_kurang'])) {
+            $catatan[] = ['jenis' => 'janggal', 'teks' => $n.' toko belum lapor'];
+        }
+
+        return [
+            'tugasId' => $tugas['id'] ?? null,
+            'langkahTerpakai' => $tugas ? count($tugas['langkah']) : 0,
+            'batasLangkah' => 8,
+            'menunggu' => $hitung(['siap']),
+            'catatan' => $catatan,
+            'href' => $tugas ? route('agen.show', $tugas['id']) : route('agen.index'),
+        ];
+    }
+
+    /**
+     * Kartu "Perlu tindakan" (§4.7): janggal, lalu belum lapor, lalu satu tagihan telat yang paling lama.
+     * `href` = layar tujuan di aplikasi; `tautan` = aksi di luar aplikasi (wa.me).
+     */
+    private function tugas(array $d, array $toko, array $telat): array
+    {
+        $ringkas = fn (int $id, string $status) => ['id' => $id, 'nama' => $d['toko'][$id]['nama'], 'area' => $d['toko'][$id]['area'], 'status' => $status];
+        $tugas = [];
+        foreach ($toko as $tid => $t) {
+            if ($t['status'] === 'janggal') {
+                $tugas[] = ['id' => 'janggal-'.$tid, 'jenis' => 'janggal', 'toko' => $ringkas($tid, 'janggal'), 'judul' => 'Periksa selisih', 'ikon' => 'scale',
+                    'keterangan' => 'Sisa + retur lebih '.($t['rekap']['lapor'] - $t['rekap']['stok']).' pcs dari stok', 'ikonKeterangan' => 'triangle-alert', 'label' => 'Ditahan',
+                    'href' => route('persetujuan.index', ['toko' => $tid])];
+            }
+        }
+        foreach ($toko as $tid => $t) {
+            if (in_array($t['status'], ['belum_lapor', 'data_kurang'], true)) {
+                $lalu = $d['laporan'][$tid.'|'.Siklus::geser($t['rekap']['periode'], -1)]['dikonfirmasi'] ?? null;
+                $tugas[] = ['id' => 'belum-'.$tid, 'jenis' => 'belum_lapor', 'toko' => $ringkas($tid, 'belum_lapor'), 'judul' => 'Isi laporan sisa', 'ikon' => 'scan-line',
+                    'keterangan' => $lalu ? 'Terakhir lapor '.Tanggal::sedang($lalu) : 'Belum pernah lapor', 'ikonKeterangan' => 'calendar', 'label' => 'Belum lapor',
+                    'href' => route('laporan.isi', ['toko' => $tid])];
+            }
+        }
+        // Beranda cukup memuat satu tugas telat (yang paling lama); sisanya ada di Tagihan.
+        if ($telat !== []) {
+            $t = $telat[0];
+            $tugas[] = ['id' => 'telat-'.$t['tokoId'], 'jenis' => 'telat', 'toko' => $ringkas($t['tokoId'], 'siap'), 'judul' => 'Tagih ulang '.Siklus::namaBulan($t['periode']), 'ikon' => 'hourglass',
+                'keterangan' => Rupiah::tulis($t['total']).', telat '.$t['telatHari'].' hari', 'ikonKeterangan' => 'clock', 'label' => 'Telat bayar',
+                'href' => route('tagihan.index', ['periode' => $t['periode'], 'toko' => $t['tokoId']])];
+        }
+
+        return $tugas;
+    }
+}

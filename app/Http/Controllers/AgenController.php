@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\AgenTakar;
+use App\Support\GudangSesi;
+use App\Support\Ringkasan;
+use App\Support\Rupiah;
+use App\Support\Siklus;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Agen (layar 8 dan 9 PRD, DESIGN.md §6.8, §6.9): perintah satu kalimat, lalu detail tugas dengan pulau titipan 3D.
+ * Agen tahap frontend = AgenTakar (deterministik). Polling detail tiap 2 dtk selama tugas berjalan.
+ */
+class AgenController extends Controller
+{
+    /** Pulau 3D punya 15 tempat warung. */
+    private const MAKS_WARUNG = 15;
+
+    public function index(GudangSesi $gudang): Response
+    {
+        $d = $gudang->semua();
+        $berjalan = Siklus::namaBulan($gudang->periodeBerjalan());
+
+        return Inertia::render('Agen/Index', [
+            'tugas' => array_map(fn ($t) => [
+                'id' => $t['id'],
+                'instruksi' => $t['instruksi'],
+                'jenis' => $t['jenis'],
+                'status' => $t['status'],
+                'langkah' => count($t['langkah']),
+                'mulai' => $t['mulai'],
+                'hasil' => $t['status'] === 'gagal' ? $t['galat'] : $t['hasil'],
+            ], $gudang->tugas()),
+            'contoh' => array_values(array_unique([
+                'Rekap dan tagih semua toko bulan '.$berjalan,
+                'Berapa yang harus dikirim ke tiap toko bulan '.Siklus::namaBulan(Siklus::geser($gudang->periodeBerjalan(), 1)).'?',
+                'Rekap dan tagih semua toko bulan '.Siklus::namaBulan(Siklus::geser($gudang->periodeBerjalan(), -1)),
+            ])),
+            'batas' => AgenTakar::BATAS_LANGKAH,
+            'jumlahToko' => count(array_filter($d['toko'], fn ($t) => $t['diarsipkan'] === null)),
+        ]);
+    }
+
+    public function store(Request $request, GudangSesi $gudang): RedirectResponse
+    {
+        $request->merge(['instruksi' => trim(preg_replace('/\s+/', ' ', (string) $request->input('instruksi')))]);
+        $isi = $request->validate(
+            ['instruksi' => ['required', 'string', 'min:6', 'max:200']],
+            [
+                'instruksi.required' => 'Tulis perintah untuk agen, misalnya "Rekap dan tagih semua toko bulan Desember".',
+                'instruksi.min' => 'Perintahnya terlalu pendek. Sebutkan apa yang dikerjakan dan bulannya.',
+                'instruksi.max' => 'Perintah paling panjang 200 huruf.',
+            ],
+        );
+        // Satu tugas berjalan pada satu waktu, supaya dua tugas tidak menulis draf yang sama.
+        $jalan = collect($gudang->tugas())->firstWhere('status', 'jalan');
+        if ($jalan) {
+            return to_route('agen.show', $jalan['id'])->with('toast', 'Agen masih mengerjakan tugas #'.$jalan['id'].'. Tunggu sampai selesai.');
+        }
+        $t = $gudang->mulaiTugas($isi['instruksi']);
+
+        return to_route('agen.show', $t['id']);
+    }
+
+    public function show(int $id, GudangSesi $gudang): Response
+    {
+        $t = $gudang->cariTugas($id);
+        abort_if($t === null, 404);
+        $d = $gudang->semua();
+        $nama = fn (int $tid) => $d['toko'][$tid]['nama'] ?? 'Toko #'.$tid;
+
+        $toko = [];
+        $sumber = null;
+        if ($t['jenis'] === 'tagih') {
+            $sumber = $t['periode'];
+            foreach (Siklus::rekap($d, $sumber) as $tid => $r) {
+                if ($r['status'] === 'kosong') {
+                    continue;
+                }
+                $tg = $d['tagihan'][$tid.'|'.$sumber] ?? null;
+                [$lane, $nada, $teks, $alasan] = match (true) {
+                    $r['status'] === 'siap' && ($tg['status'] ?? null) === 'rejected' => [2, 'w', 'Tagihan ditolak: '.($tg['alasanTolak'] ?? 'perlu dicek'), 'Tagihan ditolak Ibu'],
+                    $r['status'] === 'siap' => [1, 'k', 'Laku '.$r['pcs'].' pcs · '.Rupiah::tulis($r['total']), null],
+                    $r['status'] === 'janggal' => [2, 'w', 'Sisa + retur '.$r['lapor'].', padahal stok awal + kirim cuma '.$r['stok'], 'Selisih janggal, tagihan ditahan'],
+                    default => [3, 'n', 'Belum lapor, tidak ikut ditagih', 'Belum lapor, stok tidak dianggap 0'],
+                };
+                $toko[] = ['id' => $tid, 'nama' => $nama($tid), 'lane' => $lane, 'tolak' => $alasan === 'Tagihan ditolak Ibu', 'nada' => $nada, 'teks' => $teks,
+                    'alasan' => $alasan, 'pcs' => $r['pcs'], 'total' => $r['total'], 'lapor' => $r['lapor'], 'stok' => $r['stok'], 'status' => $r['status']];
+            }
+        } elseif ($t['jenis'] === 'rekomendasi') {
+            $sumber = Siklus::geser($t['periode'], -1);
+            foreach (Siklus::rekomendasi($d, $sumber) as $tid => $u) {
+                [$lane, $nada, $teks, $alasan] = match (true) {
+                    $u['berhenti'] => [2, 'w', 'Sepi tiga bulan, disarankan berhenti titip', 'Laku di bawah 30% tiga bulan'],
+                    $u['baris'] !== [] => [1, 'k', 'Usul '.$u['jan'].' pcs, bulan lalu '.$u['des'], null],
+                    default => [3, 'n', 'Belum bisa dihitung, laporan belum ada atau ditahan', 'Laporan belum ada atau ditahan'],
+                };
+                $toko[] = ['id' => $tid, 'nama' => $nama($tid), 'lane' => $lane, 'tolak' => false, 'nada' => $nada, 'teks' => $teks, 'alasan' => $alasan,
+                    'pcs' => $u['jan'], 'total' => 0, 'lapor' => 0, 'stok' => 0, 'status' => $u['berhenti'] ? 'berhenti' : ($u['baris'] !== [] ? 'siap' : 'belum_lapor')];
+            }
+        }
+        $lebih = max(0, count($toko) - self::MAKS_WARUNG);
+        $toko = array_slice($toko, 0, self::MAKS_WARUNG);
+
+        // Tindak lanjut untuk toko yang tidak ikut ditagih (WA atau isi dari foto).
+        $usaha = $d['pengaturan']['usaha'];
+        $pemilik = $d['pengaturan']['nama'];
+        foreach ($toko as &$x) {
+            $wa = $d['toko'][$x['id']]['wa'] ?? null;
+            $bulan = $sumber ? Siklus::namaBulan($sumber) : '';
+            $x['aksi'] = match (true) {
+                $x['lane'] !== 2 && $x['lane'] !== 3 => null,
+                $t['jenis'] === 'tagih' && $x['status'] === 'janggal' && $wa => ['jenis' => 'wa', 'label' => 'Tanyakan lewat WA',
+                    'href' => Ringkasan::wa($wa, "Halo {$x['nama']}, laporan sisa {$bulan} sepertinya belum cocok (sisa + retur {$x['lapor']}, stok awal + kiriman {$x['stok']}). Boleh dicek lagi? Terima kasih. {$pemilik}")],
+                $t['jenis'] === 'tagih' && $x['lane'] === 3 => ['jenis' => 'foto', 'label' => 'Isi laporan '.$x['nama'], 'href' => route('laporan.isi', $x['id'])],
+                $t['jenis'] === 'tagih' && $x['tolak'] => ['jenis' => 'link', 'label' => 'Buka persetujuan', 'href' => route('persetujuan.index')],
+                $t['jenis'] === 'rekomendasi' => ['jenis' => 'link', 'label' => 'Lihat usulan kiriman', 'href' => route('rekomendasi.index')],
+                default => null,
+            };
+        }
+        unset($x);
+
+        $draf = $t['jenis'] === 'tagih'
+            ? array_filter($d['tagihan'], fn ($g) => $g['periode'] === $t['periode'] && $g['status'] === 'draft')
+            : [];
+        $legenda = $t['jenis'] === 'rekomendasi'
+            ? ['Belum dicek', 'Usul dihitung', 'Disarankan berhenti', 'Belum bisa dihitung']
+            : ['Belum dicek', 'Siap ditagih', 'Perlu dicek', 'Belum lapor'];
+
+        return Inertia::render('Agen/Show', [
+            'tugas' => [
+                'id' => $t['id'],
+                'instruksi' => $t['instruksi'],
+                'jenis' => $t['jenis'],
+                'periode' => $t['periode'],
+                'bulan' => $sumber ? Siklus::namaBulan($sumber) : null,
+                'status' => $t['status'],
+                'langkah' => $t['langkah'],
+                'langkahSelesai' => $t['langkahSelesai'],
+                'mulai' => $t['mulai'],
+                'hasil' => $t['hasil'],
+                'galat' => $t['galat'],
+                'batas' => AgenTakar::BATAS_LANGKAH,
+            ],
+            'toko' => $toko,
+            'lebih' => $lebih,
+            'legenda' => $legenda,
+            'serah' => [
+                'draf' => count($draf),
+                'total' => array_sum(array_column($draf, 'total')),
+                'ditahan' => count(array_filter($toko, fn ($x) => $x['lane'] === 2)),
+                'belum' => count(array_filter($toko, fn ($x) => $x['lane'] === 3)),
+            ],
+            'usaha' => $usaha,
+        ]);
+    }
+
+    public function lewati(int $id, GudangSesi $gudang): RedirectResponse
+    {
+        $gudang->lewatiTugas($id);
+
+        return back();
+    }
+}
