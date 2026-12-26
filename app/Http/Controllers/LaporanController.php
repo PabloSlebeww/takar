@@ -190,9 +190,14 @@ class LaporanController extends Controller
     {
         $foto = session('takar.foto.'.$toko) ?? abort(404);
         $baca = $this->bacaDariDisk($this->dasar($toko)['baris'], $foto['berkas']);
+        $alamat = to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks()));
+        // Baca ulang yang gagal (kuota habis, layanan AI mati) tidak membuang bacaan sebelumnya yang berhasil.
+        if (isset($baca['galat']) && ($foto['baca']['baris'] ?? []) !== []) {
+            return $alamat->with('toast', $baca['galat'].' Bacaan sebelumnya tetap dipakai.');
+        }
         session()->put('takar.foto.'.$toko, [...$foto, 'ulang' => $foto['ulang'] + 1, 'baca' => $baca]);
 
-        return to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks()));
+        return $alamat;
     }
 
     /**

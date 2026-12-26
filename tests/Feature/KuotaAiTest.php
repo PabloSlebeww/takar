@@ -37,7 +37,7 @@ class KuotaAiTest extends TestCase
     private function palsuFoto(): void
     {
         config(['takar.llm.key' => 'kunci-uji']);
-        Http::fake(['*/chat/completions' => Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => '{"baris":[]}']]]])]);
+        Http::fake(['*/chat/completions' => Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => '{"baris":[{"produk_id":null,"teks":"Blado","sisa":1,"retur":0,"yakin":true}]}']]]])]);
     }
 
     private function habiskan(): void

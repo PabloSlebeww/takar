@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Agent\AgenBerhenti;
 use App\Agent\AlatAgen;
 use App\Agent\TugasBerjalan;
 use App\Jobs\JalankanTugasAgen;
@@ -587,8 +588,11 @@ final class Gudang
         });
     }
 
-    /** Tugas yang masih "jalan" selama ini dianggap mati (job timeout 300 dtk + jeda antrean). */
-    private const TUGAS_BASI_DETIK = 360;
+    /**
+     * Tugas "jalan" tanpa kegiatan (langkah tercatat atau runner mulai, kolom updated_at) selama ini dianggap mati:
+     * worker tidak menyala sama sekali. Job yang mati di tengah ditandai gagal lewat failed() setelah retry_after.
+     */
+    private const TUGAS_BASI_DETIK = 600;
 
     public const GALAT_SERVER = 'Agen berhenti karena galat server. Jalankan lagi.';
 
@@ -625,18 +629,39 @@ final class Gudang
         return $this->cariTugas($nomor);
     }
 
-    /** Catat satu langkah agen begitu selesai (polling halaman Agen langsung melihatnya); jenis dan bulan tugas ikut diperbarui bila diberikan. */
+    /**
+     * Catat satu langkah agen begitu selesai (polling halaman Agen langsung melihatnya); jenis dan bulan tugas
+     * ikut diperbarui bila diberikan. Juga menandai kegiatan terakhir tugas (updated_at).
+     *
+     * @throws AgenBerhenti tugas sudah diakhiri dari luar (tugas basi, job gagal)
+     */
     public function tulisLangkahAgen(int $nomor, array $l, ?string $jenis = null, ?string $periode = null): void
     {
-        $tid = DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->value('id');
-        DB::table('agent_steps')->insert([
-            'agent_task_id' => $tid, 'urutan' => $l['urutan'], 'tool' => $l['tool'], 'judul' => $l['judul'], 'input_json' => json_encode($l['input']),
-            'output_json' => json_encode($l['output']), 'ringkas' => $l['ringkas'], 'durasi_ms' => $l['durasiMs'],
-        ]);
-        if ($jenis !== null) {
-            DB::table('agent_tasks')->where('id', $tid)->update(['jenis' => $jenis, 'periode' => $periode, 'updated_at' => now()]);
+        $this->transaksi(function () use ($nomor, $l, $jenis, $periode) {
+            $tid = $this->tugasMasihJalan($nomor);
+            DB::table('agent_steps')->insert([
+                'agent_task_id' => $tid, 'urutan' => $l['urutan'], 'tool' => $l['tool'], 'judul' => $l['judul'], 'input_json' => json_encode($l['input']),
+                'output_json' => json_encode($l['output']), 'ringkas' => $l['ringkas'], 'durasi_ms' => $l['durasiMs'],
+            ]);
+            DB::table('agent_tasks')->where('id', $tid)->update([...($jenis !== null ? ['jenis' => $jenis, 'periode' => $periode] : []), 'updated_at' => now()]);
+        });
+    }
+
+    /** Tandai runner mulai bekerja (kegiatan terakhir). @return bool false bila tugas sudah tidak berjalan */
+    public function mulaiJalankanTugas(int $nomor): bool
+    {
+        return DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->where('status', 'jalan')->update(['updated_at' => now()]) > 0;
+    }
+
+    /** @return int id tugas, dikunci sampai transaksi selesai @throws AgenBerhenti tugas sudah diakhiri */
+    private function tugasMasihJalan(int $nomor): int
+    {
+        $t = DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->lockForUpdate()->first(['id', 'status']);
+        if ($t === null || $t->status !== 'jalan') {
+            throw new AgenBerhenti('Tugas sudah diakhiri.');
         }
-        $this->lupakan();
+
+        return (int) $t->id;
     }
 
     /**
@@ -651,6 +676,7 @@ final class Gudang
     public function tulisDrafAgen(int $nomor, array $argumen): array
     {
         return $this->transaksi(function () use ($nomor, $argumen) {
+            $this->tugasMasihJalan($nomor);
             $periode = AlatAgen::periode($argumen);
             $d = $this->muat();
             $mulai = (string) DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->value('mulai_at');
@@ -684,15 +710,16 @@ final class Gudang
         });
     }
 
+    /** Batas updated_at (ditulis now() oleh Laravel/Gudang) untuk tugas basi. */
     private function batasBasi(): string
     {
-        return now('Asia/Jakarta')->subSeconds(self::TUGAS_BASI_DETIK)->toDateTimeString();
+        return now()->subSeconds(self::TUGAS_BASI_DETIK)->toDateTimeString();
     }
 
     /** Tugas yang terlalu lama berjalan (worker mati tanpa sempat menandainya) ditulis gagal. */
     private function tandaiTugasBasi(): void
     {
-        foreach (DB::table('agent_tasks')->where('user_id', $this->uid())->where('status', 'jalan')->where('mulai_at', '<', $this->batasBasi())->pluck('nomor') as $n) {
+        foreach (DB::table('agent_tasks')->where('user_id', $this->uid())->where('status', 'jalan')->where('updated_at', '<', $this->batasBasi())->pluck('nomor') as $n) {
             $this->akhiriTugas((int) $n, 'gagal', '', self::GALAT_SERVER);
         }
     }
@@ -704,7 +731,8 @@ final class Gudang
     private function keadaanTugas(array $t): array
     {
         [$status, $galat] = [$t['status'], $t['galat']];
-        if ($status === 'jalan' && $t['mulai'] < $this->batasBasi()) {
+        $aktif = fn () => (string) DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $t['id'])->value('updated_at');
+        if ($status === 'jalan' && $aktif() < $this->batasBasi()) {
             [$status, $galat] = ['gagal', self::GALAT_SERVER];
         }
         if ($status === 'menunggu') {

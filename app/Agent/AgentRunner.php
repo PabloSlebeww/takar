@@ -20,12 +20,6 @@ final class AgentRunner
 {
     private const BATAS = AgenTakar::BATAS_LANGKAH;
 
-    /** Tool yang menentukan jenis tugas (dan bulannya) begitu dipanggil. */
-    private const JENIS_ALAT = [
-        'hitung_rekap' => 'tagih', 'cek_selisih' => 'tagih', 'buat_draf_invoice' => 'tagih', 'ajukan_persetujuan' => 'tagih',
-        'hitung_rekomendasi' => 'rekomendasi',
-    ];
-
     public function __construct(private readonly LlmClient $llm) {}
 
     public function jalankan(int $userId, int $taskId): void
@@ -36,10 +30,13 @@ final class AgentRunner
         }
         $nomor = (int) $tugas->nomor;
         $g = Gudang::untuk($userId);
+        if (! $g->mulaiJalankanTugas($nomor)) {
+            return;
+        }
         $pesan = [['role' => 'system', 'content' => $this->prompt($g)], ['role' => 'user', 'content' => $tugas->instruksi]];
         $langkah = 0;
         $draf = null; // bulan draf tagihan yang sudah ditulis tugas ini
-        $jenis = null;
+        [$jenis, $periodeTugas] = ['umum', null];
         $tanda = microtime(true);
 
         try {
@@ -55,7 +52,7 @@ final class AgentRunner
                     }
                     if ($draf !== null) {
                         // Model lupa memanggil ajukan_persetujuan: draf sudah tertulis, jadi tetap menunggu keputusan pemilik.
-                        $g->akhiriTugas($nomor, 'menunggu', AgenTakar::kalimatTagih(Gudang::untuk($userId)->semua(), $draf, $this->drafMilik($userId, $nomor, $draf)), null);
+                        $this->akhiriTagih($userId, $nomor, $draf);
 
                         return;
                     }
@@ -92,18 +89,23 @@ final class AgentRunner
                     if ($tool === 'buat_draf_invoice') {
                         $draf = $periode;
                     }
-                    // Jenis dan bulan ditetapkan tool penentu pertama; draf tagihan selalu menang (status menunggu dihitung dari bulan itu).
-                    $ubah = isset(self::JENIS_ALAT[$tool]) && ($jenis === null || $tool === 'buat_draf_invoice');
-                    if ($ubah) {
-                        $jenis = self::JENIS_ALAT[$tool];
-                    }
+                    // Tagih hanya bila draf tagihan benar-benar ditulis; usulan bila hitung_rekomendasi; selain itu pertanyaan
+                    // ("umum") dengan bulan dari tool pertama yang memakai bulan. Pertanyaan tidak menyamar sebagai tugas tagih.
+                    [$jenisBaru, $periodeBaru] = match (true) {
+                        $tool === 'buat_draf_invoice' => ['tagih', $periode],
+                        $tool === 'hitung_rekomendasi' && $jenis !== 'tagih' => ['rekomendasi', $periode],
+                        $jenis === 'umum' && $periodeTugas === null && $periode !== null => ['umum', $periode],
+                        default => [$jenis, $periodeTugas],
+                    };
+                    $ubah = [$jenisBaru, $periodeBaru] !== [$jenis, $periodeTugas];
+                    [$jenis, $periodeTugas] = [$jenisBaru, $periodeBaru];
                     $kini = microtime(true);
                     $g->tulisLangkahAgen($nomor, ['urutan' => $langkah, 'tool' => $tool, 'judul' => $h['judul'], 'input' => $h['input'], 'output' => $h['output'],
-                        'ringkas' => $h['ringkas'], 'durasiMs' => (int) round(($kini - $tanda) * 1000)], $ubah ? $jenis : null, $ubah ? $periode : null);
+                        'ringkas' => $h['ringkas'], 'durasiMs' => (int) round(($kini - $tanda) * 1000)], $ubah ? $jenis : null, $ubah ? $periodeTugas : null);
                     $tanda = $kini;
 
                     if ($h['berhenti'] === 'menunggu') {
-                        $g->akhiriTugas($nomor, 'menunggu', AgenTakar::kalimatTagih(Gudang::untuk($userId)->semua(), $draf, $this->drafMilik($userId, $nomor, $draf)), null);
+                        $this->akhiriTagih($userId, $nomor, $draf);
 
                         return;
                     }
@@ -138,6 +140,16 @@ final class AgentRunner
         }
 
         return AlatAgen::jalankan('ajukan_persetujuan', Gudang::untuk($userId)->semua(), $argumen);
+    }
+
+    /** Akhir tugas tagih: menunggu keputusan pemilik bila ada draf milik tugas ini; selain itu selesai dengan kalimat jujur. */
+    private function akhiriTagih(int $userId, int $nomor, string $periode): void
+    {
+        $g = Gudang::untuk($userId);
+        $n = $this->drafMilik($userId, $nomor, $periode);
+        $n > 0
+            ? $g->akhiriTugas($nomor, 'menunggu', AgenTakar::kalimatTagih($g->semua(), $periode, $n), null)
+            : $g->akhiriTugas($nomor, 'selesai', 'Tidak ada tagihan '.Siklus::namaBulan($periode).' yang perlu diputuskan lagi.', null);
     }
 
     private function drafMilik(int $userId, int $nomor, string $periode): int

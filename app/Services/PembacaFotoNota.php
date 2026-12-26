@@ -70,6 +70,11 @@ class PembacaFotoNota
             ];
         }
 
+        // Tidak ada baris (foto buram, foto rak): galat, bukan bacaan kosong yang membuat semua produk tampak laku.
+        if ($baris === []) {
+            throw new LlmGagal(self::GAGAL_BACA);
+        }
+
         return ['baris' => $baris, 'detik' => round(microtime(true) - $mulai, 1)];
     }
 

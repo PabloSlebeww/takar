@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\LlmGagal;
 use App\Services\PembacaFotoNota;
 use App\Support\Gudang;
+use App\Support\PembacaNota;
 use App\Support\Siklus;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -51,7 +54,7 @@ class PembacaFotoNotaTest extends TestCase
 
     public function test_permintaan_berisi_gambar_daftar_produk_dan_format_json(): void
     {
-        $this->jawab([]);
+        $this->jawab([['produk_id' => 1, 'teks' => 'Blado 3', 'sisa' => 3, 'retur' => 0, 'yakin' => true]]);
         $this->baca();
 
         Http::assertSent(function (Request $r) {
@@ -104,19 +107,34 @@ class PembacaFotoNotaTest extends TestCase
 
     public function test_jawaban_bukan_json_atau_kosong_menjadi_galat_yang_jelas(): void
     {
-        foreach (['   ', 'maaf saya tidak bisa', '{"lain":1}'] as $isi) {
-            Http::swap(new \Illuminate\Http\Client\Factory);
+        // {"baris":[]} (foto buram atau foto rak) juga galat: tanpa ini semua produk terisi sisa 0 = semua laku.
+        foreach (['   ', 'maaf saya tidak bisa', '{"lain":1}', '{"baris":[]}', '{"baris":["x"]}'] as $isi) {
+            Http::swap(new Factory);
             $this->jawab($isi);
             try {
                 $this->baca();
                 $this->fail('tidak ada galat untuk '.$isi);
-            } catch (\App\Services\LlmGagal $e) {
+            } catch (LlmGagal $e) {
                 $this->assertSame('AI tidak bisa membaca foto ini. Coba foto yang lebih terang, atau isi manual.', $e->getMessage());
             }
         }
     }
 
     // ─── Alur laporan ──────────────────────────────────────────────────
+
+    public function test_baca_ulang_yang_gagal_tidak_membuang_bacaan_yang_baik(): void
+    {
+        Storage::fake('laporan');
+        [$toko, $produk] = $this->tokoBelumLapor($this->masukDenganDataContoh());
+        Http::fakeSequence('api.deepseek.com/*')
+            ->push(['choices' => [['message' => ['role' => 'assistant', 'content' => json_encode(['baris' => [['produk_id' => $produk[0], 'teks' => 'Blado', 'sisa' => 3, 'retur' => 0, 'yakin' => true]]])]]]])
+            ->push([], 500);
+        $this->post(route('laporan.unggah', $toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect();
+
+        $this->post(route('laporan.baca-ulang', $toko))->assertSessionHas('toast', 'Layanan AI sedang bermasalah (kode 500). Bacaan sebelumnya tetap dipakai.');
+
+        $this->get(route('laporan.foto', $toko))->assertInertia(fn ($p) => $p->where('baca.baris.0.sisa', 3)->missing('baca.galat'));
+    }
 
     private function tokoBelumLapor(User $u): array
     {
@@ -169,6 +187,6 @@ class PembacaFotoNotaTest extends TestCase
 
     public function test_pembaca_tiruan_sudah_dihapus(): void
     {
-        $this->assertFalse(class_exists(\App\Support\PembacaNota::class));
+        $this->assertFalse(class_exists(PembacaNota::class));
     }
 }

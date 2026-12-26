@@ -98,6 +98,57 @@ class AgentRunnerTest extends TestCase
         $this->get(route('agen.show', 25))->assertInertia(fn ($page) => $page->where('tugas.jenis', 'rekomendasi')->has('toko', 15));
     }
 
+    public function test_pertanyaan_dengan_hitung_rekap_bukan_tugas_tagih(): void
+    {
+        $this->palsuAgen([self::tool('hitung_rekap', ['periode' => '2026-12']), self::tool('ringkas', ['kalimat' => 'Total Desember Rp 5.038.000 dari 12 toko.'])]);
+        $this->mulai('Berapa total tagihan Desember?');
+
+        $t = $this->tugas();
+        $this->assertSame(['selesai', 'umum', '2026-12', 'Total Desember Rp 5.038.000 dari 12 toko.'], [$t->status, $t->jenis, $t->periode, $t->hasil]);
+        // Pilihan "Rekap dan tagih Desember" tetap menunjuk tugas tagih #24, bukan pertanyaan ini.
+        $this->get(route('agen.index'))->assertInertia(fn ($page) => $page->where('pilihan.tagih.0.tugas.id', 24));
+    }
+
+    public function test_tanpa_draf_baru_tugas_tagih_selesai_dengan_kalimat_jujur(): void
+    {
+        DB::table('invoices')->where('user_id', $this->uid)->where('periode', '2026-12')->where('status', 'draft')->update(['status' => 'approved']);
+        $this->palsuAgen(self::jalurTagih('2026-12'));
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+
+        $t = $this->tugas();
+        $this->assertSame(['selesai', 'tagih', 'Tidak ada tagihan Desember yang perlu diputuskan lagi.'], [$t->status, $t->jenis, $t->hasil]);
+        $this->assertTrue(DB::table('audit_logs')->where('agent_task_id', $t->id)->where('aksi', 'tugas.selesai')->exists());
+    }
+
+    public function test_tugas_yang_sudah_diakhiri_tidak_ditulisi_lagi(): void
+    {
+        $jalur = self::jalurTagih('2026-12');
+        // Tugas diakhiri dari luar (tugas basi / job gagal) saat agen masih bekerja.
+        $jalur[3] = function () use ($jalur) {
+            DB::table('agent_tasks')->where('user_id', $this->uid)->where('nomor', 25)->update(['status' => 'gagal', 'galat' => 'diakhiri']);
+
+            return $jalur[3];
+        };
+        $this->palsuAgen($jalur);
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+
+        $t = $this->tugas();
+        $this->assertSame(['gagal', 'diakhiri'], [$t->status, $t->galat]);
+        $this->assertSame(3, DB::table('agent_steps')->where('agent_task_id', $t->id)->count());
+        $this->assertSame(0, DB::table('invoices')->where('agent_task_id', $t->id)->count());
+        Http::assertSentCount(4);
+    }
+
+    public function test_basi_diukur_dari_kegiatan_terakhir_bukan_waktu_mulai(): void
+    {
+        $this->sisipkanTugasJalan();
+        Carbon::setTestNow(now()->addMinutes(9));
+        // Agen baru saja mencatat langkah: masih hidup walau dimulai 9 menit lalu.
+        DB::table('agent_tasks')->where('user_id', $this->uid)->where('nomor', 25)->update(['updated_at' => now()]);
+
+        $this->get(route('agen.show', 25))->assertInertia(fn ($page) => $page->where('tugas.status', 'jalan'));
+    }
+
     public function test_tool_tak_dikenal_menggagalkan_tugas(): void
     {
         $this->palsuAgen([self::tool('hapus_semua', ['periode' => '2026-12'])]);
@@ -215,7 +266,7 @@ class AgentRunnerTest extends TestCase
     public function test_tugas_jalan_terlalu_lama_dianggap_gagal(): void
     {
         $this->sisipkanTugasJalan();
-        Carbon::setTestNow(now()->addMinutes(7));
+        Carbon::setTestNow(now()->addMinutes(11));
 
         $this->get(route('agen.show', 25))->assertInertia(fn ($page) => $page
             ->where('tugas.status', 'gagal')
