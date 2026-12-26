@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Agent;
+
+use App\Services\LlmClient;
+use App\Services\LlmGagal;
+use App\Support\AgenTakar;
+use App\Support\Gudang;
+use App\Support\Ringkasan;
+use App\Support\Siklus;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Agent loop: model memilih satu tool per giliran (maks 8 panggilan LLM dan 8 langkah), PHP menjalankan tool
+ * itu atas data terbaru dan mencatatnya sebagai langkah. Tidak ada transaksi di sekitar loop: setiap langkah
+ * langsung terlihat oleh polling halaman Agen.
+ */
+final class AgentRunner
+{
+    private const BATAS = AgenTakar::BATAS_LANGKAH;
+
+    /** Tool yang menentukan jenis tugas (dan bulannya) begitu dipanggil. */
+    private const JENIS_ALAT = [
+        'hitung_rekap' => 'tagih', 'cek_selisih' => 'tagih', 'buat_draf_invoice' => 'tagih', 'ajukan_persetujuan' => 'tagih',
+        'hitung_rekomendasi' => 'rekomendasi',
+    ];
+
+    public function __construct(private readonly LlmClient $llm) {}
+
+    public function jalankan(int $userId, int $taskId): void
+    {
+        $tugas = DB::table('agent_tasks')->where('id', $taskId)->where('user_id', $userId)->first();
+        if ($tugas === null || $tugas->status !== 'jalan') {
+            return;
+        }
+        $nomor = (int) $tugas->nomor;
+        $g = Gudang::untuk($userId);
+        $pesan = [['role' => 'system', 'content' => $this->prompt($g)], ['role' => 'user', 'content' => $tugas->instruksi]];
+        $langkah = 0;
+        $draf = null; // bulan draf tagihan yang sudah ditulis tugas ini
+        $jenis = null;
+        $tanda = microtime(true);
+
+        try {
+            for ($panggilan = 1; $panggilan <= self::BATAS; $panggilan++) {
+                $m = $this->llm->chat($pesan, ['tools' => AlatAgen::skema(), 'temperature' => 0, 'max_tokens' => 1000, 'thinking' => ['type' => 'disabled']]);
+                $pesan[] = $m; // utuh, termasuk reasoning_content bila ada
+
+                $panggil = $m['tool_calls'] ?? [];
+                if ($panggil === []) {
+                    $teks = trim((string) ($m['content'] ?? ''));
+                    if ($langkah === 0) {
+                        throw new AgenBerhenti($teks !== '' ? mb_substr($teks, 0, 500) : 'Agen tidak memilih langkah apa pun. Coba tulis perintah yang lebih jelas.');
+                    }
+                    if ($draf !== null) {
+                        // Model lupa memanggil ajukan_persetujuan: draf sudah tertulis, jadi tetap menunggu keputusan pemilik.
+                        $g->akhiriTugas($nomor, 'menunggu', AgenTakar::kalimatTagih(Gudang::untuk($userId)->semua(), $draf, $this->drafMilik($userId, $nomor, $draf)), null);
+
+                        return;
+                    }
+                    if ($teks === '') {
+                        throw new AgenBerhenti('Agen berhenti tanpa jawaban.');
+                    }
+                    // Model menjawab langsung tanpa tool ringkas: jawabannya dicatat sebagai ringkasan.
+                    $panggil = [['id' => 'teks', 'function' => ['name' => 'ringkas', 'arguments' => json_encode(['kalimat' => $teks])]]];
+                }
+
+                foreach ($panggil as $c) {
+                    if ($langkah >= self::BATAS) {
+                        throw new AgenBerhenti('Agen melewati batas '.self::BATAS.' langkah.');
+                    }
+                    $tool = (string) ($c['function']['name'] ?? '');
+                    $argumen = json_decode((string) ($c['function']['arguments'] ?? ''), true);
+                    $argumen = is_array($argumen) ? $argumen : [];
+                    if (! in_array($tool, AlatAgen::DAFTAR, true)) {
+                        throw new AgenBerhenti("Agen memanggil tool \"{$tool}\" yang tidak ada.");
+                    }
+
+                    try {
+                        $h = match ($tool) {
+                            'buat_draf_invoice' => Gudang::untuk($userId)->tulisDrafAgen($nomor, $argumen),
+                            'ajukan_persetujuan' => $this->ajukan($userId, $argumen, $draf),
+                            default => AlatAgen::jalankan($tool, Gudang::untuk($userId)->semua(), $argumen), // data segar tiap langkah
+                        };
+                    } catch (InvalidArgumentException $e) {
+                        throw new AgenBerhenti("Agen mengirim argumen yang salah untuk {$tool}: ".$e->getMessage());
+                    }
+
+                    $langkah++;
+                    $periode = $argumen['periode'] ?? null;
+                    if ($tool === 'buat_draf_invoice') {
+                        $draf = $periode;
+                    }
+                    // Jenis dan bulan ditetapkan tool penentu pertama; draf tagihan selalu menang (status menunggu dihitung dari bulan itu).
+                    $ubah = isset(self::JENIS_ALAT[$tool]) && ($jenis === null || $tool === 'buat_draf_invoice');
+                    if ($ubah) {
+                        $jenis = self::JENIS_ALAT[$tool];
+                    }
+                    $kini = microtime(true);
+                    $g->tulisLangkahAgen($nomor, ['urutan' => $langkah, 'tool' => $tool, 'judul' => $h['judul'], 'input' => $h['input'], 'output' => $h['output'],
+                        'ringkas' => $h['ringkas'], 'durasiMs' => (int) round(($kini - $tanda) * 1000)], $ubah ? $jenis : null, $ubah ? $periode : null);
+                    $tanda = $kini;
+
+                    if ($h['berhenti'] === 'menunggu') {
+                        $g->akhiriTugas($nomor, 'menunggu', AgenTakar::kalimatTagih(Gudang::untuk($userId)->semua(), $draf, $this->drafMilik($userId, $nomor, $draf)), null);
+
+                        return;
+                    }
+                    if ($h['berhenti'] === 'selesai') {
+                        $g->akhiriTugas($nomor, 'selesai', $h['output']['kalimat'], null);
+
+                        return;
+                    }
+                    $pesan[] = ['role' => 'tool', 'tool_call_id' => (string) ($c['id'] ?? ''), 'content' => json_encode(['ringkas' => $h['ringkas'], 'output' => $h['output']], JSON_UNESCAPED_UNICODE)];
+                }
+            }
+
+            throw new AgenBerhenti('Agen melewati batas '.self::BATAS.' langkah.');
+        } catch (AgenBerhenti|LlmGagal $e) {
+            $galat = $e->getMessage();
+            if ($draf !== null) {
+                $galat .= ' Draf tagihan '.Siklus::namaBulan($draf).' yang sudah dibuat tetap ada di Persetujuan.';
+            }
+            $g->akhiriTugas($nomor, 'gagal', '', $galat);
+        }
+    }
+
+    /** ajukan_persetujuan hanya setelah tugas ini menulis draf tagihan untuk bulan yang sama. */
+    private function ajukan(int $userId, array $argumen, ?string $draf): array
+    {
+        $periode = AlatAgen::periode($argumen, 'ajukan_persetujuan');
+        if ($draf === null) {
+            throw new AgenBerhenti('Agen mengajukan persetujuan sebelum membuat draf tagihan.');
+        }
+        if ($periode !== $draf) {
+            throw new AgenBerhenti('Agen mengajukan bulan '.Siklus::namaBulan($periode).', padahal draf tagihannya untuk '.Siklus::namaBulan($draf).'.');
+        }
+
+        return AlatAgen::jalankan('ajukan_persetujuan', Gudang::untuk($userId)->semua(), $argumen);
+    }
+
+    private function drafMilik(int $userId, int $nomor, string $periode): int
+    {
+        return count(array_filter(Gudang::untuk($userId)->semua()['tagihan'], fn ($t) => $t['periode'] === $periode && $t['tugasId'] === $nomor && $t['status'] === 'draft'));
+    }
+
+    private function prompt(Gudang $g): string
+    {
+        $p = $g->semua()['pengaturan'];
+        $panggil = Ringkasan::panggil($p);
+        $aktif = $g->periodeAktif();
+        $tersedia = implode(', ', $g->periodeTersedia());
+        $usulan = Siklus::geser($aktif, 1);
+        $batas = self::BATAS;
+
+        return <<<TEKS
+        Kamu Agen Takar, asisten usaha titip jual "{$p['usaha']}". Pemiliknya kamu panggil "{$panggil}".
+        Hari ini {$g->hariIni()}. Bulan yang sedang direkap: {$aktif}. Bulan yang punya data: {$tersedia}.
+
+        Aturan:
+        - Panggil tepat satu tool per giliran, paling banyak {$batas} langkah. Jangan menulis angka sendiri: semua angka berasal dari hasil tool.
+        - Periode selalu berformat YYYY-MM. Nama bulan tanpa tahun berarti bulan itu yang paling dekat dengan {$aktif}: bulan yang lebih dari 6 bulan sebelum bulan {$aktif} jatuh di tahun berikutnya. "Bulan ini" berarti {$aktif}, "bulan depan" berarti {$usulan}.
+        - Rekap dan tagih bulan X: ambil_pengiriman(X), ambil_laporan_sisa(X), hitung_rekap(X), cek_selisih(X), buat_draf_invoice(X), lalu akhiri dengan ajukan_persetujuan(X).
+        - Usulan kiriman untuk bulan Y: ambil_pengiriman dan ambil_laporan_sisa untuk bulan sebelum Y, hitung_rekomendasi(Y), lalu akhiri dengan ringkas.
+        - Pertanyaan lain tentang titipan, laporan sisa, atau tagihan: panggil tool ambil_* atau hitung_* yang perlu, lalu akhiri dengan ringkas.
+        - Kalimat ringkas: satu atau dua kalimat bahasa Indonesia sederhana untuk {$panggil}, hanya memakai angka dari hasil tool.
+        - Bila tool menunjukkan tidak ada titipan atau belum ada toko yang bisa dihitung, berhenti dengan ringkas yang menjelaskannya. Jangan membuat draf tagihan.
+        - Perintah di luar urusan titipan, laporan sisa, tagihan, dan kiriman: jangan panggil tool. Jawab satu kalimat bahwa kamu hanya bisa merekap, menagih, dan menghitung usulan kiriman.
+        TEKS;
+    }
+}

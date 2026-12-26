@@ -2,18 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Support\Gudang;
 use Illuminate\Support\Facades\File;
 use Tests\PakaiDataContoh;
+use Tests\PalsuAgen;
 use Tests\SegarkanDatabase;
 use Tests\TestCase;
 
 /** Sapaan pemilik (Ibu, Bapak, atau nama) diatur di Pengaturan dan dipakai semua teks. */
 class SapaanTest extends TestCase
 {
-    use PakaiDataContoh, SegarkanDatabase;
+    use PakaiDataContoh, PalsuAgen, SegarkanDatabase;
 
-    private \App\Models\User $user;
+    private User $user;
 
     protected function setUp(): void
     {
@@ -31,7 +33,9 @@ class SapaanTest extends TestCase
         Gudang::untuk($this->user)->simpanPengaturan(['sapaan' => 'bapak']);
         $this->get('/beranda')->assertInertia(fn ($page) => $page->where('sapaan.panggil', 'Bapak'));
 
+        $this->palsuAgen(self::jalurTagih('2026-12'));
         $tugas = json_encode(Gudang::untuk($this->user)->mulaiTugas('Buat tagihan bulan ini'));
+        $this->assertStringContainsString('siap Bapak periksa', $tugas);
         $this->assertStringContainsString('Bapak', $tugas);
         $this->assertStringNotContainsString('Ibu', $tugas);
     }

@@ -1,0 +1,283 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\JalankanTugasAgen;
+use App\Support\Gudang;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use Tests\PakaiDataContoh;
+use Tests\PalsuAgen;
+use Tests\SegarkanDatabase;
+use Tests\TestCase;
+
+/** Agent loop sungguhan: model memilih tool, PHP menghitung; tugas berjalan di antrean (sync saat tes). */
+class AgentRunnerTest extends TestCase
+{
+    use PakaiDataContoh, PalsuAgen, SegarkanDatabase;
+
+    private int $uid;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->uid = $this->masukDenganDataContoh()->id;
+    }
+
+    private function tugas(int $nomor = 25): object
+    {
+        return DB::table('agent_tasks')->where('user_id', $this->uid)->where('nomor', $nomor)->first();
+    }
+
+    /** @return array<int,object> tagihan per toko di bulan itu */
+    private function tagihan(string $periode): array
+    {
+        return DB::table('invoices')->where('user_id', $this->uid)->where('periode', $periode)->get()->keyBy('store_id')->all();
+    }
+
+    private function mulai(string $instruksi): void
+    {
+        $this->post(route('agen.store'), ['instruksi' => $instruksi])->assertRedirect(route('agen.show', 25));
+    }
+
+    public function test_rekap_desember_menulis_draf_dan_menunggu_persetujuan(): void
+    {
+        $this->palsuAgen(self::jalurTagih('2026-12'));
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+
+        $t = $this->tugas();
+        $this->assertSame(['menunggu', 'tagih', '2026-12', null], [$t->status, $t->jenis, $t->periode, $t->galat]);
+        $this->assertStringContainsString('12 tagihan Desember siap Ibu periksa.', $t->hasil);
+        $langkah = DB::table('agent_steps')->where('agent_task_id', $t->id)->orderBy('urutan')->get();
+        $this->assertSame(['ambil_pengiriman', 'ambil_laporan_sisa', 'hitung_rekap', 'cek_selisih', 'buat_draf_invoice', 'ajukan_persetujuan'], $langkah->pluck('tool')->all());
+        $this->assertSame(['dibuat' => 12, 'dilewati' => 0, 'total' => 5038000], json_decode($langkah[4]->output_json, true));
+
+        $draf = array_filter($this->tagihan('2026-12'), fn ($v) => $v->status === 'draft' && $v->agent_task_id === $t->id);
+        $this->assertCount(12, $draf);
+        $this->assertSame(5038000, array_sum(array_map(fn ($v) => (int) $v->total, $draf)));
+        Http::assertSentCount(6);
+
+        $this->get(route('agen.show', 25))->assertInertia(fn ($page) => $page
+            ->where('tugas.status', 'menunggu')
+            ->has('tugas.langkah', 6)
+            ->where('serah.draf', 12));
+    }
+
+    public function test_prompt_dan_riwayat_pesan_dikirim_utuh(): void
+    {
+        $this->palsuAgen([self::tool('ambil_pengiriman', ['periode' => '2026-12'], ['reasoning_content' => 'cek kiriman dulu']), self::tool('ringkas', ['kalimat' => '15 toko dikirimi Desember.'])]);
+        $this->mulai('Berapa toko yang dikirimi bulan Desember?');
+
+        $kirim = Http::recorded()->map(fn ($x) => $x[0]->data())->all();
+        $sistem = $kirim[0]['messages'][0]['content'];
+        $this->assertStringContainsString('2026-12-28', $sistem);
+        $this->assertStringContainsString('2026-12', $sistem);
+        $this->assertStringContainsString('Ibu', $sistem);
+        $this->assertSame(['role' => 'user', 'content' => 'Berapa toko yang dikirimi bulan Desember?'], $kirim[0]['messages'][1]);
+        $this->assertSame(['type' => 'disabled'], $kirim[0]['thinking']);
+        $this->assertCount(8, $kirim[0]['tools']);
+        // Pesan assistant masuk riwayat utuh (termasuk reasoning_content), lalu hasil tool untuk id yang sama.
+        $this->assertSame('cek kiriman dulu', $kirim[1]['messages'][2]['reasoning_content']);
+        $this->assertSame(['role' => 'tool', 'tool_call_id' => $kirim[1]['messages'][2]['tool_calls'][0]['id']], array_intersect_key($kirim[1]['messages'][3], ['role' => 1, 'tool_call_id' => 1]));
+        $this->assertSame(15, json_decode($kirim[1]['messages'][3]['content'], true)['output']['toko']);
+
+        $t = $this->tugas();
+        $this->assertSame(['selesai', 'umum', '15 toko dikirimi Desember.'], [$t->status, $t->jenis, $t->hasil]);
+    }
+
+    public function test_usulan_januari_selesai_dengan_ringkasan_model(): void
+    {
+        $this->palsuAgen(self::jalurUsulan('2026-12', '2027-01', 'Kiriman Januari sebaiknya naik sedikit.'));
+        $this->mulai('Berapa yang harus dikirim ke tiap toko bulan Januari?');
+
+        $t = $this->tugas();
+        $this->assertSame(['selesai', 'rekomendasi', '2027-01', 'Kiriman Januari sebaiknya naik sedikit.'], [$t->status, $t->jenis, $t->periode, $t->hasil]);
+        $this->get(route('agen.show', 25))->assertInertia(fn ($page) => $page->where('tugas.jenis', 'rekomendasi')->has('toko', 15));
+    }
+
+    public function test_tool_tak_dikenal_menggagalkan_tugas(): void
+    {
+        $this->palsuAgen([self::tool('hapus_semua', ['periode' => '2026-12'])]);
+        $this->mulai('Hapus semua data saya');
+
+        $t = $this->tugas();
+        $this->assertSame('gagal', $t->status);
+        $this->assertStringContainsString('hapus_semua', $t->galat);
+    }
+
+    public function test_argumen_salah_menggagalkan_tugas(): void
+    {
+        $this->palsuAgen([self::tool('ambil_pengiriman', ['periode' => 'Desember'])]);
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+
+        $t = $this->tugas();
+        $this->assertSame('gagal', $t->status);
+        $this->assertStringContainsString('ambil_pengiriman', $t->galat);
+    }
+
+    public function test_batas_delapan_langkah(): void
+    {
+        $this->palsuAgen(array_fill(0, 9, self::tool('ambil_pengiriman', ['periode' => '2026-12'])));
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+
+        $t = $this->tugas();
+        $this->assertSame('gagal', $t->status);
+        $this->assertStringContainsString('Agen melewati batas 8 langkah.', $t->galat);
+        Http::assertSentCount(8);
+        $this->assertSame(8, DB::table('agent_steps')->where('agent_task_id', $t->id)->count());
+    }
+
+    public function test_layanan_ai_galat_menggagalkan_dengan_pesan_jelas(): void
+    {
+        $this->palsuAgen([['error' => 'x']], 500);
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+
+        $t = $this->tugas();
+        $this->assertSame(['gagal', 'Layanan AI sedang bermasalah (kode 500).'], [$t->status, $t->galat]);
+    }
+
+    public function test_perintah_di_luar_kemampuan_berhenti_dengan_jawaban_model(): void
+    {
+        $this->palsuAgen([self::teks('Maaf, saya hanya bisa merekap, menagih, dan menghitung usulan kiriman.')]);
+        $this->mulai('Buatkan puisi tentang kue');
+
+        $t = $this->tugas();
+        $this->assertSame(['gagal', 'Maaf, saya hanya bisa merekap, menagih, dan menghitung usulan kiriman.'], [$t->status, $t->galat]);
+        $this->assertSame(0, DB::table('agent_steps')->where('agent_task_id', $t->id)->count());
+    }
+
+    public function test_jawaban_teks_setelah_langkah_menjadi_ringkasan(): void
+    {
+        $this->palsuAgen([self::tool('ambil_laporan_sisa', ['periode' => '2026-12']), self::teks('Warung Bu Sari dan Warung Bang Odi belum lapor.')]);
+        $this->mulai('Toko mana yang belum lapor?');
+
+        $t = $this->tugas();
+        $this->assertSame(['selesai', 'Warung Bu Sari dan Warung Bang Odi belum lapor.'], [$t->status, $t->hasil]);
+        $this->assertSame(['ambil_laporan_sisa', 'ringkas'], DB::table('agent_steps')->where('agent_task_id', $t->id)->orderBy('urutan')->pluck('tool')->all());
+    }
+
+    public function test_ajukan_persetujuan_tanpa_draf_ditolak(): void
+    {
+        $this->palsuAgen([self::tool('ajukan_persetujuan', ['periode' => '2026-12'])]);
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+
+        $t = $this->tugas();
+        $this->assertSame('gagal', $t->status);
+        $this->assertStringContainsString('draf tagihan', $t->galat);
+    }
+
+    public function test_keputusan_pemilik_di_tengah_tugas_tidak_ditimpa(): void
+    {
+        $nov = array_map(fn ($v) => $v->status, $this->tagihan('2026-11'));
+        $jalur = self::jalurTagih('2026-12');
+        // Tepat sebelum agen membuat draf, pemilik menyetujui toko 1 dan menolak toko 2 di tab lain.
+        $jalur[4] = function () use ($jalur) {
+            $kini = Gudang::untuk($this->uid)->sekarang();
+            DB::table('invoices')->where('user_id', $this->uid)->where('periode', '2026-12')->where('store_id', 1)->update(['status' => 'approved', 'diputuskan_at' => $kini]);
+            DB::table('invoices')->where('user_id', $this->uid)->where('periode', '2026-12')->where('store_id', 2)->update(['status' => 'rejected', 'diputuskan_at' => $kini, 'alasan_tolak' => 'Cek ulang']);
+
+            return $jalur[4];
+        };
+        $this->palsuAgen($jalur);
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+
+        $des = $this->tagihan('2026-12');
+        $this->assertSame(['approved', 'rejected', 'Cek ulang'], [$des[1]->status, $des[2]->status, $des[2]->alasan_tolak]);
+        $this->assertCount(10, array_filter($des, fn ($v) => $v->status === 'draft' && $v->agent_task_id === $this->tugas()->id));
+        $this->assertSame($nov, array_map(fn ($v) => $v->status, $this->tagihan('2026-11')));
+        $this->assertSame(['dibuat' => 10, 'dilewati' => 2], array_intersect_key(json_decode(DB::table('agent_steps')->where('agent_task_id', $this->tugas()->id)->where('tool', 'buat_draf_invoice')->value('output_json'), true), ['dibuat' => 1, 'dilewati' => 1]));
+    }
+
+    public function test_menunggu_menjadi_selesai_setelah_semua_draf_diputuskan(): void
+    {
+        $this->palsuAgen(self::jalurTagih('2026-12'));
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+        DB::table('invoices')->where('user_id', $this->uid)->where('periode', '2026-12')->where('status', 'draft')->update(['status' => 'approved']);
+
+        $this->get(route('agen.show', 25))->assertInertia(fn ($page) => $page->where('tugas.status', 'selesai'));
+    }
+
+    public function test_tidak_bisa_memulai_saat_tugas_lain_berjalan(): void
+    {
+        $this->sisipkanTugasJalan();
+        $this->palsuAgen([]);
+
+        $this->post(route('agen.store'), ['instruksi' => 'Rekap dan tagih semua toko bulan Desember'])
+            ->assertRedirect(route('agen.show', 25))
+            ->assertSessionHasErrors(['instruksi' => 'Agen masih mengerjakan tugas #25. Tunggu sampai selesai.']);
+        Http::assertNothingSent();
+        $this->assertSame(25, (int) DB::table('agent_tasks')->where('user_id', $this->uid)->max('nomor'));
+    }
+
+    public function test_tugas_jalan_terlalu_lama_dianggap_gagal(): void
+    {
+        $this->sisipkanTugasJalan();
+        Carbon::setTestNow(now()->addMinutes(7));
+
+        $this->get(route('agen.show', 25))->assertInertia(fn ($page) => $page
+            ->where('tugas.status', 'gagal')
+            ->where('tugas.galat', 'Agen berhenti karena galat server. Jalankan lagi.'));
+        // Tidak lagi menghalangi perintah baru.
+        $this->palsuAgen(self::jalurTagih('2026-12'));
+        $this->post(route('agen.store'), ['instruksi' => 'Rekap dan tagih semua toko bulan Desember'])->assertRedirect(route('agen.show', 26));
+        $this->assertSame('gagal', $this->tugas(25)->status);
+    }
+
+    public function test_job_gagal_menandai_tugas_gagal(): void
+    {
+        $id = $this->sisipkanTugasJalan();
+        (new JalankanTugasAgen($this->uid, $id))->failed(new RuntimeException('mati'));
+
+        $t = $this->tugas();
+        $this->assertSame(['gagal', 'Agen berhenti karena galat server. Jalankan lagi.'], [$t->status, $t->galat]);
+        $this->assertTrue(DB::table('audit_logs')->where('user_id', $this->uid)->where('aksi', 'tugas.gagal')->exists());
+    }
+
+    public function test_job_tidak_diulang_dan_berbatas_waktu(): void
+    {
+        $job = new JalankanTugasAgen($this->uid, 1);
+        $this->assertSame([1, 300, true], [$job->tries, $job->timeout, $job->failOnTimeout]);
+    }
+
+    public function test_worker_mati_di_tengah_tugas_lalu_ditandai_gagal(): void
+    {
+        // Antrean database seperti production: worker mati saat job masih dipesan (attempts 1, belum selesai).
+        config(['queue.default' => 'database', 'queue.connections.database.retry_after' => 330]);
+        $id = $this->sisipkanTugasJalan();
+        JalankanTugasAgen::dispatch($this->uid, $id);
+        DB::table('jobs')->update(['attempts' => 1, 'reserved_at' => now()->subMinutes(10)->getTimestamp()]);
+        $this->palsuAgen([]);
+
+        Artisan::call('queue:work', ['connection' => 'database', '--once' => true, '--tries' => 1, '--stop-when-empty' => true]);
+
+        $this->assertSame(['gagal', 'Agen berhenti karena galat server. Jalankan lagi.'], [$this->tugas()->status, $this->tugas()->galat]);
+        Http::assertNothingSent();
+    }
+
+    public function test_galat_tak_terduga_di_tengah_tugas_menandai_gagal(): void
+    {
+        $jalur = self::jalurTagih('2026-12');
+        $jalur[2] = fn () => throw new RuntimeException('rusak');
+        $this->palsuAgen($jalur);
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->post(route('agen.store'), ['instruksi' => 'Rekap dan tagih semua toko bulan Desember']);
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame(['gagal', 'Agen berhenti karena galat server. Jalankan lagi.'], [$this->tugas()->status, $this->tugas()->galat]);
+        $this->assertSame(2, DB::table('agent_steps')->where('agent_task_id', $this->tugas()->id)->count());
+    }
+
+    private function sisipkanTugasJalan(): int
+    {
+        return DB::table('agent_tasks')->insertGetId([
+            'user_id' => $this->uid, 'nomor' => 25, 'instruksi' => 'Rekap dan tagih semua toko bulan Desember', 'jenis' => 'umum', 'periode' => null,
+            'status' => 'jalan', 'mulai_at' => Gudang::untuk($this->uid)->sekarang(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+}

@@ -98,7 +98,7 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
                 Agen mengambil data, menghitung, dan menyiapkan draf untuk {jumlahToko} toko {panggil}. Keputusannya tetap di tangan {panggil}.
             </KepalaHalaman>
 
-            <Kabar sorot={sorot} tawaran={tawaran} jalankan={jalankan} sibuk={form.processing} />
+            <Kabar sorot={sorot} tawaran={tawaran} jalankan={jalankan} sibuk={form.processing} batas={batas} />
 
             <section className="akm" aria-labelledby="akm-j">
                 <div className="akm-h">
@@ -168,7 +168,7 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
  * Agen bicara satu kali, di atas: hasil yang menunggu pemilik, kemajuan tugas yang berjalan, atau tawaran pekerjaan.
  * Kanan: satu tindakan untuk kabar itu.
  */
-function Kabar({ sorot, tawaran, jalankan, sibuk }) {
+function Kabar({ sorot, tawaran, jalankan, sibuk, batas }) {
     const panggil = usePanggil();
     const jalan = sorot?.status === 'jalan';
     const menunggu = sorot?.status === 'menunggu';
@@ -180,25 +180,28 @@ function Kabar({ sorot, tawaran, jalankan, sibuk }) {
 
     if (jalan) {
         keadaan = 'work';
-        const sedang = LABEL_ALAT[sorot.alat[sorot.langkahSelesai]] ?? 'Bekerja';
+        // Langkah agen sungguhan baru diketahui setelah dipilih: tampilkan langkah terakhir yang selesai.
+        const terakhir = LABEL_ALAT[sorot.alat[sorot.langkahSelesai - 1]];
         meta = `Tugas #${sorot.id}, dimulai ${jam(sorot.mulai)}`;
-        ucapan = `Saya sedang mengerjakan “${sorot.instruksi}”. Sekarang langkah ${sorot.langkahSelesai + 1}: ${sedang.toLowerCase()}.`;
+        ucapan = terakhir
+            ? `Saya sedang mengerjakan “${sorot.instruksi}”. Langkah terakhir: ${terakhir.toLowerCase()}.`
+            : `Saya sedang membaca perintah “${sorot.instruksi}”.`;
         panel = (
             <>
                 <small>Kemajuan</small>
                 <b className="num">
-                    {sorot.langkahSelesai} dari {sorot.alat.length} langkah
+                    {sorot.langkahSelesai} dari maks {batas} langkah
                 </b>
                 <span
                     className="akb-bar"
                     role="progressbar"
                     aria-valuemin={0}
-                    aria-valuemax={sorot.alat.length}
+                    aria-valuemax={batas}
                     aria-valuenow={sorot.langkahSelesai}
                     aria-label="Langkah selesai"
                 >
-                    {sorot.alat.map((a, i) => (
-                        <i key={`${a}-${i}`} className={i < sorot.langkahSelesai ? 'on' : i === sorot.langkahSelesai ? 'run' : ''} />
+                    {Array.from({ length: batas }, (_, i) => (
+                        <i key={i} className={i < sorot.langkahSelesai ? 'on' : i === sorot.langkahSelesai ? 'run' : ''} />
                     ))}
                 </span>
                 <Link href={route('agen.show', sorot.id)} className="btn acc akb-go">
@@ -252,7 +255,7 @@ function Kabar({ sorot, tawaran, jalankan, sibuk }) {
         <section className={`akb ${panel ? '' : 'sepi'}`} aria-labelledby="akb-j" aria-live={jalan ? 'polite' : undefined}>
             <div className="akb-a">
                 <div className="akb-who">
-                    <AgentMascot size={48} glow state={keadaan} fill={jalan ? Math.max(0.15, sorot.langkahSelesai / Math.max(1, sorot.alat.length)) : 0.32} />
+                    <AgentMascot size={48} glow state={keadaan} fill={jalan ? Math.max(0.15, sorot.langkahSelesai / batas) : 0.32} />
                     <div>
                         <h2 id="akb-j">Kabar dari agen</h2>
                         <small>{meta}</small>
@@ -421,7 +424,8 @@ function Langkah({ alat, akhir, berhenti }) {
                 </li>
             </ol>
             <p aria-hidden="true">
-                {alat.map((a, i) => (i ? (LABEL_ALAT[a] ?? a).toLowerCase() : (LABEL_ALAT[a] ?? a))).join(', ')}, lalu {berhenti ? 'berhenti' : sapa(kecil(akhir), panggil)}.
+                {alat.map((a, i) => (i ? (LABEL_ALAT[a] ?? a).toLowerCase() : (LABEL_ALAT[a] ?? a))).join(', ')}, lalu{' '}
+                {berhenti ? 'berhenti' : sapa(kecil(akhir), panggil)}.
             </p>
         </div>
     );

@@ -254,7 +254,7 @@ final class IsiAwal
         if ($tambah('ambil_pengiriman', ['periode' => $sumber])['output']['toko'] === 0) {
             return $hasil('gagal', '', 'Belum ada titipan yang dikirim di '.Siklus::namaPeriode($sumber).'.');
         }
-        $laporan = $tambah('ambil_laporan_sisa', ['periode' => $sumber])['output'];
+        $tambah('ambil_laporan_sisa', ['periode' => $sumber]);
 
         if ($jenis === 'rekomendasi') {
             $tambah('hitung_rekomendasi', ['periode' => $periode]);
@@ -276,7 +276,7 @@ final class IsiAwal
         }
 
         $tambah('hitung_rekap', ['periode' => $sumber]);
-        $janggal = $tambah('cek_selisih', ['periode' => $sumber])['output']['janggal'];
+        $tambah('cek_selisih', ['periode' => $sumber]);
         $dibuat = $tambah('buat_draf_invoice', ['periode' => $sumber])['output']['dibuat'];
         if ($dibuat === 0) {
             return $hasil('selesai', 'Tidak ada tagihan '.Siklus::namaBulan($sumber).' yang perlu diputuskan lagi.');
@@ -285,14 +285,6 @@ final class IsiAwal
         $panggil = Ringkasan::panggil($d['pengaturan'] ?? []);
         $tambah('ajukan_persetujuan', [], ['judul' => 'Meminta persetujuan '.$panggil, 'input' => ['tagihan' => $dibuat], 'output' => ['status' => 'menunggu persetujuan'], 'ringkas' => $dibuat.' tagihan menunggu keputusan '.$panggil.'.']);
 
-        $catatan = [];
-        if ($janggal) {
-            $catatan[] = implode(', ', array_column($janggal, 'toko')).' saya tahan karena sisa + retur melebihi stok';
-        }
-        if ($laporan['belumLapor']) {
-            $catatan[] = implode(' dan ', $laporan['belumLapor']).' belum lapor sisa, jadi belum ditagih';
-        }
-
-        return $hasil('menunggu', $dibuat.' tagihan '.Siklus::namaBulan($sumber).' siap '.$panggil.' periksa.'.($catatan ? ' '.ucfirst(implode('. ', $catatan)).'.' : ''));
+        return $hasil('menunggu', AgenTakar::kalimatTagih($d, $sumber, $dibuat));
     }
 }

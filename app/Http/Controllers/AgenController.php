@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Agent\AlatAgen;
+use App\Agent\TugasBerjalan;
 use App\Support\AgenTakar;
 use App\Support\Gudang;
 use App\Support\Ringkasan;
@@ -87,7 +88,7 @@ class AgenController extends Controller
         return Inertia::render('Agen/Index', [
             'tugas' => array_map(function ($t) use ($d) {
                 $draf = $t['status'] === 'menunggu'
-                    ? array_filter($d['tagihan'], fn ($g) => $g['periode'] === $t['periode'] && $g['status'] === 'draft')
+                    ? array_filter($d['tagihan'], fn ($g) => $g['tugasId'] === $t['id'] && $g['status'] === 'draft')
                     : [];
 
                 return [
@@ -96,8 +97,7 @@ class AgenController extends Controller
                     'jenis' => $t['jenis'],
                     'periode' => $t['periode'],
                     'status' => $t['status'],
-                    // Perintah yang tidak dipahami tidak memakai tool apa pun: jalurnya langsung berhenti di langkah 1.
-                    'alat' => $t['jenis'] === 'tidak_dipahami' ? [] : array_column($t['langkah'], 'tool'),
+                    'alat' => array_column($t['langkah'], 'tool'),
                     'langkahSelesai' => $t['langkahSelesai'],
                     'mulai' => $t['mulai'],
                     'hasil' => $t['status'] === 'gagal' ? $t['galat'] : $t['hasil'],
@@ -125,12 +125,12 @@ class AgenController extends Controller
                 'instruksi.max' => 'Perintah paling panjang 200 huruf.',
             ],
         );
-        // Satu tugas berjalan pada satu waktu, supaya dua tugas tidak menulis draf yang sama.
-        $jalan = collect($gudang->tugas())->firstWhere('status', 'jalan');
-        if ($jalan) {
-            return to_route('agen.show', $jalan['id'])->with('toast', 'Agen masih mengerjakan tugas #'.$jalan['id'].'. Tunggu sampai selesai.');
+        try {
+            $t = $gudang->mulaiTugas($isi['instruksi']);
+        } catch (TugasBerjalan $e) {
+            // Satu tugas berjalan pada satu waktu (dicek di dalam transaksi): tunjukkan tugas yang sedang berjalan.
+            return to_route('agen.show', $e->nomor)->withErrors(['instruksi' => $e->getMessage()])->with('toast', $e->getMessage());
         }
-        $t = $gudang->mulaiTugas($isi['instruksi']);
 
         return to_route('agen.show', $t['id']);
     }
@@ -195,7 +195,7 @@ class AgenController extends Controller
         unset($x);
 
         $draf = $t['jenis'] === 'tagih'
-            ? array_filter($d['tagihan'], fn ($g) => $g['periode'] === $t['periode'] && $g['status'] === 'draft')
+            ? array_filter($d['tagihan'], fn ($g) => $g['tugasId'] === $t['id'] && $g['status'] === 'draft')
             : [];
         $legenda = $t['jenis'] === 'rekomendasi'
             ? ['Belum dicek', 'Usul dihitung', 'Disarankan berhenti', 'Belum bisa dihitung']
@@ -227,12 +227,5 @@ class AgenController extends Controller
             ],
             'usaha' => $usaha,
         ]);
-    }
-
-    public function lewati(int $id, Gudang $gudang): RedirectResponse
-    {
-        $gudang->lewatiTugas($id);
-
-        return back();
     }
 }

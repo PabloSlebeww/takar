@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Agent\AlatAgen;
+use App\Support\AgenTakar;
 use App\Support\Gudang;
 use InvalidArgumentException;
 use Tests\PakaiDataContoh;
@@ -78,6 +79,21 @@ class AlatAgenTest extends TestCase
             $wajib = $s['function']['name'] === 'ringkas' ? ['kalimat'] : ['periode'];
             $this->assertSame($wajib, $s['function']['parameters']['required']);
             $this->assertSame($wajib, array_keys($s['function']['parameters']['properties']));
+        }
+    }
+
+    public function test_label_bulan_sama_dengan_perencana_lama(): void
+    {
+        foreach (file(base_path('tests/fixtures/label-bulan.txt'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $baris) {
+            [$berjalan, $periode, $jenis, $label] = explode('|', $baris);
+            $this->assertSame($label, AgenTakar::labelBulan($jenis, $periode, $berjalan), $baris);
+        }
+    }
+
+    public function test_perencana_tiruan_dihapus(): void
+    {
+        foreach (['rencana', 'pahami', 'ringkasRekomendasi'] as $m) {
+            $this->assertFalse(method_exists(AgenTakar::class, $m), $m);
         }
     }
 }

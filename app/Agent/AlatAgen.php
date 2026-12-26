@@ -59,10 +59,7 @@ final class AlatAgen
 
             return self::hasil('Menulis ringkasan', ['bahasa' => 'sederhana'], ['kalimat' => $kalimat], mb_substr($kalimat, 0, 600), 'selesai');
         }
-        $periode = $argumen['periode'] ?? null;
-        if (! is_string($periode) || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periode) !== 1) {
-            throw new InvalidArgumentException("Tool {$tool} butuh periode berformat YYYY-MM.");
-        }
+        $periode = self::periode($argumen, $tool);
 
         $nama = fn (int $id) => $d['toko'][$id]['nama'] ?? 'Toko #'.$id;
         $rekap = fn (string $p) => array_filter(Siklus::rekap($d, $p), fn ($r) => $r['status'] !== 'kosong');
@@ -72,10 +69,21 @@ final class AlatAgen
             'ambil_laporan_sisa' => self::ambilLaporan($rekap($periode), $nama, $periode),
             'hitung_rekap' => self::hitungRekap($rekap($periode), $periode),
             'cek_selisih' => self::cekSelisih($rekap($periode), $nama, $periode),
-            'buat_draf_invoice' => self::drafTagihan($d, $rekap($periode), $periode),
+            'buat_draf_invoice' => self::ringkasDraf($d, $periode, Siklus::buatDrafTagihan($d, $periode, null, '')),
             'ajukan_persetujuan' => self::ajukan($d, $periode),
             'hitung_rekomendasi' => self::rekomendasi($d, $periode, $nama),
         };
+    }
+
+    /** @throws InvalidArgumentException periode tidak berformat YYYY-MM */
+    public static function periode(array $argumen, string $tool = 'buat_draf_invoice'): string
+    {
+        $periode = $argumen['periode'] ?? null;
+        if (! is_string($periode) || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periode) !== 1) {
+            throw new InvalidArgumentException("Tool {$tool} butuh periode berformat YYYY-MM.");
+        }
+
+        return $periode;
     }
 
     private static function hasil(string $judul, array $input, array $output, string $ringkas, ?string $berhenti = null): array
@@ -125,14 +133,20 @@ final class AlatAgen
             $janggal ? count($janggal).' toko ditahan: '.implode(', ', array_map(fn ($r) => $nama($r['tokoId']).' (sisa + retur '.$r['lapor'].', stok '.$r['stok'].')', $janggal)).'.' : 'Tidak ada selisih janggal.');
     }
 
-    private static function drafTagihan(array $d, array $berisi, string $periode): array
+    /**
+     * Langkah buat_draf_invoice dari hasil Siklus::buatDrafTagihan: pratinjau (jalankan) atau hasil tulis
+     * sungguhan (Gudang::tulisDrafAgen), supaya jejak kerja memuat angka yang benar-benar ditulis.
+     *
+     * @param  int  $ditahan  tagihan yang dilewati karena pemilik memutuskannya saat agen berjalan
+     */
+    public static function ringkasDraf(array $d, string $periode, array $hasil, int $ditahan = 0): array
     {
-        $siap = array_filter($berisi, fn ($r) => $r['status'] === 'siap');
-        $coba = Siklus::buatDrafTagihan($d, $periode, null, '');
+        $siap = array_keys(array_filter(Siklus::rekap($d, $periode), fn ($r) => $r['status'] === 'siap'));
+        $dilewati = count($hasil['dilewati']) + $ditahan;
 
-        return self::hasil('Membuat draf tagihan', ['periode' => $periode, 'toko' => array_keys($siap)],
-            ['dibuat' => count($coba['dibuat']), 'dilewati' => count($coba['dilewati']), 'total' => array_sum(array_map(fn ($id) => $coba['tagihan'][$id.'|'.$periode]['total'], $coba['dibuat']))],
-            count($coba['dibuat']).' draf tagihan dibuat'.($coba['dilewati'] ? ', '.count($coba['dilewati']).' dilewati karena sudah diputuskan.' : '.'));
+        return self::hasil('Membuat draf tagihan', ['periode' => $periode, 'toko' => $siap],
+            ['dibuat' => count($hasil['dibuat']), 'dilewati' => $dilewati, 'total' => array_sum(array_map(fn ($id) => $hasil['tagihan'][$id.'|'.$periode]['total'], $hasil['dibuat']))],
+            count($hasil['dibuat']).' draf tagihan dibuat'.($dilewati ? ', '.$dilewati.' dilewati karena sudah diputuskan.' : '.'));
     }
 
     private static function ajukan(array $d, string $periode): array

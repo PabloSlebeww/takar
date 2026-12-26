@@ -103,7 +103,6 @@ Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function (
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::get('/{id}', 'show')->whereNumber('id')->name('show');
-        Route::post('/{id}/lewati', 'lewati')->whereNumber('id')->name('lewati');
     });
 
     Route::get('/riwayat', RiwayatController::class)->name('riwayat.index');

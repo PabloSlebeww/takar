@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AgenTakar;
 use App\Support\Gudang;
 use App\Support\Ringkasan;
 use App\Support\Rupiah;
@@ -123,11 +124,13 @@ class DashboardController extends Controller
         return [
             'tugasId' => $tugas['id'] ?? null,
             'langkahTerpakai' => $tugas ? count($tugas['langkah']) : 0,
-            'batasLangkah' => 8,
+            'batasLangkah' => AgenTakar::BATAS_LANGKAH,
             'menunggu' => $hitung(['siap']),
             'antre' => array_map(fn ($tid) => ['id' => $tid, 'nama' => $d['toko'][$tid]['nama']], array_slice(array_keys($antre), 0, 3)),
             'catatan' => $catatan,
             'href' => $tugas ? route('agen.show', $tugas['id']) : route('agen.index'),
+            // Tugas apa pun yang sedang berjalan: perintah baru menunggu sampai selesai.
+            'jalan' => collect($gudang->tugas())->firstWhere('status', 'jalan')['id'] ?? null,
         ];
     }
 

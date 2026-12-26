@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Support\AgenTakar;
 use App\Support\Gudang;
-use App\Models\User;
 use Tests\PakaiDataContoh;
+use Tests\PalsuAgen;
 use Tests\SegarkanDatabase;
 use Tests\TestCase;
 
@@ -15,7 +15,7 @@ use Tests\TestCase;
  */
 class SiklusTagihanTest extends TestCase
 {
-    use PakaiDataContoh, SegarkanDatabase;
+    use PakaiDataContoh, PalsuAgen, SegarkanDatabase;
 
     /** Semua layar Takar butuh login. */
     protected function setUp(): void
@@ -120,17 +120,16 @@ class SiklusTagihanTest extends TestCase
 
     public function test_agen_menjalankan_perintah_dan_detailnya(): void
     {
+        $this->palsuAgen(self::jalurUsulan('2026-12', '2027-01', 'Kiriman Januari sebaiknya 790 pcs.'));
         $r = $this->post('/agen', ['instruksi' => 'Berapa yang harus dikirim ke tiap toko bulan Januari?']);
         $r->assertRedirect('/agen/25');
         $this->get('/agen/25')->assertInertia(fn ($page) => $page
             ->component('Agen/Show')
             ->where('tugas.jenis', 'rekomendasi')
-            ->where('tugas.status', 'jalan')
+            ->where('tugas.status', 'selesai')
+            ->where('tugas.hasil', 'Kiriman Januari sebaiknya 790 pcs.')
+            ->has('tugas.langkah', 4)
             ->has('toko', 15));
-        // Satu tugas berjalan pada satu waktu.
-        $this->post('/agen', ['instruksi' => 'Rekap dan tagih semua toko bulan Desember'])->assertRedirect('/agen/25');
-        $this->post('/agen/25/lewati')->assertRedirect();
-        $this->get('/agen/25')->assertInertia(fn ($page) => $page->where('tugas.status', 'selesai'));
     }
 
     public function test_agen_menolak_perintah_kosong(): void
@@ -175,6 +174,7 @@ class SiklusTagihanTest extends TestCase
             ->where('riwayat.0.aksi', 'pengaturan.ubah')
             ->where('riwayat.0.rincian', fn ($r) => collect($r)->pluck('label')->contains('Jatuh tempo (hari)')));
     }
+
     public function test_toko_berhenti_menghapus_draf_lama(): void
     {
         $henti = null;
@@ -197,11 +197,11 @@ class SiklusTagihanTest extends TestCase
     public function test_rekap_ulang_tidak_mengembalikan_status_tagihan(): void
     {
         $this->post('/persetujuan/setujui', ['toko' => [1, 2]])->assertRedirect();
-        $this->post(route('tagihan.terkirim', \App\Support\Gudang::untuk(auth()->user())->idTagihan(1, '2026-12')))->assertRedirect();
+        $this->post(route('tagihan.terkirim', Gudang::untuk(auth()->user())->idTagihan(1, '2026-12')))->assertRedirect();
         $this->post('/tagihan/1/2026-12/lunas')->assertRedirect();
 
+        $this->palsuAgen(self::jalurTagih('2026-12'));
         $this->post('/agen', ['instruksi' => 'Rekap dan tagih semua toko bulan Desember'])->assertRedirect('/agen/25');
-        $this->post('/agen/25/lewati')->assertRedirect();
 
         $this->get('/persetujuan')->assertInertia(fn ($page) => $page
             ->where('toko', fn ($t) => collect($t)->firstWhere('id', 1)['tagihan']['status'] === 'paid'
@@ -228,20 +228,11 @@ class SiklusTagihanTest extends TestCase
         });
         foreach ($pilihan as $jenis => $opsi) {
             foreach ($opsi as $o) {
-                // Kalimat dari pilihan harus dipahami agen sebagai jenis dan bulan yang sama.
-                $this->assertSame(['jenis' => $jenis, 'periode' => $o['periode']], AgenTakar::pahami($o['kalimat'], '2026-12'), $o['kalimat']);
+                // Kalimat baku: nama bulan tanpa tahun hanya bila agen menebak tahun yang sama (aturan prompt).
+                $this->assertSame(AgenTakar::kalimat($jenis, $o['periode'], '2026-12'), $o['kalimat']);
             }
         }
         $this->assertSame('Berapa yang harus dikirim ke tiap toko bulan Januari?', $pilihan['rekomendasi'][0]['kalimat']);
-    }
-
-    public function test_urutan_langkah_sama_dengan_rencana_agen(): void
-    {
-        $d = app(Gudang::class)->semua();
-        foreach (['Rekap dan tagih semua toko bulan Desember' => 'tagih', 'Berapa yang harus dikirim ke tiap toko bulan Januari?' => 'rekomendasi'] as $k => $jenis) {
-            $r = AgenTakar::rencana($d, $k, '2026-12');
-            $this->assertSame(AgenTakar::URUTAN[$jenis], array_column($r['langkah'], 'tool'), $k);
-        }
     }
 
     public function test_bulan_tanpa_laporan_tidak_dianggap_sudah_diputuskan(): void

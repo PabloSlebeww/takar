@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Agent\AlatAgen;
+use App\Agent\TugasBerjalan;
+use App\Jobs\JalankanTugasAgen;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
@@ -350,12 +352,7 @@ final class Gudang
             $this->cache = null;
         }
         if ($this->cache === null) {
-            $data = $this->muat();
-            if ($this->terapkanTugas($data)) {
-                $data = $this->muat();
-            }
-            // Disimpan sesudah terapkanTugas: transaksi di dalamnya mengosongkan cache.
-            [$this->cacheUntuk, $this->cache] = [$untuk, $data];
+            [$this->cacheUntuk, $this->cache] = [$untuk, $this->muat()];
         }
 
         return $this->cache;
@@ -567,103 +564,128 @@ final class Gudang
         return $t ? $this->keadaanTugas($t) : null;
     }
 
+    /** Tugas yang masih "jalan" selama ini dianggap mati (job timeout 300 dtk + jeda antrean). */
+    private const TUGAS_BASI_DETIK = 360;
+
+    public const GALAT_SERVER = 'Agen berhenti karena galat server. Jalankan lagi.';
+
+    /**
+     * Mulai tugas agen: baris tugas berstatus jalan (jenis dan bulan diisi agen begitu tool pertama yang
+     * menentukan dipanggil), lalu job JalankanTugasAgen dikirim setelah transaksi selesai.
+     *
+     * @throws TugasBerjalan satu tugas berjalan pada satu waktu, supaya dua tugas tidak menulis draf yang sama
+     */
     public function mulaiTugas(string $instruksi): array
     {
-        $d = $this->semua();
-        $r = AgenTakar::rencana($d, $instruksi, $this->periodeAktif());
-
-        $nomor = $this->transaksi(function () use ($instruksi, $r) {
+        [$nomor, $tid] = $this->transaksi(function () use ($instruksi) {
+            $this->tandaiTugasBasi();
+            $jalan = DB::table('agent_tasks')->where('user_id', $this->uid())->where('status', 'jalan')->value('nomor');
+            if ($jalan !== null) {
+                throw new TugasBerjalan((int) $jalan);
+            }
             $nomor = (int) DB::table('agent_tasks')->where('user_id', $this->uid())->lockForUpdate()->max('nomor') + 1;
             $tid = DB::table('agent_tasks')->insertGetId([
-                'user_id' => $this->uid(), 'nomor' => $nomor, 'instruksi' => $instruksi, 'jenis' => $r['jenis'], 'periode' => $r['periode'], 'status' => $r['status'],
-                'hasil' => $r['hasil'], 'galat' => $r['galat'], 'mulai_at' => $this->sekarang(), 'mulai_ms' => (int) floor(microtime(true) * 1000), 'diterapkan' => false,
+                'user_id' => $this->uid(), 'nomor' => $nomor, 'instruksi' => $instruksi, 'jenis' => 'umum', 'periode' => null, 'status' => 'jalan',
+                'hasil' => null, 'galat' => null, 'mulai_at' => $this->sekarang(), 'mulai_ms' => (int) floor(microtime(true) * 1000), 'diterapkan' => true,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
-            foreach ($r['langkah'] as $l) {
-                DB::table('agent_steps')->insert([
-                    'agent_task_id' => $tid, 'urutan' => $l['urutan'], 'tool' => $l['tool'], 'judul' => $l['judul'], 'input_json' => json_encode($l['input']),
-                    'output_json' => json_encode($l['output']), 'ringkas' => $l['ringkas'], 'durasi_ms' => $l['durasiMs'],
-                ]);
-            }
             $this->catat('pemilik', 'tugas.mulai', 'Memberi perintah ke agen: "'.$instruksi.'"', ['jenis' => 'tugas', 'id' => $nomor, 'label' => 'Tugas #'.$nomor], [], null, $nomor);
 
-            return $nomor;
+            return [$nomor, $tid];
         });
+        JalankanTugasAgen::dispatch($this->uid(), $tid);
 
         return $this->cariTugas($nomor);
     }
 
-    /** Lewati tayangan: tugas dianggap selesai sekarang (hasilnya sama). */
-    public function lewatiTugas(int $id): void
+    /** Catat satu langkah agen begitu selesai (polling halaman Agen langsung melihatnya); jenis dan bulan tugas ikut diperbarui bila diberikan. */
+    public function tulisLangkahAgen(int $nomor, array $l, ?string $jenis = null, ?string $periode = null): void
     {
-        $t = $this->semua()['tugas'][$id] ?? null;
-        if ($t !== null) {
-            $total = array_sum(array_column($t['langkah'], 'durasiMs'));
-            DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $id)
-                ->update(['mulai_ms' => min($t['mulaiMs'], (int) floor(microtime(true) * 1000) - $total), 'updated_at' => now()]);
-            $this->lupakan();
+        $tid = DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->value('id');
+        DB::table('agent_steps')->insert([
+            'agent_task_id' => $tid, 'urutan' => $l['urutan'], 'tool' => $l['tool'], 'judul' => $l['judul'], 'input_json' => json_encode($l['input']),
+            'output_json' => json_encode($l['output']), 'ringkas' => $l['ringkas'], 'durasi_ms' => $l['durasiMs'],
+        ]);
+        if ($jenis !== null) {
+            DB::table('agent_tasks')->where('id', $tid)->update(['jenis' => $jenis, 'periode' => $periode, 'updated_at' => now()]);
+        }
+        $this->lupakan();
+    }
+
+    /**
+     * buat_draf_invoice sungguhan. Data dibaca ulang di dalam transaksi yang mengunci akun; tagihan yang sudah
+     * disetujui, terkirim, atau lunas dilewati, begitu juga yang ditolak pemilik sejak tugas ini dimulai
+     * (penolakan yang lebih lama boleh dibuatkan draf baru, seperti rekap ulang).
+     *
+     * @return array langkah AlatAgen dengan angka yang benar-benar ditulis
+     *
+     * @throws \InvalidArgumentException periode salah
+     */
+    public function tulisDrafAgen(int $nomor, array $argumen): array
+    {
+        return $this->transaksi(function () use ($nomor, $argumen) {
+            $periode = AlatAgen::periode($argumen);
+            $d = $this->muat();
+            $mulai = (string) DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->value('mulai_at');
+            $ditahan = array_values(array_map(fn ($t) => $t['tokoId'], array_filter($d['tagihan'],
+                fn ($t) => $t['periode'] === $periode && $t['status'] === 'rejected' && (string) $t['diputuskan'] >= $mulai)));
+            $hasil = Siklus::buatDrafTagihan($d, $periode, $nomor, $this->sekarang(), array_values(array_diff(array_keys($d['toko']), $ditahan)));
+            $this->terapkanDraf($periode, $hasil);
+            if ($hasil['dibuat']) {
+                $this->catat('agen', 'tagihan.draf', 'Membuat '.count($hasil['dibuat']).' draf tagihan '.Siklus::namaBulan($periode).', menunggu persetujuan',
+                    ['jenis' => 'tugas', 'id' => $nomor, 'label' => 'Tugas #'.$nomor], [], null, $nomor);
+            }
+
+            return AlatAgen::ringkasDraf($d, $periode, $hasil, count($ditahan));
+        });
+    }
+
+    /** Akhiri tugas yang masih berjalan, sekali saja (job gagal atau tugas basi bisa sudah mengakhirinya). @return bool ada yang diakhiri */
+    public function akhiriTugas(int $nomor, string $status, string $hasil, ?string $galat): bool
+    {
+        return $this->transaksi(function () use ($nomor, $status, $hasil, $galat) {
+            $kena = DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->where('status', 'jalan')
+                ->update(['status' => $status, 'hasil' => $hasil, 'galat' => $galat, 'selesai_at' => $this->sekarang(), 'updated_at' => now()]);
+            // Tugas yang menunggu persetujuan sudah tercatat lewat "Membuat N draf tagihan".
+            if ($kena > 0 && $status !== 'menunggu') {
+                $this->catat('agen', $status === 'gagal' ? 'tugas.gagal' : 'tugas.selesai',
+                    $status === 'gagal' ? 'Tugas #'.$nomor.' berhenti: '.$galat : 'Menyelesaikan tugas #'.$nomor.': '.$hasil,
+                    ['jenis' => 'tugas', 'id' => $nomor, 'label' => 'Tugas #'.$nomor], [], null, $nomor);
+            }
+
+            return $kena > 0;
+        });
+    }
+
+    private function batasBasi(): string
+    {
+        return now('Asia/Jakarta')->subSeconds(self::TUGAS_BASI_DETIK)->toDateTimeString();
+    }
+
+    /** Tugas yang terlalu lama berjalan (worker mati tanpa sempat menandainya) ditulis gagal. */
+    private function tandaiTugasBasi(): void
+    {
+        foreach (DB::table('agent_tasks')->where('user_id', $this->uid())->where('status', 'jalan')->where('mulai_at', '<', $this->batasBasi())->pluck('nomor') as $n) {
+            $this->akhiriTugas((int) $n, 'gagal', '', self::GALAT_SERVER);
         }
     }
 
     /**
-     * Keadaan tugas dihitung dari waktu mulai (tanpa menulis saat polling):
-     * jalan = langkah belum habis; setelah itu status rencana (menunggu/selesai/gagal).
+     * Keadaan tugas saat dibaca (tanpa menulis): tugas basi tampil gagal; "menunggu" menjadi "selesai" begitu
+     * tidak ada lagi draf tagihan milik tugas itu.
      */
     private function keadaanTugas(array $t): array
     {
-        $lewat = (int) floor(microtime(true) * 1000) - $t['mulaiMs'];
-        $total = array_sum(array_column($t['langkah'], 'durasiMs'));
-        $jalan = $lewat < $total;
-        $selesai = 0;
-        $akumulasi = 0;
-        foreach ($t['langkah'] as $l) {
-            $akumulasi += $l['durasiMs'];
-            if ($akumulasi <= $lewat) {
-                $selesai++;
-            }
+        [$status, $galat] = [$t['status'], $t['galat']];
+        if ($status === 'jalan' && $t['mulai'] < $this->batasBasi()) {
+            [$status, $galat] = ['gagal', self::GALAT_SERVER];
         }
-        $status = $jalan ? 'jalan' : $t['status'];
         if ($status === 'menunggu') {
-            // Menunggu persetujuan sampai semua tagihan buatan tugas ini sudah diputuskan.
-            $draf = array_filter($this->semua()['tagihan'], fn ($x) => $x['periode'] === $t['periode'] && $x['status'] === 'draft');
+            $draf = array_filter($this->semua()['tagihan'], fn ($x) => $x['tugasId'] === $t['id'] && $x['status'] === 'draft');
             $status = $draf === [] ? 'selesai' : 'menunggu';
         }
 
-        return [...$t, 'status' => $status, 'langkahSelesai' => $jalan ? $selesai : count($t['langkah']), 'lewatMs' => min($lewat, $total), 'totalMs' => $total];
-    }
-
-    /** Terapkan hasil tugas yang sudah lewat waktunya (tulis draf tagihan + riwayat agen). @return bool ada yang ditulis */
-    private function terapkanTugas(array $d): bool
-    {
-        $kini = (int) floor(microtime(true) * 1000);
-        $ubah = false;
-        foreach ($d['tugas'] as $nomor => $t) {
-            if ($t['diterapkan'] || $kini - $t['mulaiMs'] < array_sum(array_column($t['langkah'], 'durasiMs'))) {
-                continue;
-            }
-            $this->transaksi(function () use ($nomor, $t, $d, &$ubah) {
-                // Hanya satu permintaan yang menerapkan tugas ini (polling dari dua tab).
-                $kena = DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->where('diterapkan', false)->update(['diterapkan' => true, 'updated_at' => now()]);
-                if ($kena === 0) {
-                    return;
-                }
-                $ubah = true;
-                $waktu = Carbon::parse($t['mulai'])->addMilliseconds(array_sum(array_column($t['langkah'], 'durasiMs')))->toDateTimeString();
-                if ($t['jenis'] === 'tagih' && $t['status'] === 'menunggu') {
-                    $hasil = Siklus::buatDrafTagihan($d, $t['periode'], $nomor, $waktu);
-                    $this->terapkanDraf($t['periode'], $hasil);
-                    $this->catat('agen', 'tagihan.draf', 'Membuat '.count($hasil['dibuat']).' draf tagihan '.Siklus::namaBulan($t['periode']).', menunggu persetujuan',
-                        ['jenis' => 'tugas', 'id' => $nomor, 'label' => 'Tugas #'.$nomor], [], $waktu, $nomor);
-                } else {
-                    $this->catat('agen', $t['status'] === 'gagal' ? 'tugas.gagal' : 'tugas.selesai',
-                        $t['status'] === 'gagal' ? 'Tugas #'.$nomor.' berhenti: '.$t['galat'] : 'Menyelesaikan tugas #'.$nomor.': '.$t['hasil'],
-                        ['jenis' => 'tugas', 'id' => $nomor, 'label' => 'Tugas #'.$nomor], [], $waktu, $nomor);
-                }
-            });
-            $d = $this->muat();
-        }
-
-        return $ubah;
+        return [...$t, 'status' => $status, 'galat' => $galat, 'langkahSelesai' => count($t['langkah'])];
     }
 
     // ─── Kiriman berikutnya ────────────────────────────────────────────

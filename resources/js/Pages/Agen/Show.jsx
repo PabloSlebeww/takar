@@ -16,18 +16,18 @@ const TERBANG = 650;
 const KUNJUNG = 1500;
 
 /**
- * Tayangan kerja agen: langkah satu per satu, lalu tur per toko di langkah pemeriksaan.
- * Jujur soal urutan: agen sungguhan memeriksa serentak; tur ini tayangan ulang hasilnya.
+ * Tayangan kerja agen: langkah dimainkan satu per satu begitu tercatat, lalu menunggu langkah berikutnya selama
+ * agen masih bekerja. Di langkah pemeriksaan maskot mengunjungi tiap toko (tayangan ulang hasil yang dihitung
+ * serentak). "Lewati" hanya menghentikan tayangan; agen tetap bekerja.
  */
 function useTayangan(tugas, jumlahToko) {
     const n = tugas.langkah.length;
+    const bekerja = tugas.status === 'jalan';
     const gagal = tugas.status === 'gagal';
     const iTur = tugas.langkah.findIndex((l) => ALAT_TUR.includes(l.tool));
     const tur = useMemo(() => TUR.filter((i) => i < jumlahToko), [jumlahToko]);
-    const akhir = useCallback(
-        () => ({ done: n, running: false, agErr: gagal ? n : -1, cur: -1, vis: new Set(tur) }),
-        [n, gagal, tur],
-    );
+    // Keadaan tanpa tayangan: semua langkah yang ada sudah tampil; masih "running" selama agen bekerja.
+    const akhir = useCallback(() => ({ done: n, running: bekerja, main: false, agErr: gagal ? n : -1, cur: -1, vis: new Set(tur) }), [n, bekerja, gagal, tur]);
     const [s, setS] = useState(akhir);
     const timer = useRef([]);
     const henti = () => {
@@ -37,36 +37,48 @@ function useTayangan(tugas, jumlahToko) {
 
     const putar = useCallback(() => {
         henti();
-        if (geraknyaDikurangi()) return setS(akhir());
-        setS({ done: 0, running: true, agErr: -1, cur: -1, vis: new Set() });
+        setS(geraknyaDikurangi() ? akhir() : { done: 0, running: true, main: true, agErr: -1, cur: -1, vis: new Set() });
+    }, [akhir]);
+
+    // Mesin tayangan: satu langkah per putaran; timer kosong = siap memainkan langkah berikutnya.
+    useEffect(() => {
+        if (!s.main || timer.current.length) return;
         let t = 0;
         const at = (ms, fn) => {
             t += ms;
             timer.current.push(setTimeout(fn, t));
         };
-        for (let i = 0; i < n; i++) {
+        const lanjut = (ms, ubah) =>
+            at(ms, () => {
+                timer.current = [];
+                setS(ubah);
+            });
+        if (s.done < n) {
+            const i = s.done;
             if (i === iTur) {
                 tur.forEach((j, k) => {
                     at(k === 0 ? 450 : 0, () => setS((x) => ({ ...x, cur: j })));
                     at(TERBANG, () => setS((x) => ({ ...x, vis: new Set([...x.vis, j]) })));
                     t += KUNJUNG - TERBANG;
                 });
-                at(300, () => setS((x) => ({ ...x, cur: -1, done: i + 1 })));
-                continue;
+                lanjut(300, (x) => ({ ...x, cur: -1, done: i + 1 }));
+            } else {
+                lanjut(LANGKAH_MS, (x) => ({ ...x, done: i + 1 }));
             }
-            at(LANGKAH_MS, () => setS((x) => ({ ...x, done: i + 1, running: i < n - 1 })));
+        } else if (!bekerja) {
+            lanjut(gagal ? 400 : 0, () => akhir());
         }
-        at(gagal ? 400 : 0, () => setS(akhir()));
-    }, [akhir, n, iTur, tur, gagal]);
+        // Selain itu agen masih memilih langkah berikutnya: polling membawa langkah baru (n berubah).
+    }, [s.main, s.done, n, bekerja, gagal, iTur, tur, akhir]);
 
     const lewati = useCallback(() => {
         henti();
         setS(akhir());
     }, [akhir]);
 
-    // Data tugas berubah (polling) di luar tayangan: tampilkan keadaan akhirnya.
+    // Data tugas berubah (polling) saat tayangan tidak diputar: tampilkan keadaan terbarunya.
     useEffect(() => {
-        if (!timer.current.length) setS(akhir());
+        setS((x) => (x.main ? x : akhir()));
     }, [akhir]);
     useEffect(() => henti, []);
 
@@ -92,7 +104,7 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
     const api = useRef(null);
     const mulaiTayang = useRef(false);
 
-    const laneOf = (i) => (done > iTur && iTur >= 0) || (selesai && !gagal) || vis.has(i) ? toko[i].lane : 0;
+    const laneOf = (i) => ((done > iTur && iTur >= 0) || (selesai && !gagal) || vis.has(i) ? toko[i].lane : 0);
     const lanes = toko.map((_, i) => laneOf(i));
     const perLane = [0, 1, 2, 3].map((k) => lanes.filter((l) => l === k).length);
     const totalSiap = toko.reduce((a, x, i) => a + (lanes[i] === 1 ? x.total : 0), 0);
@@ -100,28 +112,34 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
     const urutanTur = cur >= 0 ? tay.tur.indexOf(cur) + 1 : 0;
 
     const kalimat = (() => {
-        if (gagal) return `Agen berhenti di langkah ${agErr + 1}. ${tugas.galat?.split('. ')[0] ?? ''}.`;
+        if (gagal) {
+            // Kalimat pertama pesan galat; tanpa langkah sama sekali (perintah ditolak model) tidak menyebut nomor langkah.
+            const sebab = (tugas.galat ?? '').split('. ')[0].replace(/\.$/, '');
+            return `Agen berhenti${agErr > 0 ? ` di langkah ${agErr + 1}` : ''}. ${sebab}.`;
+        }
         if (running) {
             const l = tugas.langkah[done];
+            if (!l) return done === 0 ? 'Membaca perintah…' : 'Memilih langkah berikutnya…';
             if (done === iTur && cur >= 0) return `Memeriksa toko ${urutanTur} dari ${toko.length}: ${toko[cur].nama}…`;
             return (
                 {
-                    ambil_pengiriman: `Mengambil data kiriman ${tugas.bulan ?? ''}…`,
-                    ambil_laporan_sisa: `Membaca laporan sisa ${toko.length} toko…`,
+                    ambil_pengiriman: tugas.bulan ? `Mengambil data kiriman ${tugas.bulan}…` : 'Mengambil data kiriman…',
+                    ambil_laporan_sisa: toko.length ? `Membaca laporan sisa ${toko.length} toko…` : 'Membaca laporan sisa…',
                     hitung_rekap: 'Menghitung terjual dan tagihan tiap toko…',
                     cek_selisih: 'Memeriksa selisih yang janggal…',
                     buat_draf_invoice: 'Membuat draf tagihan…',
                     ajukan_persetujuan: `Mengajukan tagihan ke ${panggil}…`,
                     hitung_rekomendasi: 'Menghitung usulan kiriman tiap toko…',
                     ringkas: 'Menulis ringkasan…',
-                }[l?.tool] ?? 'Bekerja…'
+                }[l.tool] ?? 'Bekerja…'
             );
         }
         if (!selesai) return 'Siap bekerja.';
+        if (tugas.jenis === 'umum') return tugas.hasil;
         if (tugas.jenis === 'rekomendasi') return `Selesai. Usulan kiriman ${namaBulanDepan(tugas.periode)} siap ${panggil} periksa.`;
         return serah.draf ? `Selesai. ${serah.draf} tagihan menunggu keputusan ${panggil}.` : 'Selesai. Semua tagihan sudah diputuskan.';
     })();
-    const keadaanBot = gagal ? 'warn' : running ? 'work' : selesai && serah.draf === 0 ? 'happy' : selesai ? 'wait' : 'idle';
+    const keadaanBot = gagal ? 'warn' : running ? 'work' : selesai && (serah.draf === 0 || tugas.jenis !== 'tagih') ? 'happy' : selesai ? 'wait' : 'idle';
     const status = gagal ? STATUS_TUGAS.gagal : running ? STATUS_TUGAS.jalan : tugas.status === 'jalan' ? STATUS_TUGAS.jalan : STATUS_TUGAS[tugas.status];
 
     // Snapshot untuk mesin 3D (pengganti window.agSnap di sampel).
@@ -197,14 +215,10 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
     // Polling tiap 2 dtk selama agen sungguhan masih bekerja.
     useEffect(() => {
         if (tugas.status !== 'jalan') return undefined;
-        const t = setInterval(() => router.reload({ only: ['tugas', 'toko', 'serah'] }), 2000);
+        const t = setInterval(() => router.reload({ only: ['tugas', 'toko', 'lebih', 'legenda', 'serah'] }), 2000);
         return () => clearInterval(t);
     }, [tugas.status]);
 
-    const lewati = () => {
-        tay.lewati();
-        if (tugas.status === 'jalan') router.post(route('agen.lewati', tugas.id), {}, { preserveScroll: true, preserveState: true, only: ['tugas', 'toko', 'serah'] });
-    };
     const jalankanLagi = () => router.post(route('agen.store'), { instruksi: tugas.instruksi });
 
     const tombolUtama = (() => {
@@ -216,6 +230,7 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
                     Jalankan lagi
                 </button>
             );
+        if (tugas.jenis === 'umum') return null;
         if (tugas.jenis === 'rekomendasi')
             return (
                 <Link className="btn acc" href={route('rekomendasi.index')}>
@@ -274,12 +289,13 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
                                 <Ikon nama={status.ikon} className={running ? 'pg-spin' : undefined} />
                                 {status.label}
                             </span>
-                            {running ? (
-                                <button type="button" className="btn w sm" onClick={lewati}>
+                            {tay.main ? (
+                                <button type="button" className="btn w sm" onClick={tay.lewati}>
                                     <Ikon nama="skip-forward" />
-                                    Lewati
+                                    Lewati tayangan
                                 </button>
                             ) : (
+                                !running &&
                                 !geraknyaDikurangi() && (
                                     <button type="button" className="btn w sm" onClick={tay.putar}>
                                         <Ikon nama="rotate-ccw" />
@@ -310,7 +326,12 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
                                 <div className="la">
                                     {toko.map((x, i) =>
                                         lanes[i] === k ? (
-                                            <span key={x.id} className={`tok l${k} ${x.tolak ? 'rj' : ''}`} title={x.nama} dangerouslySetInnerHTML={{ __html: WARUNG }} />
+                                            <span
+                                                key={x.id}
+                                                className={`tok l${k} ${x.tolak ? 'rj' : ''}`}
+                                                title={x.nama}
+                                                dangerouslySetInnerHTML={{ __html: WARUNG }}
+                                            />
                                         ) : null,
                                     )}
                                 </div>
@@ -323,7 +344,9 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
             <div className="grid ag-g">
                 <section className="card c8" aria-labelledby="jk-j">
                     <div className="ch">
-                        <span className="tile"><Ikon nama="list-checks" /></span>
+                        <span className="tile">
+                            <Ikon nama="list-checks" />
+                        </span>
                         <div>
                             <h2 id="jk-j">Jejak kerja</h2>
                             <small>Semua angka dihitung sistem, bukan AI. Buka langkah untuk melihat datanya.</small>
@@ -331,18 +354,36 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
                         <div className="r bud2">
                             <div className="s" aria-hidden="true">
                                 {Array.from({ length: tugas.batas }, (_, i) => (
-                                    <i key={i} className={i < done ? 'on' : i === done && running ? 'run' : i === agErr ? 'ag-x' : i >= n + (gagal ? 1 : 0) ? 'free' : ''} />
+                                    <i
+                                        key={i}
+                                        className={
+                                            i < done ? 'on' : i === done && running ? 'run' : i === agErr ? 'ag-x' : i >= n + (gagal ? 1 : 0) ? 'free' : ''
+                                        }
+                                    />
                                 ))}
                             </div>
                             {done} dari {tugas.batas} langkah
                         </div>
                     </div>
-                    <JejakKerja tugas={tugas} done={done} running={running} agErr={agErr} cur={cur} toko={toko} kalimat={kalimat} buka={buka} setBuka={setBuka} serah={serah} />
+                    <JejakKerja
+                        tugas={tugas}
+                        done={done}
+                        running={running}
+                        agErr={agErr}
+                        cur={cur}
+                        toko={toko}
+                        kalimat={kalimat}
+                        buka={buka}
+                        setBuka={setBuka}
+                        serah={serah}
+                    />
                 </section>
 
                 <aside className="card c4 fd sticky" aria-labelledby="fd-j">
                     <div className="ch">
-                        <span className="tile"><Ikon nama="search-check" /></span>
+                        <span className="tile">
+                            <Ikon nama="search-check" />
+                        </span>
                         <h2 id="fd-j">Yang ditemukan agen</h2>
                     </div>
                     <Temuan tugas={tugas} toko={toko} lanes={lanes} selesai={selesai} gagal={gagal} running={running} lebih={lebih} onLagi={jalankanLagi} />
@@ -375,7 +416,11 @@ function Karya({ l }) {
         case 'ambil_pengiriman':
             return (
                 <div className="art">
-                    {[[o.pengiriman, 'kiriman'], [ribuan(o.pcs ?? 0), 'pcs'], [o.toko, 'toko']].map(([b, t]) => (
+                    {[
+                        [o.pengiriman, 'kiriman'],
+                        [ribuan(o.pcs ?? 0), 'pcs'],
+                        [o.toko, 'toko'],
+                    ].map(([b, t]) => (
                         <span key={t}>
                             <b>{b}</b>
                             {t}
@@ -468,7 +513,9 @@ function JejakKerja({ tugas, done, running, agErr, kalimat, buka, setBuka, serah
         if (st === 'done' && l.tool === 'ajukan_persetujuan') {
             isi.push(
                 <div key={i} className="hand">
-                    <span className="tile"><Ikon nama={serah.draf ? 'stamp' : 'check'} /></span>
+                    <span className="tile">
+                        <Ikon nama={serah.draf ? 'stamp' : 'check'} />
+                    </span>
                     <div>
                         <b>{serah.draf ? `Menunggu keputusan ${panggil}` : 'Semua tagihan sudah diputuskan'}</b>
                         <small>
@@ -487,7 +534,7 @@ function JejakKerja({ tugas, done, running, agErr, kalimat, buka, setBuka, serah
         isi.push(
             <div key={i} className={`st ${st} ${op ? 'open' : ''}`}>
                 <span className="node">
-                    <Ikon nama={st === 'run' ? 'loader' : IKON_ALAT[l.tool] ?? 'circle-dot'} />
+                    <Ikon nama={st === 'run' ? 'loader' : (IKON_ALAT[l.tool] ?? 'circle-dot')} />
                 </span>
                 <div className="sb">
                     <p className="sx">{st === 'run' ? kalimat : l.ringkas}</p>
@@ -516,6 +563,20 @@ function JejakKerja({ tugas, done, running, agErr, kalimat, buka, setBuka, serah
             </div>,
         );
     });
+    if (running && done >= L.length)
+        isi.push(
+            <div key="next" className="st run">
+                <span className="node">
+                    <Ikon nama="loader" />
+                </span>
+                <div className="sb">
+                    <p className="sx">{kalimat}</p>
+                    <div className="hd">
+                        <span className="meta">berjalan</span>
+                    </div>
+                </div>
+            </div>,
+        );
     if (agErr >= 0)
         isi.push(
             <div key="err" className="st err">
@@ -602,14 +663,25 @@ function Temuan({ tugas, toko, lanes, selesai, gagal, running, lebih, onLagi }) 
                     <div className="xl">
                         {temu.map(({ x }) => (
                             <div key={x.id} className="xr fade">
-                                <span className={`av ${x.lane === 2 ? 'w' : 'n'}`} style={{ width: 30, height: 30 }} dangerouslySetInnerHTML={{ __html: WARUNG }} />
+                                <span
+                                    className={`av ${x.lane === 2 ? 'w' : 'n'}`}
+                                    style={{ width: 30, height: 30 }}
+                                    dangerouslySetInnerHTML={{ __html: WARUNG }}
+                                />
                                 <div>
                                     <b>{x.nama}</b>
                                     <small>{x.alasan}</small>
                                 </div>
                                 {x.aksi &&
                                     (x.aksi.jenis === 'wa' ? (
-                                        <a className="ib sm rd" href={x.aksi.href} target="_blank" rel="noopener noreferrer" aria-label={`${x.aksi.label}: ${x.nama}`} data-tip={x.aksi.label}>
+                                        <a
+                                            className="ib sm rd"
+                                            href={x.aksi.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label={`${x.aksi.label}: ${x.nama}`}
+                                            data-tip={x.aksi.label}
+                                        >
                                             <Ikon nama="message-circle" />
                                         </a>
                                     ) : (
@@ -626,4 +698,3 @@ function Temuan({ tugas, toko, lanes, selesai, gagal, running, lebih, onLagi }) 
         </>
     );
 }
-

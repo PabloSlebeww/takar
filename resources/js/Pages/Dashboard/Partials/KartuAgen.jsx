@@ -24,8 +24,12 @@ export default function KartuAgen({ agen }) {
                 <h2 id="judul-agen">Agen Takar</h2>
                 <div className="r">
                     <span className="pl glass">
-                        <span className="d" style={{ color: 'var(--acc-l)' }} aria-hidden="true" />
-                        Siap
+                        {agen.jalan ? (
+                            <Ikon nama="loader-circle" className="pg-spin" aria-hidden="true" />
+                        ) : (
+                            <span className="d" style={{ color: 'var(--acc-l)' }} aria-hidden="true" />
+                        )}
+                        {agen.jalan ? 'Bekerja' : 'Siap'}
                     </span>
                 </div>
             </div>
@@ -71,10 +75,18 @@ export default function KartuAgen({ agen }) {
                         {menunggu ? 'Buka persetujuan' : `Lihat tugas #${agen.tugasId}`}
                     </Link>
                 )}
-                <Link className={kosong ? 'btn acc agm-go' : 'btn agm-baru'} href={route('agen.index')}>
-                    <Ikon nama="plus" />
-                    Perintah baru
-                </Link>
+                {agen.jalan === agen.tugasId && agen.jalan ? null : agen.jalan ? (
+                    // Satu tugas berjalan pada satu waktu: perintah baru menunggu, tunjukkan agen yang sedang bekerja.
+                    <Link className={kosong ? 'btn acc agm-go' : 'btn agm-baru'} href={route('agen.show', agen.jalan)}>
+                        <Ikon nama="loader-circle" className="pg-spin" />
+                        Lihat tugas #{agen.jalan}
+                    </Link>
+                ) : (
+                    <Link className={kosong ? 'btn acc agm-go' : 'btn agm-baru'} href={route('agen.index')}>
+                        <Ikon nama="plus" />
+                        Perintah baru
+                    </Link>
+                )}
             </div>
         </section>
     );
