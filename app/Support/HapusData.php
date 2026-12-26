@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Http\Controllers\LaporanController;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -13,12 +14,13 @@ use Illuminate\Support\Facades\Storage;
  */
 final class HapusData
 {
-    public const DISK_FOTO = \App\Http\Controllers\LaporanController::DISK;
+    public const DISK_FOTO = LaporanController::DISK;
 
-    public static function akun(User $user): void
+    /** @param  list<string>  $fotoLain  berkas foto lain milik akun ini (mis. unggahan yang belum disimpan ke laporan) */
+    public static function akun(User $user, array $fotoLain = []): void
     {
         $uid = $user->id;
-        $foto = DB::table('stock_reports')->where('user_id', $uid)->whereNotNull('foto_path')->pluck('foto_path')->all();
+        $foto = array_values(array_unique([...DB::table('stock_reports')->where('user_id', $uid)->whereNotNull('foto_path')->pluck('foto_path')->all(), ...$fotoLain]));
 
         DB::transaction(function () use ($uid) {
             DB::table('invoices')->where('user_id', $uid)->delete();

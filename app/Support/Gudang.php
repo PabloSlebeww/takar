@@ -9,6 +9,7 @@ use App\Jobs\JalankanTugasAgen;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -411,11 +412,14 @@ final class Gudang
         $lama = $this->cariLaporan($tokoId, $periode);
         $kunci = $tokoId.'|'.$periode;
 
-        return $this->transaksi(function () use ($tokoId, $periode, $item, $sumber, $foto, $pelaku, $lama, $kunci) {
+        $fotoLama = null;
+        $hasil = $this->transaksi(function () use ($tokoId, $periode, $item, $sumber, $foto, $pelaku, $lama, $kunci, &$fotoLama) {
             $toko = $this->cariToko($tokoId) ?? abort(404);
             $keputusan = DB::table('invoices')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->lockForUpdate()->value('status');
             abort_if(in_array($keputusan, ['approved', 'sent', 'paid'], true), 409, 'Laporan ini sudah dikunci karena tagihannya sudah disetujui.');
             $ada = DB::table('stock_reports')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->lockForUpdate()->first();
+            // Foto baru menggantikan foto lama: berkas lama dihapus setelah transaksi berhasil.
+            $fotoLama = $foto !== null && ($ada->foto_path ?? null) !== null && $ada->foto_path !== $foto ? $ada->foto_path : null;
             $baris = ['sumber' => $sumber, 'foto_path' => $foto ?? ($ada->foto_path ?? null), 'dikonfirmasi_at' => $this->sekarang(), 'updated_at' => now()];
             if ($ada) {
                 DB::table('stock_reports')->where('id', $ada->id)->update($baris);
@@ -458,6 +462,15 @@ final class Gudang
 
             return ['laporan' => $this->cariLaporan($tokoId, $periode), 'rekap' => Siklus::rekapToko($this->semua(), $tokoId, $periode)];
         });
+        if ($fotoLama !== null) {
+            try {
+                Storage::disk(HapusData::DISK_FOTO)->delete($fotoLama);
+            } catch (\Throwable $e) {
+                report($e); // laporan sudah tersimpan; berkas yatim tidak boleh menggagalkannya
+            }
+        }
+
+        return $hasil;
     }
 
     // ─── Tagihan ───────────────────────────────────────────────────────

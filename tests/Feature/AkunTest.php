@@ -47,7 +47,7 @@ class AkunTest extends TestCase
         Notification::fake();
         $u = $this->akunSiap(['email' => 'lama@contoh.id']);
 
-        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'Baru@Contoh.id'])
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'Baru@Contoh.id', 'current_password' => 'password'])
             ->assertSessionHasNoErrors()->assertRedirect(route('akun.edit'));
 
         $this->assertSame(['baru@contoh.id', null], [$u->fresh()->email, $u->fresh()->email_verified_at]);
@@ -59,7 +59,7 @@ class AkunTest extends TestCase
         Notification::fake();
         $u = $this->akunSiap(['email' => 'sari@contoh.id']);
 
-        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'sari@contoh.id'])->assertSessionHasNoErrors();
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'sari@contoh.id', 'current_password' => 'password'])->assertSessionHasNoErrors();
 
         $this->assertNotNull($u->fresh()->email_verified_at);
         Notification::assertNothingSent();
@@ -70,10 +70,25 @@ class AkunTest extends TestCase
         User::factory()->create(['email' => 'dipakai@contoh.id']);
         $u = $this->akunSiap();
 
-        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'dipakai@contoh.id'])
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'dipakai@contoh.id', 'current_password' => 'password'])
             ->assertSessionHasErrors(['email' => 'Email ini sudah dipakai akun lain.']);
-        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'bukan-email'])
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'bukan-email', 'current_password' => 'password'])
             ->assertSessionHasErrors(['email' => 'Tulis alamat email yang benar, misalnya nama@gmail.com.']);
+    }
+
+    /** Sesi yang tertinggal login (HP dipinjam) tidak boleh mengganti email lalu mengambil akun lewat lupa kata sandi. */
+    public function test_ganti_email_butuh_kata_sandi_yang_benar(): void
+    {
+        Notification::fake();
+        $u = $this->akunSiap(['email' => 'sari@contoh.id']);
+
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'orang@lain.id'])
+            ->assertSessionHasErrors(['current_password' => 'Tulis kata sandi untuk memastikan.']);
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'orang@lain.id', 'current_password' => 'salah'])
+            ->assertSessionHasErrors(['current_password' => 'Kata sandi tidak cocok.']);
+
+        $this->assertSame('sari@contoh.id', $u->fresh()->email);
+        Notification::assertNothingSent();
     }
 
     public function test_ganti_kata_sandi(): void
@@ -114,6 +129,19 @@ class AkunTest extends TestCase
             $this->assertSame(0, DB::table($tabel)->where('user_id', $u->id)->count(), $tabel);
         }
         Storage::disk(LaporanController::DISK)->assertMissing('laporan-foto/nota-a.jpg');
+    }
+
+    /** Foto yang sudah diunggah tapi belum disimpan ke laporan hanya tercatat di sesi; ikut dihapus bersama akun. */
+    public function test_hapus_akun_ikut_menghapus_foto_yang_belum_disimpan(): void
+    {
+        Storage::fake(LaporanController::DISK);
+        $u = $this->akunSiap();
+        Storage::disk(LaporanController::DISK)->put('belum-simpan.jpg', 'x');
+
+        $this->actingAs($u)->withSession(['takar.foto' => [3 => ['berkas' => 'belum-simpan.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]]])
+            ->delete(route('akun.destroy'), ['password' => 'password'])->assertSessionHasNoErrors()->assertRedirect('/');
+
+        Storage::disk(LaporanController::DISK)->assertMissing('belum-simpan.jpg');
     }
 
     public function test_hapus_akun_butuh_kata_sandi_yang_benar(): void

@@ -39,6 +39,25 @@ class FotoPrivatTest extends TestCase
         $this->assertTrue(config('filesystems.disks.laporan.throw'));
     }
 
+    /** Laporan yang disimpan ulang dengan foto baru tidak meninggalkan foto lama di penyimpanan. */
+    public function test_foto_pengganti_menghapus_foto_lama(): void
+    {
+        Storage::fake('laporan');
+        $g = Gudang::untuk($this->u);
+        $baris = array_map(fn ($b) => ['sisa' => 0, 'retur' => 0], Siklus::rekap($g->semua(), '2026-12')[$this->toko]['baris']);
+        Storage::disk('laporan')->put('lama.jpg', 'a');
+        Storage::disk('laporan')->put('baru.jpg', 'b');
+
+        $g->simpanLaporan($this->toko, '2026-12', $baris, 'foto', 'lama.jpg');
+        $g->simpanLaporan($this->toko, '2026-12', $baris, 'form');
+        Storage::disk('laporan')->assertExists('lama.jpg');
+        $g->simpanLaporan($this->toko, '2026-12', $baris, 'foto', 'baru.jpg');
+
+        Storage::disk('laporan')->assertMissing('lama.jpg');
+        Storage::disk('laporan')->assertExists('baru.jpg');
+        $this->assertSame('baru.jpg', $g->semua()['laporan'][$this->toko.'|2026-12']['foto']);
+    }
+
     public function test_unggah_menyimpan_di_disk_laporan_lalu_foto_path_di_laporan(): void
     {
         Storage::fake('laporan');

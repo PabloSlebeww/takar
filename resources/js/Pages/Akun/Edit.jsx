@@ -45,11 +45,13 @@ function KepalaKartu({ ikon, id, judul, children, bahaya = false }) {
 }
 
 function KartuEmail({ akun }) {
-    const form = useForm({ email: akun.email });
+    const form = useForm({ email: akun.email, current_password: '' });
     const [kirim, gagal] = useKirimForm();
+    // Kata sandi diminta hanya setelah alamatnya diubah: sesi yang tertinggal login tidak bisa mengganti email diam-diam.
+    const berubah = form.data.email.trim().toLowerCase() !== akun.email;
     const simpan = (e) => {
         e.preventDefault();
-        kirim(form, 'patch', route('akun.update'));
+        kirim(form, 'patch', route('akun.update'), { onError: () => form.reset('current_password') });
     };
     return (
         <form className="card" aria-labelledby="ak-e" onSubmit={simpan} noValidate>
@@ -78,9 +80,21 @@ function KartuEmail({ akun }) {
                     />
                 )}
             </Kolom>
+            {!akun.demo && berubah && (
+                <Kolom label="Kata sandi sekarang" galat={form.errors.current_password} petunjuk="Untuk memastikan yang mengganti email adalah pemilik akun.">
+                    {(a) => (
+                        <MasukanSandi
+                            {...a}
+                            value={form.data.current_password}
+                            onChange={(e) => (form.setData('current_password', e.target.value), form.clearErrors('current_password'))}
+                            autoComplete="current-password"
+                        />
+                    )}
+                </Kolom>
+            )}
             {!akun.demo && (
                 <div className="ak-a">
-                    <button type="submit" className="btn ink" disabled={!form.isDirty || form.processing}>
+                    <button type="submit" className="btn ink" disabled={!berubah || !form.data.current_password || form.processing}>
                         {form.processing ? <Ikon nama="loader-circle" className="pg-spin" /> : <Ikon nama="check" />}
                         Simpan email
                     </button>
