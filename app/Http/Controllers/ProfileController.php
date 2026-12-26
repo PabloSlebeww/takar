@@ -29,7 +29,8 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        // Akun demo tidak bisa memakai email orang lain (tanpa verifikasi, alamat itu akan terkunci sampai demo dibersihkan).
+        $request->user()->fill($request->user()->is_demo ? \Illuminate\Support\Arr::except($request->validated(), ['email']) : $request->validated());
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;

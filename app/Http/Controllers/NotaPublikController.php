@@ -25,12 +25,10 @@ class NotaPublikController extends Controller
 
         $berlaku = $r && in_array($r->status, ['approved', 'sent', 'paid'], true) && (int) $r->total === (int) $request->query('t');
         if (! $berlaku) {
-            return Inertia::render('NotaPublik', ['nota' => [
-                'berlaku' => false,
-                'usaha' => $usaha,
-                'pesan' => 'Nota ini sudah tidak berlaku.'.($usaha ? " Hubungi {$usaha} untuk nota terbaru." : ''),
-            ]]);
+            return self::tidakBerlaku('Nota ini sudah tidak berlaku.'.($usaha ? " Hubungi {$usaha} untuk nota terbaru." : ''), $usaha);
         }
+        // Akun demo: tidak ada nomor sungguhan yang bisa dihubungi dari nota yang diteruskan ke orang lain.
+        $demo = (bool) DB::table('users')->where('id', $r->user_id)->value('is_demo');
 
         $toko = DB::table('stores')->where('id', $r->store_id)->first();
         $item = DB::table('invoice_items as i')->join('products as p', 'p.id', '=', 'i.product_id')
@@ -41,7 +39,7 @@ class NotaPublikController extends Controller
         return Inertia::render('NotaPublik', ['nota' => [
             'berlaku' => true,
             'usaha' => $usaha,
-            'waUsaha' => $p->wa ?? null,
+            'waUsaha' => $demo ? null : ($p->wa ?? null),
             'kode' => $r->kode,
             'toko' => $toko->nama,
             'area' => $toko->area,
@@ -53,5 +51,11 @@ class NotaPublikController extends Controller
             'total' => (int) $r->total,
             'jatuhTempo' => $tempo ? Tanggal::sedang($tempo) : null,
         ]]);
+    }
+
+    /** Halaman nota tidak berlaku; juga dipakai untuk tanda tangan yang tidak sah (lihat bootstrap/app.php). */
+    public static function tidakBerlaku(string $pesan, ?string $usaha = null): Response
+    {
+        return Inertia::render('NotaPublik', ['nota' => ['berlaku' => false, 'usaha' => $usaha, 'pesan' => $pesan]]);
     }
 }

@@ -25,4 +25,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 return back()->withErrors(['demo' => 'Sudah banyak demo dibuat dari jaringan ini. Coba lagi dalam satu jam, atau daftar akun.']);
             }
         });
+        // Tautan nota yang diubah atau terpotong: halaman Takar yang menjelaskan, bukan galat 403 polos.
+        $exceptions->render(function (\Illuminate\Routing\Exceptions\InvalidSignatureException $e, \Illuminate\Http\Request $request) {
+            if ($request->routeIs('nota.publik')) {
+                return \App\Http\Controllers\NotaPublikController::tidakBerlaku('Tautan nota ini tidak lengkap atau sudah diubah. Minta tautan baru ke pengirim nota.')
+                    ->toResponse($request)->setStatusCode(403);
+            }
+        });
     })->create();

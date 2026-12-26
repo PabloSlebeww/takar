@@ -87,6 +87,13 @@ class OrientasiTest extends TestCase
         $this->get(route('laporan.index', ['periode' => '2026-12']))->assertOk();
     }
 
+    public function test_akun_tanpa_baris_pengaturan_mendapat_templat_bawaan(): void
+    {
+        $u = User::factory()->create();
+        $this->actingAs($u)->post(route('orientasi.usaha'), ['usaha' => 'Kue Sari', 'nama' => 'Sari', 'sapaan' => 'ibu', 'wa' => '081234567890'])->assertRedirect();
+        $this->assertSame(Gudang::PESAN_BAWAAN, Gudang::untuk($u)->pengaturan()['pesanTagihan']);
+    }
+
     public function test_akun_tanpa_pengaturan_dan_akun_demo(): void
     {
         // Akun lama tanpa baris pengaturan diarahkan ke orientasi, bukan galat.

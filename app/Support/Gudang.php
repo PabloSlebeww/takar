@@ -545,7 +545,8 @@ final class Gudang
     {
         $id = $this->idTagihan($t['tokoId'], $t['periode']);
 
-        return $id === null ? '' : URL::signedRoute('nota.publik', ['invoice' => $id, 't' => $t['total']]);
+        // Tanda tangan tanpa domain (signed:relative): tautan yang sudah terkirim tetap sah bila domain atau skema berganti.
+        return $id === null ? '' : url(URL::signedRoute('nota.publik', ['invoice' => $id, 't' => $t['total']], absolute: false));
     }
 
     // ─── Tugas agen ────────────────────────────────────────────────────
@@ -885,7 +886,7 @@ final class Gudang
             'usaha' => $p->usaha ?? '',
             'wa' => $p->wa ?? '',
             'tempoHari' => (int) ($p->tempo_hari ?? 7),
-            'pesanTagihan' => $p->pesan_tagihan ?? '',
+            'pesanTagihan' => ($p->pesan_tagihan ?? '') !== '' ? $p->pesan_tagihan : self::PESAN_BAWAAN,
         ];
 
         $produk = [];

@@ -66,6 +66,14 @@ class DemoTest extends TestCase
             ->assertSessionHasErrors(['demo' => 'Sudah banyak demo dibuat dari jaringan ini. Coba lagi dalam satu jam, atau daftar akun.']);
     }
 
+    public function test_akun_demo_tidak_bisa_mengganti_email(): void
+    {
+        $u = User::factory()->create(['is_demo' => true, 'email' => 'demo-abc@demo.takar']);
+        $this->actingAs($u)->patch('/profile', ['name' => 'Naffy B', 'email' => 'orang@contoh.id']);
+        $this->assertSame('demo-abc@demo.takar', $u->fresh()->email);
+        $this->assertSame('Naffy B', $u->fresh()->name);
+    }
+
     public function test_mulai_ulang_hanya_untuk_akun_demo(): void
     {
         $biasa = User::factory()->create();

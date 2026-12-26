@@ -105,6 +105,30 @@ class NotaPublikTest extends TestCase
         $this->assertSame('approved', Gudang::untuk($this->u)->cariTagihan($t['tokoId'], '2026-12')['status']);
     }
 
+    public function test_nota_akun_demo_tanpa_nomor_usaha(): void
+    {
+        $url = Gudang::untuk($this->u)->tautanNota($this->disetujui());
+        $this->get($url)->assertInertia(fn ($p) => $p->where('nota.berlaku', true)->whereNot('nota.waUsaha', null));
+
+        $this->u->forceFill(['is_demo' => true])->save();
+        auth()->logout();
+        $this->get($url)->assertInertia(fn ($p) => $p->where('nota.berlaku', true)->where('nota.waUsaha', null));
+    }
+
+    public function test_tautan_tetap_sah_setelah_domain_atau_skema_berganti(): void
+    {
+        $url = Gudang::untuk($this->u)->tautanNota($this->disetujui());
+        $jalur = parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY);
+        $this->get('https://takar.example'.$jalur)->assertOk()->assertInertia(fn ($p) => $p->where('nota.berlaku', true));
+    }
+
+    public function test_tanda_tangan_salah_menampilkan_halaman_takar(): void
+    {
+        $url = Gudang::untuk($this->u)->tautanNota($this->disetujui());
+        $this->get(preg_replace('/signature=[0-9a-f]{4}/', 'signature=0000', $url))->assertForbidden()
+            ->assertInertia(fn ($p) => $p->component('NotaPublik')->where('nota.berlaku', false));
+    }
+
     public function test_pesan_tagihan_memuat_tautan_nota(): void
     {
         $t = $this->disetujui();
