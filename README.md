@@ -66,7 +66,7 @@ DB_QUEUE_RETRY_AFTER=330
 CACHE_STORE=database
 
 FILESYSTEM_LAPORAN=s3
-AWS_ACCESS_KEY_ID=            # railway bucket credentials (atau token R2)
+AWS_ACCESS_KEY_ID=            # railway bucket credentials --bucket takar-berkas
 AWS_SECRET_ACCESS_KEY=
 AWS_DEFAULT_REGION=auto
 AWS_BUCKET=                   # nama bucket di penyedia (privat)
@@ -85,6 +85,6 @@ RAILPACK_DEPLOY_APT_PACKAGES=default-mysql-client   # mysqldump untuk cadangan
 ### Catatan
 
 - Domain sendiri lewat Cloudflare: pakai mode **DNS only** (awan abu-abu). Aplikasi mempercayai satu proxy (proxy tepi Railway) untuk membaca IP pengunjung; proxy Cloudflare di depannya membuat semua pengunjung tampak dari IP Cloudflare dan kuota "Coba demo" jadi bersama.
-- `APP_URL` harus alamat publik HTTPS. Tautan nota di pesan WhatsApp ditandatangani tanpa domain, jadi tetap sah bila domain berganti, tapi tautan yang dibuat dari worker memakai `APP_URL`.
+- `APP_URL` harus alamat publik HTTPS. Tautan nota di pesan WhatsApp ditandatangani tanpa domain, jadi tetap sah bila domain berganti, tapi tautan yang dibuat dari antrean atau perintah memakai `APP_URL`.
 - Galat tercatat di log Railway (stderr) dengan `user_id` akun yang sedang masuk.
 - Cadangan dan pemulihan: lihat `docs/PEMULIHAN.md`.

@@ -2,17 +2,17 @@
 
 ## Cadangan
 
-- Perintah: `php artisan takar:cadangkan` (dijadwalkan tiap malam 02:00 WIB di layanan `cron`).
+- Perintah: `php artisan takar:cadangkan` (dijadwalkan tiap malam 02:00 WIB oleh penjadwal di kontainer `takar`).
 - Isi: `mysqldump --single-transaction --quick --no-tablespaces --routines`, dikompres gzip.
-- Tempat: disk `cadangan`. Di production artinya bucket R2 yang sama dengan foto, folder `cadangan/`, privat. Di komputer sendiri: `storage/app/private/cadangan/`.
+- Tempat: disk `cadangan`. Di production artinya bucket Railway yang sama dengan foto, folder `cadangan/`, privat. Di komputer sendiri: `storage/app/private/cadangan/`.
 - Nama berkas: `takar-YYYYMMDD-HHmm.sql.gz`. 14 berkas terbaru disimpan, yang lebih lama dihapus otomatis.
-- Bila mysqldump gagal, tidak ada berkas yang ditulis atau dihapus, dan perintah keluar dengan galat (terlihat di log Railway layanan `cron`).
+- Bila mysqldump gagal, tidak ada berkas yang ditulis atau dihapus, dan perintah keluar dengan galat (terlihat di log Railway layanan `takar`).
 
-Menjalankan sekali secara manual di Railway: buka layanan `web` atau `cron`, lalu jalankan `php artisan takar:cadangkan` dari tab shell, atau dari komputer sendiri dengan `railway run php artisan takar:cadangkan`.
+Menjalankan sekali secara manual dari folder repo: `railway ssh --service takar -- php artisan takar:cadangkan`. (`railway run` tidak bisa: perintah itu berjalan di komputer sendiri dan tidak menjangkau MySQL di jaringan privat Railway.)
 
 ## Mengunduh berkas
 
-Cloudflare dashboard, R2, bucket Takar, folder `cadangan/`, pilih berkas terbaru, Download.
+Dashboard Railway, proyek `takar`, bucket `takar-berkas`, folder `cadangan/`, pilih berkas terbaru, unduh. Atau langsung di kontainer: `php artisan tinker --execute='$d=Storage::disk("cadangan"); file_put_contents("/tmp/c.sql.gz", $d->get(collect($d->files())->sort()->last()));'`.
 
 ## Memulihkan
 
@@ -40,13 +40,13 @@ Selalu pulihkan dulu ke database terpisah, periksa, baru tukar.
      (SELECT COUNT(*) FROM takar_pulih.stock_reports) AS stock_reports;
    ```
 
-4. Bila benar, pulihkan ke database production. Hentikan dulu layanan `worker` dan `cron`, muat berkas ke database MySQL Railway (`railway connect MySQL`, lalu jalankan perintah langkah 2 ke database itu), jalankan `php artisan migrate --force` bila berkas lebih lama dari migrasi terakhir, lalu nyalakan lagi `worker` dan `cron`.
+4. Bila benar, pulihkan ke database production. Antrean dan penjadwal berjalan di kontainer `takar` yang sama, jadi muat berkas dari dalam kontainer (`railway ssh --service takar`, lalu perintah langkah 2 ke database production), jalankan `php artisan migrate --force` bila berkas lebih lama dari migrasi terakhir, lalu `railway service redeploy --service takar`.
 
-Foto nota tidak ikut di berkas ini. Foto ada di bucket R2 folder `laporan-foto/` dan tidak terhapus saat database dipulihkan.
+Foto nota tidak ikut di berkas ini. Foto ada di bucket Railway folder `laporan-foto/` dan tidak terhapus saat database dipulihkan.
 
 ## Uji pemulihan terakhir
 
 | Tanggal | Sumber | Hasil |
 |---|---|---|
 | 26 Des 2026 | Database dev lokal (`takar`) ke `takar_pulih` | users 4, stores 32, products 14, invoices 84, stock_reports 86, shipments 94; semua sama dengan sumber |
-| (isi) | Production Railway | (isi setelah deploy) |
+| 26 Des 2026 | Production Railway: `takar:cadangkan` di kontainer, berkas dari bucket dipulihkan ke `takar_pulih` lalu dihapus | users 5, stores 75, products 30, invoices 210, stock_reports 215, shipments 235; semua sama dengan production |
