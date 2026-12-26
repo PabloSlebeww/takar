@@ -103,10 +103,31 @@ class KeamananAkunTest extends TestCase
         Notification::assertSentTo($u->fresh(), EmailVerifikasi::class);
     }
 
-    public function test_halaman_verifikasi_bisa_dibuka_untuk_ganti_email(): void
+    public function test_email_salah_bisa_diganti_dari_halaman_verifikasi(): void
     {
+        Notification::fake();
+        $u = User::factory()->create(['email' => 'salah@contoh.id', 'email_verified_at' => null]);
+
+        $this->actingAs($u)->from(route('verification.notice'))
+            ->patch(route('verification.ganti-email'), ['email' => 'benar@contoh.id'])
+            ->assertRedirect(route('verification.notice'))->assertSessionHas('status', 'email-diganti');
+
+        $this->assertSame('benar@contoh.id', $u->fresh()->email);
+        $this->assertNull($u->fresh()->email_verified_at);
+        Notification::assertSentTo($u->fresh(), EmailVerifikasi::class);
+    }
+
+    public function test_ganti_email_dari_verifikasi_menolak_alamat_terpakai_dan_akun_demo(): void
+    {
+        Notification::fake();
+        User::factory()->create(['email' => 'terpakai@contoh.id']);
         $u = User::factory()->create(['email_verified_at' => null]);
 
-        $this->actingAs($u)->get(route('profile.edit'))->assertOk();
+        $this->actingAs($u)->patch(route('verification.ganti-email'), ['email' => 'terpakai@contoh.id'])->assertSessionHasErrors('email');
+        $this->actingAs($u)->patch(route('verification.ganti-email'), ['email' => 'bukan-email'])->assertSessionHasErrors('email');
+
+        $demo = User::factory()->create(['is_demo' => true]);
+        $this->actingAs($demo)->patch(route('verification.ganti-email'), ['email' => 'orang@contoh.id'])->assertForbidden();
+        Notification::assertNothingSent();
     }
 }

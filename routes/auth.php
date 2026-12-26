@@ -49,6 +49,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:6,1')
         ->name('verification.send');
 
+    Route::patch('verify-email/email', [EmailVerificationNotificationController::class, 'ganti'])
+        ->middleware('throttle:6,1')
+        ->name('verification.ganti-email');
+
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
         ->name('password.confirm');
 
