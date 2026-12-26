@@ -1,13 +1,18 @@
 # Tidak pernah diunggah oleh `railway up` (selain yang sudah diabaikan .gitignore).
+# Folder storage tetap ada (Laravel butuh foldernya); hanya isinya yang dibuang.
 .env
 .env.*
 !.env.example
 .superpowers
-storage/app/private
-storage/logs
-storage/framework/cache/data
-storage/framework/sessions
-storage/framework/views
+storage/app/private/**
+!storage/app/private/.gitignore
+storage/logs/**
+!storage/logs/.gitignore
+storage/framework/cache/data/**
+storage/framework/sessions/**
+!storage/framework/sessions/.gitignore
+storage/framework/views/**
+!storage/framework/views/.gitignore
 node_modules
 vendor
 public/build
