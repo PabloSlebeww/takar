@@ -17,7 +17,7 @@ use Inertia\Response;
  */
 class PengaturanController extends Controller
 {
-    public const VARIABEL = ['pemilik', 'toko', 'periode', 'usaha', 'rincian', 'total', 'jatuh_tempo'];
+    public const VARIABEL = ['pemilik', 'toko', 'periode', 'usaha', 'rincian', 'total', 'jatuh_tempo', 'tautan_nota'];
 
     public function edit(Gudang $gudang): Response
     {
@@ -36,6 +36,7 @@ class PengaturanController extends Controller
                     array_values(array_filter($contoh['item'], fn ($i) => $i['terjual'] > 0)))),
                 'total' => Rupiah::tulis($contoh['total']),
                 'tanggalKirim' => $gudang->hariIni(),
+                'tautan_nota' => $gudang->tautanNota($contoh),
             ] : null,
             'perubahanTerakhir' => collect($gudang->riwayat())->firstWhere('aksi', 'pengaturan.ubah')['waktu'] ?? null,
         ]);

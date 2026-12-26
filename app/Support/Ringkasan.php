@@ -136,6 +136,7 @@ final class Ringkasan
             '{rincian}' => $rincian ?? $daftar,
             '{total}' => Rupiah::tulis($t['total']),
             '{jatuh_tempo}' => Tanggal::sedang($tempo),
+            '{tautan_nota}' => str_contains($p['pesanTagihan'], '{tautan_nota}') ? $this->gudang->tautanNota($t) : '',
         ]);
     }
 

@@ -5,6 +5,7 @@ use App\Http\Controllers\DemoController;
 use App\Http\Controllers\AgenController;
 use App\Http\Controllers\KirimanController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\NotaPublikController;
 use App\Http\Controllers\OrientasiController;
 use App\Http\Middleware\PerluOrientasi;
 use App\Http\Controllers\PengaturanController;
@@ -19,6 +20,9 @@ use Illuminate\Support\Facades\Route;
 
 // Halaman utama Takar adalah Beranda.
 Route::redirect('/', '/beranda');
+
+// Nota tagihan untuk toko: tautan bertanda tangan di pesan WhatsApp, tanpa login.
+Route::get('/n/{invoice}', [NotaPublikController::class, 'show'])->whereNumber('invoice')->middleware('signed')->name('nota.publik');
 
 // Coba demo: akun demo sendiri per pengunjung (10 per jam per IP), dan mulai ulang datanya.
 Route::post('/demo', [DemoController::class, 'mulai'])->middleware(['guest', 'throttle:10,60'])->name('demo.mulai');
@@ -90,7 +94,7 @@ Route::middleware(['auth', PerluOrientasi::class])->group(function () {
 
     Route::controller(TagihanController::class)->prefix('tagihan')->name('tagihan.')->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::post('/{toko}/{periode}/kirim', 'kirim')->whereNumber('toko')->name('kirim');
+        Route::post('/{invoice}/terkirim', 'terkirim')->whereNumber('invoice')->name('terkirim');
         Route::post('/{toko}/{periode}/lunas', 'lunas')->whereNumber('toko')->name('lunas');
         Route::post('/{toko}/{periode}/batal-lunas', 'batalLunas')->whereNumber('toko')->name('batal-lunas');
     });

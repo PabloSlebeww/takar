@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
+import KonfirmasiTerkirim from '@/Components/Takar/KonfirmasiTerkirim';
 import { KepalaHalaman, Kosong, PilihPeriode, useKueriPeriode } from '@/Components/Takar/Halaman';
 import Segmented from '@/Components/Takar/Segmented';
 import NotaTagihan, { useCetakNota } from '@/Components/Takar/NotaTagihan';
@@ -31,6 +32,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
     const [dipilih, setDipilih] = useState(() => new Set(siapIds));
     const [baru, setBaru] = useState(null);
     const [sibuk, setSibuk] = useState(false);
+    const [terkirim, setTerkirim] = useState(null);
     const [geser, setGeser] = useState(''); // '' | 'out' | 'in'
     const [stempelJatuh, setStempelJatuh] = useState(false);
     const [flash, setFlash] = useState('');
@@ -111,8 +113,8 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
     };
 
     const tandaiTerkirim = (t) => {
-        // wa.me sudah terbuka dari <a target=_blank>; catat terkirim sesudahnya.
-        setTimeout(() => router.post(route('tagihan.kirim', [t.id, periode.kode]), {}, { preserveScroll: true, preserveState: true }), 300);
+        // wa.me terbuka di tab lain; status baru berubah setelah pemilik memastikan pesannya terkirim.
+        setTimeout(() => setTerkirim(t), 600);
     };
 
     const pilihBaris = (id, dariNama) => {
@@ -404,6 +406,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                 kabar(`${t.nama} ditolak, tercatat di riwayat.${sel === t.id && nx != null ? ' Ini tagihan berikutnya.' : ''}`);
                 fokusNanti();
             }} />
+            <KonfirmasiTerkirim t={terkirim} onTutup={() => setTerkirim(null)} />
             {portalCetak}
         </TakarLayout>
     );
@@ -482,14 +485,14 @@ function Meja({ x, toko, periode, berikutnya, geser, jatuh }) {
     );
 }
 
-/** Status pengiriman di bawah pratinjau chat, mengikuti keadaan tagihan. */
-const KIRIM = {
-    siap: ['clock', 'Terkirim setelah disetujui dan diketuk Kirim lewat WA'],
-    ok: ['clock', 'Disetujui, Agen segera mengirim'],
-    kirim: ['check-check', 'Terkirim lewat WhatsApp'],
+/** Status pengiriman di bawah pratinjau chat, mengikuti keadaan tagihan. Pengiriman selalu lewat ketukan pemilik. */
+const keadaanKirim = (panggil) => ({
+    siap: ['clock', `Terkirim setelah ${panggil} setujui dan ketuk Kirim lewat WA`],
+    ok: ['clock', 'Disetujui. Ketuk Kirim lewat WA untuk membuka WhatsApp'],
+    kirim: ['check-check', 'Ditandai terkirim lewat WhatsApp'],
     lunas: ['check-check', 'Terkirim dan sudah dibayar'],
     tolak: ['x', 'Ditolak, tidak dikirim'],
-};
+});
 
 /**
  * Pratinjau chat WA: penerima di kepala, gelembung pesan keluar (kobalt lembut) tanpa rincian produk; rinciannya sudah ada di nota
@@ -497,7 +500,10 @@ const KIRIM = {
  */
 function PratinjauWa({ x }) {
     const [penuh, setPenuh] = useState(false);
-    const [awal, akhir] = (x.pesanBagian ?? [x.pesan, '']).map((s) => s.replace(/^\n+|\n+$/g, ''));
+    // Ringkas: baris berisi tautan nota diwakili kartu Tautan nota di bawah, jadi tidak diulang sebagai URL mentah.
+    const tanpaTautan = (s) => s.split('\n').filter((b) => !/https?:\/\/\S+\/n\/\d+/.test(b)).join('\n');
+    const [awal, akhir] = (x.pesanBagian ?? [x.pesan, '']).map((s) => tanpaTautan(s).replace(/^\n+|\n+$/g, ''));
+    const KIRIM = keadaanKirim(usePanggil());
     const [ikon, status] = KIRIM[x.status] ?? KIRIM.siap;
     const n = x.tagihan.item.length;
     const sorotNota = (e) => {
@@ -530,12 +536,12 @@ function PratinjauWa({ x }) {
                 ) : (
                     <>
                         {awal && <p>{awal}</p>}
-                        <button type="button" className="psw-l" onClick={sorotNota} aria-label={`Lampiran nota ${x.tagihan.kode}, ${n} produk. Sorot notanya`}>
+                        <button type="button" className="psw-l" onClick={sorotNota} aria-label={`Tautan nota ${x.tagihan.kode}, ${n} produk. Sorot notanya`}>
                             <span className="psw-li" aria-hidden="true">
                                 <Ikon nama="file-text" />
                             </span>
                             <span className="min-w-0">
-                                <b>Nota {x.tagihan.kode}</b>
+                                <b>Tautan nota {x.tagihan.kode}</b>
                                 <small>
                                     {n} produk, {x.tagihan.pcs} pcs
                                 </small>

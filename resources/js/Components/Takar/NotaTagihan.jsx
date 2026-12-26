@@ -15,9 +15,10 @@ const STEMPEL = {
 
 /**
  * Nota tagihan (§4.10): kertas putih bertepi gerigi, baris produk (qty × harga, subtotal), total.
- * Dipakai Persetujuan (meja nota) dan Tagihan (lembar nota). `stempel` = keadaan yang sudah diputuskan.
+ * Dipakai Persetujuan (meja nota), Tagihan (lembar nota), dan nota publik untuk toko (`usaha` diisi, tanpa login).
+ * `stempel` = keadaan yang sudah diputuskan.
  */
-export default function NotaTagihan({ toko, nota, periode, stempel, jatuh = false, className = '', id, children }) {
+export default function NotaTagihan({ toko, nota, periode, stempel, usaha, jatuh = false, className = '', id, children }) {
     const { aplikasi } = usePage().props;
     const s = STEMPEL[stempel];
     return (
@@ -25,7 +26,7 @@ export default function NotaTagihan({ toko, nota, periode, stempel, jatuh = fals
             <div className="hdr">
                 <b>
                     <TakarLogo />
-                    {aplikasi?.pemilik.usaha ?? 'Takar'}
+                    {usaha ?? aplikasi?.pemilik.usaha ?? 'Takar'}
                 </b>
                 <span>{nota.kode}</span>
             </div>
@@ -41,7 +42,7 @@ export default function NotaTagihan({ toko, nota, periode, stempel, jatuh = fals
             )}
             <div className="nt-l">
                 {nota.item.map((i) => (
-                    <div key={i.produkId} className="ri">
+                    <div key={i.produkId ?? i.nama} className="ri">
                         <span className="tile pt" aria-hidden="true">
                             <Ikon nama={i.ikon} />
                         </span>

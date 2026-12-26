@@ -197,7 +197,7 @@ class SiklusTagihanTest extends TestCase
     public function test_rekap_ulang_tidak_mengembalikan_status_tagihan(): void
     {
         $this->post('/persetujuan/setujui', ['toko' => [1, 2]])->assertRedirect();
-        $this->post('/tagihan/1/2026-12/kirim')->assertRedirect();
+        $this->post(route('tagihan.terkirim', \App\Support\Gudang::untuk(auth()->user())->idTagihan(1, '2026-12')))->assertRedirect();
         $this->post('/tagihan/1/2026-12/lunas')->assertRedirect();
 
         $this->post('/agen', ['instruksi' => 'Rekap dan tagih semua toko bulan Desember'])->assertRedirect('/agen/25');

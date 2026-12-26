@@ -820,7 +820,7 @@ a.sorot-i:hover, button.sorot-i:hover { background: var(--sunk); }
 .psw-ch { display: inline-flex; flex: none; align-items: center; gap: 5px; margin-left: auto; height: 24px; padding: 0 9px; border-radius: 99px; background: #fff; font-size: 11.5px; font-weight: 600; color: var(--ink2); box-shadow: 0 1px 2px rgba(17,18,20,.05); }
 .psw-ch svg.lucide { width: 13px; height: 13px; color: var(--acc); }
 .psw-b { position: relative; display: grid; gap: 8px; max-width: 94%; margin-left: auto; padding: 11px 12px 22px; border-radius: 16px 4px 16px 16px; background: var(--acc-s); color: var(--ink); font-size: 13px; line-height: 19px; }
-.psw-b p { white-space: pre-line; }
+.psw-b p { white-space: pre-line; overflow-wrap: anywhere; }
 .psw-l { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px 8px 8px; border-radius: 12px; background: #fff; text-align: left; color: inherit; box-shadow: 0 1px 2px rgba(36,72,200,.08); transition: box-shadow .15s ease-out; }
 .psw-l:hover { box-shadow: 0 0 0 1.5px var(--acc-l); }
 .psw-li { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--acc); color: #fff; }
@@ -917,3 +917,14 @@ a.sorot-i:hover, button.sorot-i:hover { background: var(--sunk); }
 @media (prefers-reduced-motion: reduce) { .ori-ikon button, .ori-tipe button { transition: none; } }
 .msk-pt { font-size: 12px; color: var(--ink3); margin: -8px 0 4px; }
 .agm-k { color: rgba(255,255,255,.72); font-size: 13px; margin: 8px 0 0; }
+
+/* Nota publik untuk toko (/n/...): halaman putih, satu kertas nota, keterangan bayar di bawahnya. */
+.np { min-height: 100vh; background: #fff; display: flex; flex-direction: column; align-items: center; padding: 40px 16px 24px; }
+.np-w { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
+.np-k { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.np-k p { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink2); margin: 0; }
+.np-k p svg { width: 18px; height: 18px; flex: none; color: var(--ink); }
+.np-x { max-width: 380px; text-align: center; margin: 12vh auto 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.np-x h1 { font-size: 22px; margin: 8px 0 0; }
+.np-x p { color: var(--ink2); margin: 0; }
+.np-f { margin-top: auto; padding-top: 32px; font-size: 12px; color: var(--ink3); }

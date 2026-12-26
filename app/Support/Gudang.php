@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Data siklus milik satu akun (produk, toko, kiriman, laporan sisa, tagihan, tugas agen, riwayat, pengaturan).
@@ -23,7 +24,7 @@ final class Gudang
     public const IKON_PRODUK = ['package', 'flame', 'wheat', 'cookie', 'croissant', 'nut', 'disc-3', 'candy', 'cake-slice', 'donut', 'sandwich', 'coffee', 'cup-soda', 'egg', 'popcorn', 'citrus'];
 
     /** Templat pesan tagihan bawaan untuk akun baru dan data contoh. */
-    public const PESAN_BAWAAN = "Halo {pemilik}, berikut tagihan titipan {toko} untuk {periode} dari {usaha}:\n{rincian}\nTotal {total}, mohon dibayar paling lambat {jatuh_tempo}. Terima kasih.";
+    public const PESAN_BAWAAN = "Halo {pemilik}, berikut tagihan titipan {toko} untuk {periode} dari {usaha}:\n{rincian}\nTotal {total}, mohon dibayar paling lambat {jatuh_tempo}. Terima kasih.\nLihat nota: {tautan_nota}";
 
     public const NAMA_STATUS = ['draft' => 'Draf', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'sent' => 'Terkirim', 'paid' => 'Lunas'];
 
@@ -501,7 +502,7 @@ final class Gudang
                 [$status, $kal, $aksi] = match ($ke) {
                     'approved' => ['approved', "Menyetujui tagihan {$toko} {$bulan}, {$jumlah}", 'tagihan.setujui'],
                     'rejected' => ['rejected', "Menolak tagihan {$toko} {$bulan}".($alasan ? ": {$alasan}" : ''), 'tagihan.tolak'],
-                    'sent' => ['sent', "Mengirim tagihan {$toko} {$bulan} lewat WhatsApp", 'tagihan.kirim'],
+                    'sent' => ['sent', "Menandai tagihan {$toko} {$bulan} terkirim lewat WhatsApp", 'tagihan.kirim'],
                     'paid' => ['paid', "Menandai lunas tagihan {$toko} {$bulan}, {$jumlah} masuk", 'tagihan.lunas'],
                     'batal_lunas' => [$r->dikirim_at ? 'sent' : 'approved', "Membatalkan tanda lunas {$toko} {$bulan}", 'tagihan.batal_lunas'],
                 };
@@ -521,6 +522,30 @@ final class Gudang
 
             return $berubah;
         });
+    }
+
+    /** Id baris tagihan akun ini (untuk tautan nota dan konfirmasi terkirim). */
+    public function idTagihan(int $tokoId, string $periode): ?int
+    {
+        $id = DB::table('invoices')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @return array{0: int, 1: string}|null [tokoId, periode] dari id tagihan akun ini */
+    public function kunciTagihan(int $id): ?array
+    {
+        $r = DB::table('invoices')->where('user_id', $this->uid())->where('id', $id)->first(['store_id', 'periode']);
+
+        return $r ? [(int) $r->store_id, $r->periode] : null;
+    }
+
+    /** Tautan nota publik bertanda tangan untuk toko; memuat total supaya tautan lama tidak berlaku bila angkanya berubah. */
+    public function tautanNota(array $t): string
+    {
+        $id = $this->idTagihan($t['tokoId'], $t['periode']);
+
+        return $id === null ? '' : URL::signedRoute('nota.publik', ['invoice' => $id, 't' => $t['total']]);
     }
 
     // ─── Tugas agen ────────────────────────────────────────────────────

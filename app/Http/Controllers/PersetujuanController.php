@@ -40,6 +40,7 @@ class PersetujuanController extends Controller
                 'tagihan' => $tg ? $this->nota($d, $tg) : null,
                 'stok' => $r['stok'],
                 'lapor' => $r['lapor'],
+                'tagihanId' => $tg ? $this->gudang->idTagihan($tid, $periode) : null,
                 'waKirim' => $tg && in_array($tg['status'], ['approved', 'sent'], true) ? Ringkasan::wa($x['wa'], $this->ringkasan->pesanTagihan($tg)) : null,
                 'pesan' => $tg ? $this->ringkasan->pesanTagihan($tg) : null,
                 // Pratinjau chat: pesan dipecah di tempat rincian produk (diganti lampiran nota), plus penerimanya.

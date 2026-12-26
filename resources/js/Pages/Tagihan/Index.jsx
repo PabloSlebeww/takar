@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import Lembar from '@/Components/Takar/Lembar';
+import KonfirmasiTerkirim from '@/Components/Takar/KonfirmasiTerkirim';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
 import NotaTagihan from '@/Components/Takar/NotaTagihan';
 import { geraknyaDikurangi, rupiah, singkat, tanggalPendek, usePanggil } from '@/lib/format';
@@ -73,6 +74,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
     const [hover, setHover] = useState(null);
     // Satu aksi status sekali jalan: klik ganda tidak mengirim dua kali.
     const [sibuk, setSibuk] = useState(false);
+    const [konfirmasiKirim, setKonfirmasiKirim] = useState(null);
     const ftimer = useRef(0);
     const daftarRef = useRef(null);
 
@@ -138,12 +140,8 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
             },
         );
     };
-    const kirimWa = (v) => {
-        setTimeout(
-            () => router.post(route('tagihan.kirim', [v.id, periode.kode]), {}, { preserveScroll: true, preserveState: true, onSuccess: () => setSel(v.id) }),
-            300,
-        );
-    };
+    // wa.me terbuka di tab lain; status baru berubah setelah pemilik memastikan pesannya terkirim.
+    const kirimWa = (v) => setTimeout(() => setKonfirmasiKirim(v), 600);
     const ganti = (kode) => {
         if (kode === periode.kode) return;
         setFlash(null);
@@ -401,7 +399,9 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                                 </span>
                                 <div>
                                     <b>{draf.length} tagihan masih draf</b>
-                                    <small>{rupiah(draf.reduce((a, v) => a + v.total, 0))}, menunggu persetujuan {panggil}</small>
+                                    <small>
+                                        {rupiah(draf.reduce((a, v) => a + v.total, 0))}, menunggu persetujuan {panggil}
+                                    </small>
                                 </div>
                                 <Link className="btn w sm" href={route('persetujuan.index')}>
                                     <Ikon nama="stamp" />
@@ -589,6 +589,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                     </>
                 )}
             </Lembar>
+            <KonfirmasiTerkirim t={konfirmasiKirim} onTutup={() => setKonfirmasiKirim(null)} onSelesai={(v) => setSel(v.id)} />
         </TakarLayout>
     );
 }
@@ -828,16 +829,18 @@ function UmurPiutang({ umur }) {
             )}
             <ul className="ump-l">
                 {/* Kelompok kosong tidak diberi kotak sendiri; yang kosong di ujung diringkas jadi satu kalimat di bawah. */}
-                {umur.kelompok.filter((k) => k.jumlah).map((k) => (
-                    <li key={k.kunci} title={k.toko.map((x) => `${x.nama} ${x.bulan}`).join(', ') || undefined}>
-                        <span className="ump-k1">
-                            <i data-k={k.kunci} aria-hidden="true" />
-                            {k.label}
-                        </span>
-                        <b className="num">{k.jumlah ? rupiah(k.total) : '–'}</b>
-                        <small>{k.jumlah ? `${k.jumlah} tagihan` : '\u00a0'}</small>
-                    </li>
-                ))}
+                {umur.kelompok
+                    .filter((k) => k.jumlah)
+                    .map((k) => (
+                        <li key={k.kunci} title={k.toko.map((x) => `${x.nama} ${x.bulan}`).join(', ') || undefined}>
+                            <span className="ump-k1">
+                                <i data-k={k.kunci} aria-hidden="true" />
+                                {k.label}
+                            </span>
+                            <b className="num">{k.jumlah ? rupiah(k.total) : '–'}</b>
+                            <small>{k.jumlah ? `${k.jumlah} tagihan` : '\u00a0'}</small>
+                        </li>
+                    ))}
             </ul>
             {kosongUjung && <p className="ump-k">{kosongUjung}</p>}
             {umur.belumDikirim.jumlah > 0 && (

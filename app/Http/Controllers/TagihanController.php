@@ -86,6 +86,7 @@ class TagihanController extends Controller
                         'subtotal' => $i['subtotal'],
                     ], array_filter($t['item'], fn ($i) => $i['terjual'] > 0))),
                 ],
+                'tagihanId' => $this->gudang->idTagihan($t['tokoId'], $t['periode']),
                 'waKirim' => $t['status'] === 'approved' ? Ringkasan::wa($x['wa'], $pesan) : null,
                 'waIngat' => $t['status'] === 'sent' ? Ringkasan::wa($x['wa'], 'Halo '.Ringkasan::sapaan($x).", mengingatkan tagihan titipan ".Siklus::namaPeriode($periode).' sebesar '.Rupiah::tulis($t['total'])
                     .($k['keadaan'] === 'telat' ? ' yang jatuh tempo '.Tanggal::sedang($k['jatuhTempo']) : ', jatuh tempo '.Tanggal::sedang($k['jatuhTempo'])).'. Terima kasih.') : null,
@@ -114,8 +115,10 @@ class TagihanController extends Controller
         ]);
     }
 
-    public function kirim(int $toko, string $periode): RedirectResponse
+    /** Dipanggil hanya dari dialog "Sudah terkirim?" setelah pemilik membuka WhatsApp; membuka tautan WA sendiri tidak mengubah apa pun. */
+    public function terkirim(int $invoice): RedirectResponse
     {
+        [$toko, $periode] = $this->gudang->kunciTagihan($invoice) ?? abort(404);
         $ubah = $this->gudang->ubahStatusTagihan([[$toko, $periode]], 'sent');
 
         return back()->with('toast', $ubah ? 'Tagihan '.$this->gudang->cariToko($toko)['nama'].' ditandai terkirim' : null);
