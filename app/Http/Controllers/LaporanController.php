@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\LlmGagal;
+use App\Services\PembacaFotoNota;
 use App\Support\Gudang;
-use App\Support\PembacaNota;
 use App\Support\Ringkasan;
 use App\Support\Siklus;
 use App\Support\Tanggal;
@@ -150,7 +151,9 @@ class LaporanController extends Controller
             return back()->withErrors(['foto' => 'Foto belum bisa disimpan. Coba lagi.']);
         }
         $periode = $dasar['periode']['kode'];
-        session()->put('takar.foto.'.$toko, ['berkas' => $nama, 'nama' => $berkas->getClientOriginalName(), 'ulang' => 0, 'periode' => $periode]);
+        // Dibaca sekali di sini; halaman foto hanya menampilkan hasil yang tersimpan di sesi (muat ulang tidak memanggil AI lagi).
+        $baca = $this->bacaFoto($dasar['baris'], (string) $berkas->getContent(), (string) $berkas->getMimeType());
+        session()->put('takar.foto.'.$toko, ['berkas' => $nama, 'nama' => $berkas->getClientOriginalName(), 'ulang' => 0, 'periode' => $periode, 'baca' => $baca]);
 
         return to_route('laporan.foto', $this->alamatFoto($toko, $periode));
     }
@@ -166,22 +169,57 @@ class LaporanController extends Controller
             return to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode']));
         }
         $dasar = $this->dasar($toko);
-        $hasil = PembacaNota::baca($this->gudang->semua(), $toko, $dasar['periode']['kode'], $foto['ulang']);
-        unset($hasil['tebakan']);
+        if (! isset($foto['baca'])) {
+            // Unggahan dari sebelum pembaca AI dipasang: baca sekali, lalu simpan.
+            $foto = [...$foto, 'baca' => $this->bacaDariDisk($dasar['baris'], $foto['berkas'])];
+            session()->put('takar.foto.'.$toko, $foto);
+        }
 
         return Inertia::render('Laporan/Foto', [
             ...$dasar,
             'foto' => ['url' => route('laporan.berkas', $foto['berkas']), 'nama' => $foto['nama'], 'ulang' => $foto['ulang']],
-            'baca' => $hasil,
+            'baca' => $foto['baca'],
         ]);
     }
 
     public function bacaUlang(int $toko): RedirectResponse
     {
         $foto = session('takar.foto.'.$toko) ?? abort(404);
-        session()->put('takar.foto.'.$toko, [...$foto, 'ulang' => $foto['ulang'] + 1]);
+        $baca = $this->bacaDariDisk($this->dasar($toko)['baris'], $foto['berkas']);
+        session()->put('takar.foto.'.$toko, [...$foto, 'ulang' => $foto['ulang'] + 1, 'baca' => $baca]);
 
         return to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks()));
+    }
+
+    /**
+     * Hasil baca untuk layar: {baris, detik} atau {baris: [], galat} bila AI gagal. Foto tetap tersimpan dan
+     * pemilik bisa membaca ulang atau mengisi manual; galat AI tidak pernah menjadi halaman galat.
+     */
+    private function bacaFoto(array $barisToko, string $isi, string $mime): array
+    {
+        $produk = array_map(fn ($b) => ['id' => $b['produkId'], 'nama' => $b['nama'], 'namaPendek' => $b['namaPendek']], $barisToko);
+        try {
+            return app(PembacaFotoNota::class)->baca($isi, $mime, $produk);
+        } catch (LlmGagal $e) {
+            return ['baris' => [], 'galat' => $e->getMessage()];
+        } catch (\Throwable $e) {
+            report($e);
+
+            return ['baris' => [], 'galat' => PembacaFotoNota::GAGAL_BACA];
+        }
+    }
+
+    private function bacaDariDisk(array $barisToko, string $berkas): array
+    {
+        try {
+            $disk = Storage::disk(self::DISK);
+
+            return $this->bacaFoto($barisToko, $disk->get($berkas), $disk->mimeType($berkas) ?: 'image/jpeg');
+        } catch (\League\Flysystem\FilesystemException $e) {
+            report($e);
+
+            return ['baris' => [], 'galat' => 'Foto belum bisa dibuka dari penyimpanan. Coba lagi.'];
+        }
     }
 
     /** Parameter rute halaman foto; bulan aktif tanpa kueri. */

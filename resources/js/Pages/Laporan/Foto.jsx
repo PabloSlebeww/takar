@@ -20,7 +20,8 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
     const kp = useKueriPeriode();
     const produk = useMemo(() => Object.fromEntries(baris.map((b) => [b.produkId, b])), [baris]);
     const [rows, setRows] = useState(() => baca.baris.map((r, i) => ({ ...r, i, fixed: false })));
-    const [tampil, setTampil] = useState('baca');
+    const galat = baca.galat ?? null;
+    const [tampil, setTampil] = useState(galat ? 'asli' : 'baca');
     const [terbaca, setTerbaca] = useState(false);
     const [sorot, setSorot] = useState(null);
     const [besar, setBesar] = useState(false);
@@ -32,6 +33,7 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
     // Bacaan baru (Baca ulang): ganti baris dan putar sapuan lagi.
     useEffect(() => {
         setRows(baca.baris.map((r, i) => ({ ...r, i, fixed: false })));
+        if (baca.galat) setTampil('asli');
         setTerbaca(false);
         setUlang(false);
         if (geraknyaDikurangi()) return setTerbaca(true);
@@ -39,9 +41,10 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
         return () => clearTimeout(t);
     }, [baca]);
 
-    const ragu = (r) => (r.produkId == null || r.ragu) && !r.fixed;
+    // Merah "?": produk tidak dikenali, angka ragu (ada pilihan), atau angka yang dibersihkan dan perlu dicek di foto.
+    const ragu = (r) => (r.produkId == null || r.ragu || r.cek) && !r.fixed;
     const belumDikenali = rows.filter((r) => r.produkId == null).length;
-    const masihRagu = rows.filter((r) => r.ragu && !r.fixed).length;
+    const masihRagu = rows.filter((r) => (r.ragu || r.cek) && !r.fixed).length;
     const dipakai = new Set(rows.map((r) => r.produkId).filter(Boolean));
     const sisaProduk = baris.filter((b) => !dipakai.has(b.produkId));
 
@@ -51,7 +54,12 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
         if (!item[b.produkId]) item[b.produkId] = { sisa: 0, retur: 0 };
     });
     const hasil = hitungBaris(baris, item);
-    const siap = belumDikenali === 0;
+    const siap = !galat && belumDikenali === 0;
+
+    const bacaLagi = () => {
+        setUlang(true);
+        router.post(route('laporan.baca-ulang', { toko: toko.id, ...kp }), {}, { preserveScroll: true, onFinish: () => setUlang(false) });
+    };
 
     const atur = (i, ubah) => setRows((rs) => rs.map((r) => (r.i === i ? { ...r, ...ubah, fixed: true } : r)));
 
@@ -64,7 +72,7 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
     const catatan = belumDikenali
         ? `${belumDikenali} baris belum dikenali. Pilih produknya dulu.`
         : masihRagu
-          ? 'Satu angka kurang jelas. Cocokkan dengan foto, lalu simpan.'
+          ? `${masihRagu === 1 ? 'Satu' : masihRagu} angka kurang jelas. Cocokkan dengan foto, lalu simpan.`
           : hasil.janggal
             ? 'Ada sisa + retur yang lebih dari stok. Tagihannya akan ditahan sampai dicek.'
             : 'Semua baris dikenali. Cek sekali lagi, lalu simpan.';
@@ -82,7 +90,10 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
                 aksi={
                     <div className="steps" aria-label="Tahap">
                         <span className="done">
-                            <i className="n"><Ikon nama="check" size={14} /></i>Unggah
+                            <i className="n">
+                                <Ikon nama="check" size={14} />
+                            </i>
+                            Unggah
                         </span>
                         <em />
                         <span className="now" aria-current="step">
@@ -101,19 +112,27 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
             <div className="grid fo">
                 <section className="c6 photo" aria-label={`Foto nota ${toko.nama}`}>
                     <div className="tl">
-                        <Segmented
-                            label="Tampilan foto"
-                            value={tampil}
-                            onChange={setTampil}
-                            options={[
-                                { value: 'baca', label: 'Hasil baca' },
-                                { value: 'asli', label: 'Foto asli' },
-                            ]}
-                        />
+                        {!galat && (
+                            <Segmented
+                                label="Tampilan foto"
+                                value={tampil}
+                                onChange={setTampil}
+                                options={[
+                                    { value: 'baca', label: 'Hasil baca' },
+                                    { value: 'asli', label: 'Foto asli' },
+                                ]}
+                            />
+                        )}
                         <button type="button" className="ib sm" aria-label="Perbesar foto" data-tip="Perbesar" onClick={() => setBesar(true)}>
                             <Ikon nama="zoom-in" />
                         </button>
-                        <button type="button" className="ib sm" aria-label="Putar foto" data-tip="Putar" onClick={() => (setPutar((p) => (p + 90) % 360), setTampil('asli'))}>
+                        <button
+                            type="button"
+                            className="ib sm"
+                            aria-label="Putar foto"
+                            data-tip="Putar"
+                            onClick={() => (setPutar((p) => (p + 90) % 360), setTampil('asli'))}
+                        >
                             <Ikon nama="rotate-cw" />
                         </button>
                     </div>
@@ -143,7 +162,7 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
                     <div className="ft">
                         <span className="pl">
                             <Ikon nama="scan-text" />
-                            {rows.length} baris terbaca
+                            {galat ? 'Belum terbaca' : `${rows.length} baris terbaca`}
                         </span>
                         <span className="fo-nm" title={foto.nama}>
                             <Ikon nama="image" />
@@ -154,118 +173,162 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
 
                 <section className="card c6 fo-k" aria-labelledby="fo-j">
                     <div className="ch">
-                        <span className="tile"><Ikon nama="scan-text" /></span>
+                        <span className="tile">
+                            <Ikon nama="scan-text" />
+                        </span>
                         <div>
                             <h2 id="fo-j">Hasil baca agen</h2>
-                            <small>Dibaca dalam {String(baca.detik).replace('.', ',')} dtk. Periksa sebelum disimpan.</small>
+                            <small>
+                                {galat
+                                    ? 'Foto sudah tersimpan, tapi angkanya belum terbaca.'
+                                    : `Dibaca dalam ${String(baca.detik).replace('.', ',')} dtk. Periksa sebelum disimpan.`}
+                            </small>
                         </div>
-                        <div className="r">
-                            <button
-                                type="button"
-                                className="btn w sm"
-                                disabled={ulang}
-                                onClick={() => {
-                                    setUlang(true);
-                                    router.post(route('laporan.baca-ulang', { toko: toko.id, ...kp }), {}, { preserveScroll: true, onFinish: () => setUlang(false) });
-                                }}
-                            >
-                                <Ikon nama="refresh-ccw" />
-                                {ulang ? 'Membaca…' : 'Baca ulang'}
-                            </button>
-                        </div>
+                        {!galat && (
+                            <div className="r">
+                                <button type="button" className="btn w sm" disabled={ulang} onClick={bacaLagi}>
+                                    <Ikon nama="refresh-ccw" />
+                                    {ulang ? 'Membaca…' : 'Baca ulang'}
+                                </button>
+                            </div>
+                        )}
                     </div>
 
-                    <div className="rws" aria-busy={!terbaca}>
-                        <div className="rw hd" aria-hidden="true">
-                            <span />
-                            <span>Produk</span>
-                            <span className="text-center">Sisa</span>
-                            <span className="text-center">Retur</span>
-                        </div>
-                        {rows.map((r, n) => {
-                            const p = r.produkId ? produk[r.produkId] : null;
-                            const q = ragu(r);
-                            return (
-                                <div
-                                    key={`${baca.detik}-${r.i}`}
-                                    className={`rw ${q ? 'q' : ''} ${sorot === r.i ? 'hl' : ''}`}
-                                    onMouseEnter={() => setSorot(r.i)}
-                                    onMouseLeave={() => setSorot(null)}
-                                    onFocus={() => setSorot(r.i)}
-                                    onBlur={() => setSorot(null)}
-                                >
-                                    <span className="no">{q ? '?' : n + 1}</span>
-                                    <div className="rn min-w-0">
-                                        {p ? (
-                                            <div className="pn">
-                                                {p.nama}
-                                                <small>
-                                                    stok {(p.stokAwal ?? 0) + p.kirim} pcs ·{' '}
-                                                    {r.fixed ? <span className="pl up fo-fx">dikoreksi</span> : <>terbaca “{r.teks}”</>}
-                                                    {r.ragu && !r.fixed && (
-                                                        <span className="ragu">
-                                                            <Ikon nama="eye" />
-                                                            Kurang jelas, {r.ragu[0]} atau {r.ragu[1]}?
-                                                        </span>
-                                                    )}
-                                                </small>
-                                                {r.ragu && !r.fixed && (
-                                                    <span className="fo-q" role="group" aria-label={`Angka sisa ${p.nama}`}>
-                                                        {r.ragu.map((v) => (
-                                                            <button key={v} type="button" className="chip sm" onClick={() => atur(r.i, { sisa: v })}>
-                                                                {v}
-                                                            </button>
-                                                        ))}
-                                                    </span>
+                    {galat ? (
+                        <>
+                            <div className="alert fo-galat" role="alert">
+                                <Ikon nama="scan-text" />
+                                <div>
+                                    <b>Agen belum bisa membaca foto ini</b>
+                                    {galat}
+                                </div>
+                            </div>
+                            <div className="rfoot">
+                                <small className="fo-note">Baca lagi foto yang sama, atau isi sisa dan retur sendiri.</small>
+                                <div className="fo-act">
+                                    <Link href={route('laporan.isi', { toko: toko.id, ...kp })} className="btn gh">
+                                        Isi manual
+                                    </Link>
+                                    <button type="button" className="btn ink" disabled={ulang} onClick={bacaLagi}>
+                                        <Ikon nama={ulang ? 'loader-circle' : 'refresh-ccw'} className={ulang ? 'pg-spin' : undefined} />
+                                        {ulang ? 'Membaca…' : 'Coba baca lagi'}
+                                    </button>
+                                </div>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <div className="rws" aria-busy={!terbaca}>
+                                <div className="rw hd" aria-hidden="true">
+                                    <span />
+                                    <span>Produk</span>
+                                    <span className="text-center">Sisa</span>
+                                    <span className="text-center">Retur</span>
+                                </div>
+                                {rows.map((r, n) => {
+                                    const p = r.produkId ? produk[r.produkId] : null;
+                                    const q = ragu(r);
+                                    return (
+                                        <div
+                                            key={`${baca.detik}-${r.i}`}
+                                            className={`rw ${q ? 'q' : ''} ${sorot === r.i ? 'hl' : ''}`}
+                                            onMouseEnter={() => setSorot(r.i)}
+                                            onMouseLeave={() => setSorot(null)}
+                                            onFocus={() => setSorot(r.i)}
+                                            onBlur={() => setSorot(null)}
+                                        >
+                                            <span className="no">{q ? '?' : n + 1}</span>
+                                            <div className="rn min-w-0">
+                                                {p ? (
+                                                    <div className="pn">
+                                                        {p.nama}
+                                                        <small>
+                                                            stok {(p.stokAwal ?? 0) + p.kirim} pcs ·{' '}
+                                                            {r.fixed ? <span className="pl up fo-fx">dikoreksi</span> : <>terbaca “{r.teks}”</>}
+                                                            {r.ragu && !r.fixed && (
+                                                                <span className="ragu">
+                                                                    <Ikon nama="eye" />
+                                                                    Kurang jelas, {r.ragu[0]} atau {r.ragu[1]}?
+                                                                </span>
+                                                            )}
+                                                        </small>
+                                                        {r.cek && !r.ragu && !r.fixed && (
+                                                            <span className="ragu">
+                                                                <Ikon nama="eye" />
+                                                                Periksa angka ini di foto
+                                                            </span>
+                                                        )}
+                                                        {r.ragu && !r.fixed && (
+                                                            <span className="fo-q" role="group" aria-label={`Angka sisa ${p.nama}`}>
+                                                                {r.ragu.map((v) => (
+                                                                    <button key={v} type="button" className="chip sm" onClick={() => atur(r.i, { sisa: v })}>
+                                                                        {v}
+                                                                    </button>
+                                                                ))}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <PilihProduk r={r} pilihan={sisaProduk} onPilih={(pid) => atur(r.i, { produkId: pid })} />
                                                 )}
                                             </div>
-                                        ) : (
-                                            <PilihProduk r={r} pilihan={sisaProduk} onPilih={(pid) => atur(r.i, { produkId: pid })} />
-                                        )}
-                                    </div>
-                                    <div data-lab="Sisa" className="fo-s">
-                                        <Stepper value={r.sisa} onChange={(v) => atur(r.i, { sisa: v })} label={`Sisa ${p?.nama ?? r.teks}`} peringatan={Boolean(q && p)} />
-                                    </div>
-                                    <div data-lab="Retur" className="fo-s">
-                                        <Stepper value={r.retur} onChange={(v) => atur(r.i, { retur: v })} label={`Retur ${p?.nama ?? r.teks}`} />
-                                    </div>
+                                            <div data-lab="Sisa" className="fo-s">
+                                                <Stepper
+                                                    value={r.sisa}
+                                                    onChange={(v) => atur(r.i, { sisa: v })}
+                                                    label={`Sisa ${p?.nama ?? r.teks}`}
+                                                    peringatan={Boolean(q && p)}
+                                                />
+                                            </div>
+                                            <div data-lab="Retur" className="fo-s">
+                                                <Stepper value={r.retur} onChange={(v) => atur(r.i, { retur: v })} label={`Retur ${p?.nama ?? r.teks}`} />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            {sisaProduk.length > 0 && belumDikenali === 0 && (
+                                <p className="fo-tak">
+                                    <Ikon nama="info" />
+                                    {sisaProduk.map((b) => b.namaPendek).join(', ')} tidak tertulis di nota, dianggap habis (sisa 0).
+                                </p>
+                            )}
+
+                            <GagalSimpan jenis={gagal} onCobaLagi={simpan} />
+
+                            <div className="rfoot">
+                                <small className="fo-note" role="status">
+                                    {catatan}
+                                </small>
+                                <div className="fo-act">
+                                    <Link href={route('laporan.isi', { toko: toko.id, ...kp })} className="btn gh">
+                                        Isi manual
+                                    </Link>
+                                    <button type="button" className="btn ink" disabled={!siap || form.processing} onClick={simpan}>
+                                        <Ikon nama="check" />
+                                        {form.processing ? 'Menyimpan…' : 'Simpan laporan'}
+                                    </button>
                                 </div>
-                            );
-                        })}
-                    </div>
-
-                    {sisaProduk.length > 0 && belumDikenali === 0 && (
-                        <p className="fo-tak">
-                            <Ikon nama="info" />
-                            {sisaProduk.map((b) => b.namaPendek).join(', ')} tidak tertulis di nota, dianggap habis (sisa 0).
-                        </p>
+                            </div>
+                        </>
                     )}
-
-                    <GagalSimpan jenis={gagal} onCobaLagi={simpan} />
-
-                    <div className="rfoot">
-                        <small className="fo-note" role="status">{catatan}</small>
-                        <div className="fo-act">
-                            <Link href={route('laporan.isi', { toko: toko.id, ...kp })} className="btn gh">
-                                Isi manual
-                            </Link>
-                            <button type="button" className="btn ink" disabled={!siap || form.processing} onClick={simpan}>
-                                <Ikon nama="check" />
-                                {form.processing ? 'Menyimpan…' : 'Simpan laporan'}
-                            </button>
-                        </div>
-                    </div>
                 </section>
             </div>
 
-            <div className="fo-sum">
-                <RingkasLaporan hasil={hasil} periode={periode} lengkap={siap} />
-                {berikut && (
-                    <small className="lk-ber">
-                        Setelah ini: <Link href={route('laporan.isi', { toko: berikut.id, ...kp })} className="lnk">{berikut.nama}</Link>
-                    </small>
-                )}
-            </div>
+            {!galat && (
+                <div className="fo-sum">
+                    <RingkasLaporan hasil={hasil} periode={periode} lengkap={siap} />
+                    {berikut && (
+                        <small className="lk-ber">
+                            Setelah ini:{' '}
+                            <Link href={route('laporan.isi', { toko: berikut.id, ...kp })} className="lnk">
+                                {berikut.nama}
+                            </Link>
+                        </small>
+                    )}
+                </div>
+            )}
 
             <Lembar buka={besar} onTutup={() => setBesar(false)} judul={foto.nama} sub={`Foto nota ${toko.nama}`} lebar={760} label="Foto nota">
                 <div className="fo-zoom">
@@ -296,7 +359,9 @@ function PilihProduk({ r, pilihan, onPilih }) {
                 <div className="lbh">Baris “{r.teks}” di nota ini adalah…</div>
                 {pilihan.map((p) => (
                     <ListboxOption key={p.produkId} value={p.produkId} className="mi">
-                        <span className="tile"><Ikon nama={p.ikon} /></span>
+                        <span className="tile">
+                            <Ikon nama={p.ikon} />
+                        </span>
                         {p.nama}
                         <small>stok {(p.stokAwal ?? 0) + p.kirim}</small>
                     </ListboxOption>
