@@ -78,7 +78,11 @@ export function NotaTelat({ telat }) {
  * Di bawah keduanya jalur antar selebar panel: dapur, motor di jalan putus-putus, toko tujuan (nama di tooltip).
  */
 export function HitungMundur({ hariIni, tanggal, muatan, tujuan = [] }) {
-    const sisa = Math.max(0, Math.round((Date.parse(tanggal) - Date.parse(hariIni)) / 86400000));
+    const selisih = Math.round((Date.parse(tanggal) - Date.parse(hariIni)) / 86400000);
+    const sisa = Math.max(0, selisih);
+    // Draf yang tanggal berangkatnya sudah lewat ditulis apa adanya, bukan "hari ini".
+    const lewat = Math.max(0, -selisih);
+    const kabar = sisa > 0 ? `${sisa} hari lagi` : lewat > 0 ? `Lewat ${lewat} hari` : 'Berangkat hari ini';
     const tgl = (iso) => new Date(`${iso}T00:00:00Z`);
     const namaHari = (iso) => HARI[tgl(iso).getUTCDay()];
     const namaBulan = (iso) => BULAN[Number(iso.slice(5, 7)) - 1];
@@ -103,7 +107,7 @@ export function HitungMundur({ hariIni, tanggal, muatan, tujuan = [] }) {
         <figure className="sv sv-kl">
             <div
                 className="kl-cal"
-                aria-label={sisa === 0 ? 'Berangkat hari ini' : `Berangkat ${namaHari(tanggal)}, ${Number(tanggal.slice(8))} ${namaBulan(tanggal)}`}
+                aria-label={sisa === 0 && lewat === 0 ? kabar : `Berangkat ${namaHari(tanggal)}, ${Number(tanggal.slice(8))} ${namaBulan(tanggal)}`}
             >
                 {/* Lembar di belakang: satu per hari tersisa (paling banyak 5), jadi tebal tumpukan = lama menunggu. */}
                 {Array.from({ length: Math.min(sisa, 5) }, (_, i) => (
@@ -133,7 +137,7 @@ export function HitungMundur({ hariIni, tanggal, muatan, tujuan = [] }) {
             </div>
             <div className="kl-k">
                 <figcaption className="kl-c">
-                    <b>{sisa === 0 ? 'Berangkat hari ini' : `${sisa} hari lagi`}</b>
+                    <b className={lewat > 0 ? 'kl-lewat' : undefined}>{kabar}</b>
                 </figcaption>
                 <div className="kl-bx" role="list" aria-label="Muatan yang perlu disiapkan">
                     <span className="kl-bk" aria-hidden="true">

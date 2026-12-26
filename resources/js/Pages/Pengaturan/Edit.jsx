@@ -67,8 +67,9 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
 
     const jatuh = useMemo(() => {
         if (!contoh) return '';
-        const t = new Date(`${contoh.tanggalKirim}T00:00:00`);
-        t.setDate(t.getDate() + Number(d.tempoHari));
+        // Dihitung dalam UTC: tengah malam waktu lokal (WIB) lalu toISOString() mundur satu hari.
+        const t = new Date(`${contoh.tanggalKirim}T00:00:00Z`);
+        t.setUTCDate(t.getUTCDate() + Number(d.tempoHari));
         return t.toISOString().slice(0, 10);
     }, [contoh, d.tempoHari]);
     const nilai = contoh ? { ...contoh, usaha: d.usaha || 'Nama usaha', jatuh_tempo: tanggalSedang(jatuh) } : null;

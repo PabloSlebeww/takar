@@ -6,7 +6,10 @@ use App\Models\User;
 use App\Support\Gudang;
 use App\Support\IsiDemo;
 use App\Support\Siklus;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\SegarkanDatabase;
 use Tests\TestCase;
 
@@ -51,7 +54,7 @@ class PeriodeAktifTest extends TestCase
 
     public function test_semua_sudah_lapor_tapi_belum_ada_tagihan_masih_bulan_lalu(): void
     {
-        \Illuminate\Support\Facades\DB::table('invoices')->where('user_id', $this->u->id)->where('periode', '2026-12')->delete();
+        DB::table('invoices')->where('user_id', $this->u->id)->where('periode', '2026-12')->delete();
         $g = Gudang::untuk($this->u);
         foreach (Siklus::rekap($g->semua(), '2026-12') as $tid => $r) {
             if (in_array($r['status'], ['belum_lapor', 'janggal'], true)) {
@@ -80,11 +83,11 @@ class PeriodeAktifTest extends TestCase
 
     public function test_alur_foto_bulan_pilihan_tetap_di_bulan_itu(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('laporan');
+        Storage::fake('laporan');
         $toko = $this->selesaikanDesember(tolakSatu: true);
         $this->assertSame('2027-01', Gudang::untuk($this->u)->periodeAktif());
 
-        $this->post(route('laporan.unggah', ['toko' => $toko, 'periode' => '2026-12']), ['foto' => \Illuminate\Http\UploadedFile::fake()->image('nota.jpg')])
+        $this->post(route('laporan.unggah', ['toko' => $toko, 'periode' => '2026-12']), ['foto' => UploadedFile::fake()->image('nota.jpg')])
             ->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12']));
         // Dibuka ulang tanpa kueri (muat ulang, tautan lama): diarahkan ke bulan foto itu diunggah.
         $this->get(route('laporan.foto', $toko))->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12']));
@@ -158,5 +161,16 @@ class PeriodeAktifTest extends TestCase
 
         $this->assertNotNull(Gudang::untuk($this->u)->cariLaporan($belum['tokoId'], '2026-12'));
         $this->assertNull(Gudang::untuk($this->u)->cariLaporan($belum['tokoId'], '2027-01'));
+    }
+
+    /** Tombol "Rekap dan tagih" Beranda dan palet perintah memakai bulan tagihan aktif, bukan bulan kalender. */
+    public function test_semua_halaman_menerima_bulan_tagihan_aktif(): void
+    {
+        $this->get(route('dashboard'))->assertInertia(fn ($p) => $p
+            ->where('aplikasi.hariIni.namaBulan', 'Januari')
+            ->where('aplikasi.periodeAktif', ['kode' => '2026-12', 'nama' => 'Desember']));
+
+        $this->selesaikanDesember();
+        $this->get(route('dashboard'))->assertInertia(fn ($p) => $p->where('aplikasi.periodeAktif', ['kode' => '2027-01', 'nama' => 'Januari']));
     }
 }

@@ -733,6 +733,7 @@ a.sorot-i:hover, button.sorot-i:hover { background: var(--sunk); }
 @keyframes klSobek { 0% { transform: none; } 70% { opacity: 1; } 100% { transform: translateY(-18px) rotateX(-115deg) rotateZ(-8deg); opacity: 0; } }
 .kl-k { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .kl-c { display: flex; flex-direction: column; }
+.kl-c .kl-lewat { color: var(--warn-t); }
 .kl-c b { font-size: 13px; line-height: 18px; font-weight: 600; }
 .kl-c small { font-size: 12px; line-height: 16px; color: var(--ink3); white-space: nowrap; }
 /* Boks muatan motor: bibir atas dengan dua lubang pegangan, dinding tebal, lapis bungkus ditumpuk dari dasar. */
@@ -819,7 +820,7 @@ a.sorot-i:hover, button.sorot-i:hover { background: var(--sunk); }
 .psw-h small { display: block; overflow: hidden; font-size: 12px; line-height: 16px; color: var(--ink3); white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .psw-ch { display: inline-flex; flex: none; align-items: center; gap: 5px; margin-left: auto; height: 24px; padding: 0 9px; border-radius: 99px; background: #fff; font-size: 11.5px; font-weight: 600; color: var(--ink2); box-shadow: 0 1px 2px rgba(17,18,20,.05); }
 .psw-ch svg.lucide { width: 13px; height: 13px; color: var(--acc); }
-.psw-b { position: relative; display: grid; gap: 8px; max-width: 94%; margin-left: auto; padding: 11px 12px 22px; border-radius: 16px 4px 16px 16px; background: var(--acc-s); color: var(--ink); font-size: 13px; line-height: 19px; }
+.psw-b { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 94%; margin-left: auto; padding: 11px 12px 22px; border-radius: 16px 4px 16px 16px; background: var(--acc-s); color: var(--ink); font-size: 13px; line-height: 19px; }
 .psw-b p { white-space: pre-line; overflow-wrap: anywhere; }
 .psw-l { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px 8px 8px; border-radius: 12px; background: #fff; text-align: left; color: inherit; box-shadow: 0 1px 2px rgba(36,72,200,.08); transition: box-shadow .15s ease-out; }
 .psw-l:hover { box-shadow: 0 0 0 1.5px var(--acc-l); }

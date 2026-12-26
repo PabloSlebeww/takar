@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Support\Gudang;
 use App\Support\Ringkasan;
+use App\Support\Siklus;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -77,9 +78,11 @@ class HandleInertiaRequests extends Middleware
                 'tanggal' => $hari->day,
                 'hari' => $hari->dayName,
                 'bulan' => $hari->isoFormat('MMM YYYY'),
-                'namaBulan' => \App\Support\Siklus::namaBulan($hari->format('Y-m')),
+                'namaBulan' => Siklus::namaBulan($hari->format('Y-m')),
                 'jam' => (int) $hari->format('G'),
             ],
+            // Bulan tagihan yang sedang dikerjakan (bulan lalu sampai urusannya selesai), untuk perintah agen siap pakai.
+            'periodeAktif' => ['kode' => $aktif = $gudang->periodeAktif(), 'nama' => Siklus::namaBulan($aktif)],
             'badge' => $k['badge'],
             'notifikasi' => $k['notifikasi'],
             // Daftar toko untuk palet perintah (semua layar). Status = laporan sisa + tagihan bulan berjalan.

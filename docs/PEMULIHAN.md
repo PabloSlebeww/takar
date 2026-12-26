@@ -50,3 +50,4 @@ Foto nota tidak ikut di berkas ini. Foto ada di bucket Railway folder `laporan-f
 |---|---|---|
 | 26 Des 2026 | Database dev lokal (`takar`) ke `takar_pulih` | users 4, stores 32, products 14, invoices 84, stock_reports 86, shipments 94; semua sama dengan sumber |
 | 26 Des 2026 | Production Railway: `takar:cadangkan` di kontainer, berkas dari bucket dipulihkan ke `takar_pulih` lalu dihapus | users 5, stores 75, products 30, invoices 210, stock_reports 215, shipments 235; semua sama dengan production |
+| 26 Des 2026 (23.56 WIB) | Production Railway, uji akhir sebelum lomba: `takar:cadangkan`, berkas terbaru dari bucket dipulihkan ke `takar_pulih` lalu dihapus | users 28, stores 405, products 162, shipments 1269, stock_reports 1161, invoices 1134, agent_tasks 177, agent_steps 820, audit_logs 5105, ai_usages 13; semua sama dengan production |

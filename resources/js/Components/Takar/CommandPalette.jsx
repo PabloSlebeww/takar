@@ -7,7 +7,7 @@ import { useSegera } from '@/Components/Takar/Feedback';
 import { HALAMAN, namaHalaman } from '@/lib/halaman';
 import { BULAN } from '@/lib/format';
 
-/** Perintah agen memakai bulan berjalan; memilihnya langsung menjalankan agen. */
+/** Perintah agen memakai bulan tagihan aktif (bulan lalu sampai tagihannya beres); memilihnya langsung menjalankan agen. */
 const daftarPerintah = (bulan) => {
     const depan = BULAN[(BULAN.indexOf(bulan) + 1) % 12];
     return [
@@ -28,7 +28,8 @@ const daftarPerintah = (bulan) => {
 export default function CommandPalette({ buka, setBuka }) {
     const { aplikasi } = usePage().props;
     const toko = aplikasi?.toko ?? [];
-    const PERINTAH = useMemo(() => daftarPerintah(aplikasi?.hariIni?.namaBulan ?? BULAN[new Date().getMonth()]), [aplikasi?.hariIni?.namaBulan]);
+    const bulanAktif = aplikasi?.periodeAktif?.nama ?? BULAN[new Date().getMonth()];
+    const PERINTAH = useMemo(() => daftarPerintah(bulanAktif), [bulanAktif]);
     const segera = useSegera();
     const [cari, setCari] = useState('');
 

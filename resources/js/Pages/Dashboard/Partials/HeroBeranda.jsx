@@ -16,12 +16,15 @@ export default function HeroBeranda({ ringkasan, periode }) {
                 <h1>
                     {sapaan(aplikasi.hariIni.jam)}, {aplikasi.pemilik.nama}
                 </h1>
-                <p>{periode.nama} hampir selesai. Ini yang perlu {panggil} tahu hari ini.</p>
+                <p>
+                    {periode.kode < aplikasi.hariIni.iso.slice(0, 7) ? `Tagihan ${periode.nama} belum selesai.` : `${periode.nama} sedang berjalan.`} Ini yang
+                    perlu {panggil} tahu hari ini.
+                </p>
                 <div className="act">
                     <button
                         type="button"
                         className="btn ink"
-                        onClick={() => router.post(route('agen.store'), { instruksi: `Rekap dan tagih semua toko bulan ${aplikasi.hariIni.namaBulan}` })}
+                        onClick={() => router.post(route('agen.store'), { instruksi: `Rekap dan tagih semua toko bulan ${aplikasi.periodeAktif.nama}` })}
                     >
                         <AgentMascot size={20} />
                         Rekap dan tagih

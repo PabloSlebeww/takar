@@ -148,7 +148,9 @@
     .msk-a { display: contents; }
     .msk-merk { grid-area: merk; }
     .msk-pg { grid-area: pg; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 16px; padding: 0; }
-    .msk-uc { order: 2; translate: none; max-width: 220px; margin: 0; border-radius: 18px 18px 18px 6px; }
+    /* Lebar tetap: ganti ucapan (mis. saat kotak kata sandi lepas fokus karena Masuk ditekan) tidak memindah balon
+       antara samping dan bawah maskot. Kalau pindah, form bergeser di tengah ketukan dan tombol Masuk tidak terklik. */
+    .msk-uc { order: 2; translate: none; width: 220px; max-width: 220px; margin: 0; border-radius: 18px 18px 18px 6px; }
     .msk-uc::after { display: none; }
     .msk-bot { order: 1; }
     .msk-bot .bot { --bs: 128px !important; }
@@ -163,7 +165,7 @@
     .msk { padding: 0; }
     .msk-p { min-height: 100dvh; border-radius: 0; padding: 20px 12px 28px; gap: 16px; }
     .msk-bot .bot { --bs: 104px !important; }
-    .msk-uc { max-width: 200px; font-size: 13.5px; line-height: 19px; padding: 10px 13px; }
+    .msk-uc { width: 200px; max-width: 200px; min-height: 77px; font-size: 13.5px; line-height: 19px; padding: 10px 13px; } /* 77 = tiga baris, ucapan terpanjang */
     .msk-k { padding: 22px 18px; border-radius: 24px; }
     .msk-k h1 { font-size: 26px; line-height: 32px; }
     .msk-isi h2 { font-size: 26px; line-height: 32px; }

@@ -43,6 +43,8 @@ button.hc:hover{transform:scale(1.06)}
 .chg svg.lucide{width:12px;height:12px;stroke-width:2.4}
 .chg.up{background:var(--acc-s);color:var(--acc-d)}
 .chg.dn{background:var(--warn-s);color:var(--warn-t)}
+.chs .chg{max-width:100%}
+.chs .chg.dn{height:auto;min-height:24px;padding-block:4px;line-height:16px;white-space:normal} /* alasan berhenti titip boleh dua baris di HP sempit */
 .rr.off .chs{opacity:.45}
 .rr.off .rt b{color:var(--ink2)}
 .rt{text-align:right;white-space:nowrap}
