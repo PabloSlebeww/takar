@@ -14,9 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+            \App\Http\Middleware\KonteksLog::class,
         ]);
 
-        //
+        // Railway: permintaan datang lewat satu proxy tepi. Percayai proxy langsung itu saja supaya IP pengunjung
+        // (kuota Coba demo, batas masuk) dan skema HTTPS terbaca benar. Domain di Cloudflare harus mode DNS only.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Batas Coba demo terlampaui dari tombol (Inertia): kembali ke layar masuk dengan pesan, bukan halaman galat.
