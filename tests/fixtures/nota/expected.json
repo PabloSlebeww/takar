@@ -1,0 +1,242 @@
+{
+  "01.jpg": [
+    {
+      "produk": "Keripik Blado",
+      "sisa": 3,
+      "retur": 0
+    },
+    {
+      "produk": "Keripik Original",
+      "sisa": 9,
+      "retur": 0
+    },
+    {
+      "produk": "Nastar",
+      "sisa": 1,
+      "retur": 2
+    },
+    {
+      "produk": "Kastengel",
+      "sisa": 4,
+      "retur": 0
+    }
+  ],
+  "02.jpg": [
+    {
+      "produk": "Opak",
+      "sisa": 7,
+      "retur": 0
+    },
+    {
+      "produk": "Rempeyek",
+      "sisa": 0,
+      "retur": 0
+    },
+    {
+      "produk": "Putri Salju",
+      "sisa": 5,
+      "retur": 1
+    },
+    {
+      "produk": "Kue Bawang",
+      "sisa": 2,
+      "retur": 0
+    },
+    {
+      "produk": "Basreng",
+      "sisa": 6,
+      "retur": 0
+    }
+  ],
+  "03.jpg": [
+    {
+      "produk": "Stik Keju",
+      "sisa": 8,
+      "retur": 0
+    },
+    {
+      "produk": "Lidah Kucing",
+      "sisa": 3,
+      "retur": 1
+    },
+    {
+      "produk": "Makaroni Pedas",
+      "sisa": 10,
+      "retur": 0
+    }
+  ],
+  "04.jpg": [
+    {
+      "produk": "Keripik Blado",
+      "sisa": 12,
+      "retur": 0
+    },
+    {
+      "produk": "Keripik Original",
+      "sisa": 4,
+      "retur": 3
+    },
+    {
+      "produk": "Kastengel",
+      "sisa": 1,
+      "retur": 0
+    },
+    {
+      "produk": "Nastar",
+      "sisa": 0,
+      "retur": 1
+    },
+    {
+      "produk": "Opak",
+      "sisa": 5,
+      "retur": 0
+    },
+    {
+      "produk": "Rempeyek",
+      "sisa": 2,
+      "retur": 0
+    }
+  ],
+  "05.jpg": [
+    {
+      "produk": "Basreng",
+      "sisa": 3,
+      "retur": 0
+    },
+    {
+      "produk": "Makaroni Pedas",
+      "sisa": 7,
+      "retur": 2
+    },
+    {
+      "produk": "Stik Keju",
+      "sisa": 0,
+      "retur": 0
+    },
+    {
+      "produk": "Kue Bawang",
+      "sisa": 4,
+      "retur": 0
+    }
+  ],
+  "06.jpg": [
+    {
+      "produk": "Nastar",
+      "sisa": 6,
+      "retur": 0
+    },
+    {
+      "produk": "Putri Salju",
+      "sisa": 2,
+      "retur": 0
+    },
+    {
+      "produk": "Lidah Kucing",
+      "sisa": 0,
+      "retur": 2
+    },
+    {
+      "produk": "Keripik Blado",
+      "sisa": 9,
+      "retur": 1
+    },
+    {
+      "produk": "Keripik Original",
+      "sisa": 11,
+      "retur": 0
+    }
+  ],
+  "07.jpg": [
+    {
+      "produk": "Opak",
+      "sisa": 4,
+      "retur": 0
+    },
+    {
+      "produk": "Rempeyek",
+      "sisa": 1,
+      "retur": 1
+    },
+    {
+      "produk": "Kastengel",
+      "sisa": 7,
+      "retur": 0
+    },
+    {
+      "produk": "Basreng",
+      "sisa": 2,
+      "retur": 0
+    }
+  ],
+  "08.jpg": [
+    {
+      "produk": "Makaroni Pedas",
+      "sisa": 5,
+      "retur": 0
+    },
+    {
+      "produk": "Stik Keju",
+      "sisa": 3,
+      "retur": 0
+    },
+    {
+      "produk": "Kue Bawang",
+      "sisa": 0,
+      "retur": 0
+    }
+  ],
+  "09.jpg": [
+    {
+      "produk": "Keripik Blado",
+      "sisa": 7,
+      "retur": 0
+    },
+    {
+      "produk": "Keripik Original",
+      "sisa": 1,
+      "retur": 0
+    },
+    {
+      "produk": "Nastar",
+      "sisa": 4,
+      "retur": 0
+    },
+    {
+      "produk": "Putri Salju",
+      "sisa": 9,
+      "retur": 0
+    },
+    {
+      "produk": "Lidah Kucing",
+      "sisa": 6,
+      "retur": 1
+    }
+  ],
+  "10.jpg": [
+    {
+      "produk": "Kastengel",
+      "sisa": 2,
+      "retur": 0
+    },
+    {
+      "produk": "Opak",
+      "sisa": 0,
+      "retur": 0
+    },
+    {
+      "produk": "Rempeyek",
+      "sisa": 8,
+      "retur": 2
+    },
+    {
+      "produk": "Basreng",
+      "sisa": 5,
+      "retur": 0
+    },
+    {
+      "produk": "Makaroni Pedas",
+      "sisa": 3,
+      "retur": 1
+    }
+  ]
+}
