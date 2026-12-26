@@ -1,0 +1,168 @@
+{
+    "tagih": {
+        "periode": "2026-12",
+        "langkah": [
+            {
+                "tool": "ambil_pengiriman",
+                "judul": "Mengambil data titipan",
+                "input": {
+                    "periode": "2026-12"
+                },
+                "output": {
+                    "toko": 15,
+                    "pengiriman": 15,
+                    "pcs": 787
+                },
+                "ringkas": "15 pengiriman ke 15 toko, 787 pcs."
+            },
+            {
+                "tool": "ambil_laporan_sisa",
+                "judul": "Membaca laporan sisa",
+                "input": {
+                    "periode": "2026-12"
+                },
+                "output": {
+                    "sudahLapor": 13,
+                    "belumLapor": [
+                        "Warung Bu Sari",
+                        "Warung Bang Odi"
+                    ]
+                },
+                "ringkas": "13 toko sudah lapor, 2 belum: Warung Bu Sari, Warung Bang Odi."
+            },
+            {
+                "tool": "hitung_rekap",
+                "judul": "Menghitung terjual dan tagihan",
+                "input": {
+                    "periode": "2026-12",
+                    "rumus": "stok awal + kirim − sisa − retur"
+                },
+                "output": {
+                    "tokoDihitung": 12,
+                    "terjualPcs": 412,
+                    "total": 5038000
+                },
+                "ringkas": "12 toko: 412 pcs terjual, Rp 5.038.000."
+            },
+            {
+                "tool": "cek_selisih",
+                "judul": "Memeriksa selisih",
+                "input": {
+                    "periode": "2026-12"
+                },
+                "output": {
+                    "janggal": [
+                        {
+                            "toko": "Kedai Mang Ujang",
+                            "lapor": 62,
+                            "stok": 55
+                        }
+                    ],
+                    "belumLapor": 2
+                },
+                "ringkas": "1 toko ditahan: Kedai Mang Ujang (sisa + retur 62, stok 55)."
+            },
+            {
+                "tool": "buat_draf_invoice",
+                "judul": "Membuat draf tagihan",
+                "input": {
+                    "periode": "2026-12",
+                    "toko": [
+                        1,
+                        2,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        15
+                    ]
+                },
+                "output": {
+                    "dibuat": 12,
+                    "dilewati": 0,
+                    "total": 5038000
+                },
+                "ringkas": "12 draf tagihan dibuat."
+            },
+            {
+                "tool": "ajukan_persetujuan",
+                "judul": "Meminta persetujuan Ibu",
+                "input": {
+                    "tagihan": 12
+                },
+                "output": {
+                    "status": "menunggu persetujuan"
+                },
+                "ringkas": "12 tagihan menunggu keputusan Ibu."
+            }
+        ]
+    },
+    "rekomendasi": {
+        "periode": "2027-01",
+        "langkah": [
+            {
+                "tool": "ambil_pengiriman",
+                "judul": "Mengambil data titipan",
+                "input": {
+                    "periode": "2026-12"
+                },
+                "output": {
+                    "toko": 15,
+                    "pengiriman": 15,
+                    "pcs": 787
+                },
+                "ringkas": "15 pengiriman ke 15 toko, 787 pcs."
+            },
+            {
+                "tool": "ambil_laporan_sisa",
+                "judul": "Membaca laporan sisa",
+                "input": {
+                    "periode": "2026-12"
+                },
+                "output": {
+                    "sudahLapor": 13,
+                    "belumLapor": [
+                        "Warung Bu Sari",
+                        "Warung Bang Odi"
+                    ]
+                },
+                "ringkas": "13 toko sudah lapor, 2 belum: Warung Bu Sari, Warung Bang Odi."
+            },
+            {
+                "tool": "hitung_rekomendasi",
+                "judul": "Menghitung usulan kiriman",
+                "input": {
+                    "dari": "2026-12",
+                    "untuk": "2027-01",
+                    "periodeRiwayat": 3
+                },
+                "output": {
+                    "toko": 12,
+                    "naik": 2,
+                    "turun": 0,
+                    "berhenti": [
+                        "Toko Sumber Rejeki"
+                    ],
+                    "pcs": 614
+                },
+                "ringkas": "12 toko dihitung: 2 naik, 0 turun, 1 disarankan berhenti titip."
+            },
+            {
+                "tool": "ringkas",
+                "judul": "Menulis ringkasan",
+                "input": {
+                    "bahasa": "sederhana"
+                },
+                "output": {
+                    "kalimat": 1
+                },
+                "ringkas": "Kiriman Januari sebaiknya 614 pcs, dari 653 pcs bulan lalu. Kantin SDN Cibeunying paling laris, usulannya naik 3 pcs. Toko Sumber Rejeki sepi tiga bulan; pertimbangkan berhenti titip."
+            }
+        ]
+    }
+}

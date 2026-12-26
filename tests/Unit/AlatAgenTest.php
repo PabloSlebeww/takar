@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Agent\AlatAgen;
+use App\Support\Gudang;
+use InvalidArgumentException;
+use Tests\PakaiDataContoh;
+use Tests\SegarkanDatabase;
+use Tests\TestCase;
+
+/** Tool agen = fungsi PHP murni atas data akun. Keluarannya sama dengan perencana lama (fixture direkam sebelum dihapus). */
+class AlatAgenTest extends TestCase
+{
+    use PakaiDataContoh, SegarkanDatabase;
+
+    private array $d;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->d = Gudang::untuk($this->masukDenganDataContoh())->semua();
+    }
+
+    public function test_keluaran_tool_sama_dengan_perencana_lama(): void
+    {
+        $rekam = json_decode(file_get_contents(base_path('tests/fixtures/agen-desember.json')), true);
+
+        foreach ($rekam as $jenis => $tugas) {
+            foreach ($tugas['langkah'] as $l) {
+                if ($l['tool'] === 'ringkas') {
+                    continue; // kalimat ringkasan kini ditulis model, bukan PHP
+                }
+                // Usulan kiriman: data diambil dari bulan sebelumnya, hitung_rekomendasi menerima bulan tujuan.
+                $periode = $l['tool'] === 'hitung_rekomendasi' ? $tugas['periode'] : ($jenis === 'tagih' ? $tugas['periode'] : '2026-12');
+                $h = AlatAgen::jalankan($l['tool'], $this->d, ['periode' => $periode]);
+
+                $this->assertSame($l['output'], $h['output'], "{$jenis}/{$l['tool']}");
+                $this->assertSame($l['ringkas'], $h['ringkas'], "{$jenis}/{$l['tool']}");
+                $this->assertSame($l['judul'], $h['judul'], "{$jenis}/{$l['tool']}");
+                $this->assertSame($l['tool'] === 'ajukan_persetujuan' ? 'menunggu' : null, $h['berhenti']);
+            }
+        }
+    }
+
+    public function test_ringkas_memakai_kalimat_model_dan_mengakhiri_tugas(): void
+    {
+        $h = AlatAgen::jalankan('ringkas', $this->d, ['kalimat' => 'Kiriman Januari sebaiknya naik sedikit.']);
+
+        $this->assertSame('Kiriman Januari sebaiknya naik sedikit.', $h['ringkas']);
+        $this->assertSame('selesai', $h['berhenti']);
+    }
+
+    public function test_tool_tak_dikenal_atau_argumen_salah_ditolak(): void
+    {
+        foreach ([
+            ['hapus_semua', ['periode' => '2026-12']],
+            ['ambil_pengiriman', ['periode' => 'Desember']],
+            ['hitung_rekap', []],
+            ['ringkas', ['kalimat' => '  ']],
+        ] as [$tool, $arg]) {
+            try {
+                AlatAgen::jalankan($tool, $this->d, $arg);
+                $this->fail("tidak ditolak: {$tool}");
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_skema_tools_untuk_model(): void
+    {
+        $skema = AlatAgen::skema();
+
+        $this->assertSame(AlatAgen::DAFTAR, array_column(array_column($skema, 'function'), 'name'));
+        foreach ($skema as $s) {
+            $this->assertSame('function', $s['type']);
+            $wajib = $s['function']['name'] === 'ringkas' ? ['kalimat'] : ['periode'];
+            $this->assertSame($wajib, $s['function']['parameters']['required']);
+            $this->assertSame($wajib, array_keys($s['function']['parameters']['properties']));
+        }
+    }
+}

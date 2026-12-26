@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Agent\AlatAgen;
 use App\Support\AgenTakar;
 use App\Support\Gudang;
 use App\Support\Ringkasan;
@@ -39,15 +40,24 @@ class AgenController extends Controller
                 $p = $jenis === 'tagih' ? $sumber : Siklus::geser($sumber, 1);
                 $t = collect($tugas)->first(fn ($x) => $x['jenis'] === $jenis && $x['periode'] === $p);
                 $kal = AgenTakar::kalimat($jenis, $p, $berjalan);
-                // Rencana dari data saat ini (tidak menulis apa pun), supaya jalur yang ditampilkan sama dengan yang akan dijalankan.
-                $r = AgenTakar::rencana($d, $kal, $berjalan);
-                $keluar = array_column($r['langkah'], 'output', 'tool');
-                // Siap = ada yang akan dikerjakan. Kalau tidak: semua tagihan sudah diputuskan, atau belum ada toko yang bisa dihitung.
-                $siap = $jenis === 'tagih' ? $r['status'] === 'menunggu' : ($keluar['hitung_rekomendasi']['toko'] ?? 0) > 0;
+                // Pratinjau dari tool yang sama (tidak menulis apa pun). Siap = ada yang akan dikerjakan; kalau tidak,
+                // semua tagihan sudah diputuskan, atau belum ada toko yang bisa dihitung.
+                $adaTitipan = AlatAgen::jalankan('ambil_pengiriman', $d, ['periode' => $jenis === 'tagih' ? $p : $sumber])['output']['toko'] > 0;
+                $keluar = $jenis === 'tagih'
+                    ? AlatAgen::jalankan('buat_draf_invoice', $d, ['periode' => $p])['output']
+                    : AlatAgen::jalankan('hitung_rekomendasi', $d, ['periode' => $p])['output'];
+                $siap = $adaTitipan && ($jenis === 'tagih' ? $keluar['dibuat'] > 0 : $keluar['toko'] > 0);
                 $kosong = match (true) {
                     $siap => null,
-                    $jenis === 'tagih' && ($keluar['buat_draf_invoice']['dilewati'] ?? 0) > 0 => 'diputuskan',
+                    $jenis === 'tagih' && $adaTitipan && $keluar['dilewati'] > 0 => 'diputuskan',
                     default => 'belumSiap',
+                };
+                // Jalur yang biasa ditempuh agen: berhenti setelah langkah pertama bila tidak ada titipan, dan
+                // setelah draf tagihan bila tidak ada yang perlu diajukan.
+                $alat = match (true) {
+                    ! $adaTitipan => array_slice(AgenTakar::URUTAN[$jenis], 0, 1),
+                    $jenis === 'tagih' && ! $siap => array_slice(AgenTakar::URUTAN[$jenis], 0, 5),
+                    default => AgenTakar::URUTAN[$jenis],
                 };
                 // Kesiapan data: berapa toko yang sudah melapor sisa di bulan sumber (tagih: bulan itu, usulan: bulan sebelumnya).
                 $rekapSumber = array_filter(Siklus::rekap($d, $jenis === 'tagih' ? $p : $sumber), fn ($r) => $r['status'] !== 'kosong');
@@ -60,7 +70,7 @@ class AgenController extends Controller
                     ],
                     'label' => AgenTakar::labelBulan($jenis, $p, $berjalan),
                     'kalimat' => $kal,
-                    'alat' => array_column($r['langkah'], 'tool'),
+                    'alat' => $alat,
                     'kosong' => $kosong,
                     'tugas' => $t ? ['id' => $t['id'], 'status' => $t['status'], 'langkah' => count($t['langkah'])] : null,
                 ];

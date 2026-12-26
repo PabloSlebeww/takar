@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Agent\AlatAgen;
 use Illuminate\Support\Carbon;
 
 /**
@@ -92,15 +93,15 @@ final class IsiAwal
 
         // Tugas agen: rencana dibuat dari data, tagihan ditulis setelahnya (tugas lama tetap utuh).
         $tugas = [
-            19 => ['Rekap dan tagih semua toko bulan Oktober', '2026-11-02 08:40:12'],
-            20 => ['Berapa yang harus dikirim ke tiap toko bulan November?', '2026-11-02 08:52:40'],
-            21 => ['Rekap dan tagih semua toko bulan November', '2026-12-02 09:10:05'],
-            22 => ['Rekap dan tagih semua toko bulan November', '2026-12-02 09:14:31'],
-            23 => ['Berapa yang harus dikirim ke tiap toko bulan Desember?', '2026-12-02 09:31:18'],
-            24 => ['Rekap dan tagih semua toko bulan Desember', '2026-12-28 14:05:02'],
+            19 => ['Rekap dan tagih semua toko bulan Oktober', '2026-11-02 08:40:12', 'tagih', '2026-10'],
+            20 => ['Berapa yang harus dikirim ke tiap toko bulan November?', '2026-11-02 08:52:40', 'rekomendasi', '2026-11'],
+            21 => ['Rekap dan tagih semua toko bulan November', '2026-12-02 09:10:05', 'tagih', '2026-11'],
+            22 => ['Rekap dan tagih semua toko bulan November', '2026-12-02 09:14:31', 'tagih', '2026-11'],
+            23 => ['Berapa yang harus dikirim ke tiap toko bulan Desember?', '2026-12-02 09:31:18', 'rekomendasi', '2026-12'],
+            24 => ['Rekap dan tagih semua toko bulan Desember', '2026-12-28 14:05:02', 'tagih', '2026-12'],
         ];
-        foreach ($tugas as $id => [$instruksi, $mulai]) {
-            $r = AgenTakar::rencana($d, $instruksi, Siklus::periode($mulai));
+        foreach ($tugas as $id => [$instruksi, $mulai, $jenis, $periode]) {
+            $r = self::tugasContoh($d, $jenis, $periode);
             if ($id === 21) {
                 // Contoh tugas gagal: API LLM tidak menjawab di langkah ketiga (PRD: berhenti dengan pesan jelas).
                 $r['langkah'] = array_slice($r['langkah'], 0, 2);
@@ -225,5 +226,73 @@ final class IsiAwal
         }
 
         return $hasil;
+    }
+
+    /**
+     * Riwayat tugas agen untuk data contoh: jalur yang biasa ditempuh agen, dijalankan lewat tool yang sama
+     * (AlatAgen). Durasi langkah dibuat stabil karena tugas ini tidak pernah benar-benar berjalan.
+     *
+     * @return array{jenis:string, periode:string, langkah:list<array>, status:string, hasil:string, galat:?string}
+     */
+    private static function tugasContoh(array $d, string $jenis, string $periode): array
+    {
+        $langkah = [];
+        $tambah = function (string $tool, array $argumen, ?array $timpa = null) use (&$langkah, $d): array {
+            $h = $timpa ?? AlatAgen::jalankan($tool, $d, $argumen);
+            $n = count($langkah);
+            $dasar = ['ambil_pengiriman' => 420, 'ambil_laporan_sisa' => 380, 'hitung_rekap' => 640, 'cek_selisih' => 310, 'buat_draf_invoice' => 720, 'ajukan_persetujuan' => 180, 'hitung_rekomendasi' => 860, 'ringkas' => 1900][$tool];
+            $langkah[] = ['urutan' => $n + 1, 'tool' => $tool, 'judul' => $h['judul'], 'input' => $h['input'], 'output' => $h['output'], 'ringkas' => $h['ringkas'], 'durasiMs' => $dasar + (crc32($tool.$n.json_encode($h['output'])) % 260)];
+
+            return $h;
+        };
+        $hasil = function (string $status, string $teks = '', ?string $galat = null) use (&$langkah, $jenis, $periode): array {
+            return ['jenis' => $jenis, 'periode' => $periode, 'langkah' => $langkah, 'status' => $status, 'hasil' => $teks, 'galat' => $galat];
+        };
+        $nama = fn (int $id) => $d['toko'][$id]['nama'] ?? 'Toko #'.$id;
+        $sumber = $jenis === 'tagih' ? $periode : Siklus::geser($periode, -1);
+
+        if ($tambah('ambil_pengiriman', ['periode' => $sumber])['output']['toko'] === 0) {
+            return $hasil('gagal', '', 'Belum ada titipan yang dikirim di '.Siklus::namaPeriode($sumber).'.');
+        }
+        $laporan = $tambah('ambil_laporan_sisa', ['periode' => $sumber])['output'];
+
+        if ($jenis === 'rekomendasi') {
+            $tambah('hitung_rekomendasi', ['periode' => $periode]);
+            $dihitung = array_filter(Siklus::rekomendasi($d, $sumber), fn ($u) => $u['baris'] !== []);
+            $berhenti = array_keys(array_filter($dihitung, fn ($u) => $u['berhenti']));
+            $paling = $dihitung;
+            uasort($paling, fn ($a, $b) => ($b['jan'] - $b['des']) <=> ($a['jan'] - $a['des']));
+            $atas = array_key_first($paling);
+            $kalimat = 'Kiriman '.Siklus::namaBulan($periode).' sebaiknya '.array_sum(array_column($dihitung, 'jan')).' pcs, dari '.array_sum(array_column($dihitung, 'des')).' pcs bulan lalu.';
+            if ($atas !== null && $paling[$atas]['jan'] > $paling[$atas]['des']) {
+                $kalimat .= ' '.$nama($atas).' paling laris, usulannya naik '.($paling[$atas]['jan'] - $paling[$atas]['des']).' pcs.';
+            }
+            if ($berhenti) {
+                $kalimat .= ' '.implode(', ', array_map($nama, $berhenti)).' sepi tiga bulan; pertimbangkan berhenti titip.';
+            }
+            $tambah('ringkas', ['kalimat' => $kalimat]);
+
+            return $hasil('selesai', $kalimat);
+        }
+
+        $tambah('hitung_rekap', ['periode' => $sumber]);
+        $janggal = $tambah('cek_selisih', ['periode' => $sumber])['output']['janggal'];
+        $dibuat = $tambah('buat_draf_invoice', ['periode' => $sumber])['output']['dibuat'];
+        if ($dibuat === 0) {
+            return $hasil('selesai', 'Tidak ada tagihan '.Siklus::namaBulan($sumber).' yang perlu diputuskan lagi.');
+        }
+        // Di tugas sungguhan draf sudah tertulis saat ajukan_persetujuan dipanggil; di data contoh draf ditulis sesudahnya.
+        $panggil = Ringkasan::panggil($d['pengaturan'] ?? []);
+        $tambah('ajukan_persetujuan', [], ['judul' => 'Meminta persetujuan '.$panggil, 'input' => ['tagihan' => $dibuat], 'output' => ['status' => 'menunggu persetujuan'], 'ringkas' => $dibuat.' tagihan menunggu keputusan '.$panggil.'.']);
+
+        $catatan = [];
+        if ($janggal) {
+            $catatan[] = implode(', ', array_column($janggal, 'toko')).' saya tahan karena sisa + retur melebihi stok';
+        }
+        if ($laporan['belumLapor']) {
+            $catatan[] = implode(' dan ', $laporan['belumLapor']).' belum lapor sisa, jadi belum ditagih';
+        }
+
+        return $hasil('menunggu', $dibuat.' tagihan '.Siklus::namaBulan($sumber).' siap '.$panggil.' periksa.'.($catatan ? ' '.ucfirst(implode('. ', $catatan)).'.' : ''));
     }
 }
