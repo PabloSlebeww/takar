@@ -1,55 +1,42 @@
-import InputError from '@/Components/InputError';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
-import GuestLayout from '@/Layouts/GuestLayout';
-import { Head, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
+import Ikon from '@/Components/Takar/Ikon';
+import LayarAkun, { IsianAkun } from '@/Components/Takar/LayarAkun';
 
 export default function ForgotPassword({ status }) {
-    const { data, setData, post, processing, errors } = useForm({
-        email: '',
-    });
-
-    const submit = (e) => {
+    const form = useForm({ email: '' });
+    const kirim = (e) => {
         e.preventDefault();
-
-        post(route('password.email'));
+        form.post(route('password.email'));
     };
 
     return (
-        <GuestLayout>
-            <Head title="Forgot Password" />
-
-            <div className="mb-4 text-sm text-gray-600">
-                Forgot your password? No problem. Just let us know your email
-                address and we will email you a password reset link that will
-                allow you to choose a new one.
-            </div>
-
-            {status && (
-                <div className="mb-4 text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
-
-            <form onSubmit={submit}>
-                <TextInput
-                    id="email"
-                    type="email"
-                    name="email"
-                    value={data.email}
-                    className="mt-1 block w-full"
-                    isFocused={true}
-                    onChange={(e) => setData('email', e.target.value)}
+        <LayarAkun
+            judul="Lupa kata sandi"
+            sub="Tulis email akun. Takar mengirim tautan untuk membuat kata sandi baru."
+            kalimat="Data usaha tetap aman."
+            teks="Kata sandi baru hanya bisa dibuat dari tautan yang dikirim ke email akun. Kiriman, laporan, dan tagihan tidak berubah."
+            keadaan={form.processing ? 'work' : status ? 'happy' : Object.keys(form.errors).length ? 'warn' : 'idle'}
+            isi={status ? 0.9 : 0.4}
+            status={status}
+        >
+            <form onSubmit={kirim} className="msk-form" noValidate>
+                <IsianAkun
+                    form={form}
+                    nama="email"
+                    label="Email"
+                    ikon="mail"
+                    input={{ type: 'email', autoComplete: 'username', placeholder: 'nama@contoh.com', autoFocus: true }}
                 />
-
-                <InputError message={errors.email} className="mt-2" />
-
-                <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Email Password Reset Link
-                    </PrimaryButton>
-                </div>
+                <button type="submit" className="btn ink lg msk-go" disabled={form.processing}>
+                    {form.processing ? <Ikon nama="loader-circle" className="pg-spin" /> : <Ikon nama="send" />}
+                    {form.processing ? 'Mengirim…' : status ? 'Kirim lagi' : 'Kirim tautan'}
+                </button>
             </form>
-        </GuestLayout>
+            <p className="msk-daftar">
+                <Link href={route('login')} className="lnk">
+                    Kembali ke halaman masuk
+                </Link>
+            </p>
+        </LayarAkun>
     );
 }

@@ -12,7 +12,7 @@ const batas = (n) => Math.max(-1, Math.min(1, n));
  * Selama 3D dimuat, di HP/tablet, atau bila WebGL tidak ada: maskot 2D besar yang isinya naik seiring form terisi.
  * Kanan: kartu "Masuk ke Takar", lalu "Coba demo" (akun demo sendiri per pengunjung) dan tautan daftar akun.
  */
-export default function Login({ status }) {
+export default function Login({ status, canResetPassword }) {
     const form = useForm({ email: '', password: '', remember: false });
     const [lihat, setLihat] = useState(false);
     const [fokus, setFokus] = useState(null);
@@ -234,13 +234,20 @@ export default function Login({ status }) {
                                 )}
                             </Kolom>
 
-                            <label className="msk-ingat">
-                                <input type="checkbox" checked={form.data.remember} onChange={(e) => form.setData('remember', e.target.checked)} />
-                                <span className="msk-cb" aria-hidden="true">
-                                    <Ikon nama="check" />
-                                </span>
-                                Tetap masuk di perangkat ini
-                            </label>
+                            <div className="msk-baris">
+                                <label className="msk-ingat">
+                                    <input type="checkbox" checked={form.data.remember} onChange={(e) => form.setData('remember', e.target.checked)} />
+                                    <span className="msk-cb" aria-hidden="true">
+                                        <Ikon nama="check" />
+                                    </span>
+                                    Tetap masuk di perangkat ini
+                                </label>
+                                {canResetPassword && (
+                                    <Link href={route('password.request')} className="lnk msk-lupa">
+                                        Lupa kata sandi?
+                                    </Link>
+                                )}
+                            </div>
 
                             <button ref={tombol} type="submit" className="btn ink lg msk-go" disabled={form.processing}>
                                 {form.processing ? <Ikon nama="loader-circle" className="pg-spin" /> : <Ikon nama="log-in" />}

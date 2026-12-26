@@ -68,7 +68,10 @@ class OrientasiTest extends TestCase
         $this->assertSame(12, $toko['saldoAwal']['item'][$pid] ?? $toko['saldoAwal'][$pid] ?? null);
 
         $this->post(route('orientasi.selesai'))->assertRedirect(route('dashboard'));
-        $this->get('/beranda')->assertOk();
+        // Akun hasil daftar belum memastikan email: Beranda menunggu verifikasi (rencana C Task 3).
+        $this->get('/beranda')->assertRedirect(route('verification.notice'));
+        $u->markEmailAsVerified();
+        $this->actingAs($u->fresh())->get('/beranda')->assertOk();
         $this->get(route('orientasi.index'))->assertRedirect(route('dashboard'));
     }
 

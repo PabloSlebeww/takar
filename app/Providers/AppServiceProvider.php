@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Support\Gudang;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,5 +27,21 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Email akun berbahasa Indonesia.
+        VerifyEmail::toMailUsing(fn (object $u, string $url) => (new MailMessage)
+            ->subject('Pastikan email akun Takar')
+            ->greeting('Halo '.$u->name.',')
+            ->line('Ketuk tombol di bawah untuk memastikan email ini milik akun Takar Anda.')
+            ->action('Pastikan email', $url)
+            ->line('Bila Anda tidak mendaftar di Takar, abaikan email ini.')
+            ->salutation('Salam, Takar'));
+        ResetPassword::toMailUsing(fn (object $u, string $token) => (new MailMessage)
+            ->subject('Buat kata sandi baru Takar')
+            ->greeting('Halo '.$u->name.',')
+            ->line('Ada permintaan membuat kata sandi baru untuk akun ini.')
+            ->action('Buat kata sandi baru', route('password.reset', ['token' => $token, 'email' => $u->getEmailForPasswordReset()]))
+            ->line('Tautan berlaku '.config('auth.passwords.users.expire').' menit. Bila Anda tidak memintanya, abaikan email ini; kata sandi lama tetap berlaku.')
+            ->salutation('Salam, Takar'));
     }
 }

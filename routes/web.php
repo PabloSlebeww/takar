@@ -39,7 +39,7 @@ Route::middleware('auth')->prefix('mulai')->name('orientasi.')->controller(Orien
 
 // Semua layar Takar butuh login (DESIGN.md §6.1) dan orientasi yang selesai. Data usaha per akun di database (Gudang).
 // Nama route `dashboard` dipertahankan karena dipakai alur login Breeze dan test-nya.
-Route::middleware(['auth', PerluOrientasi::class])->group(function () {
+Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function () {
     Route::get('/beranda', DashboardController::class)->name('dashboard');
 
     // Data master (PRD F0). Tahap frontend: disimpan di sesi lewat Gudang.

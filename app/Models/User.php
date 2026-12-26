@@ -2,16 +2,37 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+/** Akun sungguhan wajib memastikan email; akun demo (email buatan) dianggap sudah. */
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public function hasVerifiedEmail(): bool
+    {
+        return (bool) $this->is_demo || $this->email_verified_at !== null;
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        if (! $this->is_demo) {
+            parent::sendEmailVerificationNotification();
+        }
+    }
+
+    /** Alamat demo tidak bisa menerima email; tidak ada reset kata sandi untuk akun demo. */
+    public function sendPasswordResetNotification($token): void
+    {
+        if (! $this->is_demo) {
+            parent::sendPasswordResetNotification($token);
+        }
+    }
 
     /**
      * The attributes that are mass assignable.

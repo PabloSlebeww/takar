@@ -1,50 +1,38 @@
-import PrimaryButton from '@/Components/PrimaryButton';
-import GuestLayout from '@/Layouts/GuestLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
+import Ikon from '@/Components/Takar/Ikon';
+import LayarAkun from '@/Components/Takar/LayarAkun';
 
 export default function VerifyEmail({ status }) {
-    const { post, processing } = useForm({});
-
-    const submit = (e) => {
+    const { auth } = usePage().props;
+    const form = useForm({});
+    const terkirim = status === 'verification-link-sent';
+    const kirim = (e) => {
         e.preventDefault();
-
-        post(route('verification.send'));
+        form.post(route('verification.send'));
     };
 
     return (
-        <GuestLayout>
-            <Head title="Email Verification" />
-
-            <div className="mb-4 text-sm text-gray-600">
-                Thanks for signing up! Before getting started, could you verify
-                your email address by clicking on the link we just emailed to
-                you? If you didn't receive the email, we will gladly send you
-                another.
-            </div>
-
-            {status === 'verification-link-sent' && (
-                <div className="mb-4 text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address
-                    you provided during registration.
-                </div>
-            )}
-
-            <form onSubmit={submit}>
-                <div className="mt-4 flex items-center justify-between">
-                    <PrimaryButton disabled={processing}>
-                        Resend Verification Email
-                    </PrimaryButton>
-
-                    <Link
-                        href={route('logout')}
-                        method="post"
-                        as="button"
-                        className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                    >
-                        Log Out
-                    </Link>
-                </div>
+        <LayarAkun
+            judul="Pastikan email Anda"
+            sub={`Takar sudah mengirim tautan ke ${auth.user.email}. Ketuk tautan itu untuk membuka Takar.`}
+            kalimat="Email ini dipakai bila lupa kata sandi."
+            teks="Karena itu Takar memastikan alamatnya benar milik Anda sebelum data usaha dibuka."
+            keadaan={form.processing ? 'work' : terkirim ? 'happy' : 'idle'}
+            isi={terkirim ? 0.9 : 0.7}
+            status={terkirim ? 'Tautan baru sudah dikirim. Cek kotak masuk atau folder spam.' : null}
+        >
+            <form onSubmit={kirim} className="msk-form" noValidate>
+                <button type="submit" className="btn ink lg msk-go" disabled={form.processing}>
+                    {form.processing ? <Ikon nama="loader-circle" className="pg-spin" /> : <Ikon nama="send" />}
+                    {form.processing ? 'Mengirim…' : 'Kirim ulang tautan'}
+                </button>
             </form>
-        </GuestLayout>
+            <p className="msk-daftar">
+                Salah email?{' '}
+                <Link href={route('logout')} method="post" as="button" className="lnk">
+                    Keluar dan daftar lagi
+                </Link>
+            </p>
+        </LayarAkun>
     );
 }

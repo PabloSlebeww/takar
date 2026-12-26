@@ -38,6 +38,12 @@ class NewPasswordController extends Controller
             'token' => 'required',
             'email' => 'required|email',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'email.required' => 'Isi email akun.',
+            'email.email' => 'Email belum benar. Tulis seperti nama@contoh.com.',
+            'password.required' => 'Isi kata sandi baru.',
+            'password.confirmed' => 'Kedua kata sandi belum sama.',
+            'password.min' => 'Kata sandi paling sedikit 8 huruf.',
         ]);
 
         // Here we will attempt to reset the user's password. If it is successful we
@@ -59,11 +65,11 @@ class NewPasswordController extends Controller
         // the application's home authenticated view. If there is an error we can
         // redirect them back to where they came from with their error message.
         if ($status == Password::PASSWORD_RESET) {
-            return redirect()->route('login')->with('status', __($status));
+            return redirect()->route('login')->with('status', 'Kata sandi sudah diganti. Masuk dengan kata sandi baru.');
         }
 
         throw ValidationException::withMessages([
-            'email' => [trans($status)],
+            'email' => [$status === Password::INVALID_USER ? 'Email ini tidak cocok dengan tautan reset.' : 'Tautan ini sudah tidak berlaku. Minta tautan baru dari halaman Lupa kata sandi.'],
         ]);
     }
 }

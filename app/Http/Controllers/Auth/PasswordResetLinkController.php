@@ -29,8 +29,9 @@ class PasswordResetLinkController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'email' => 'required|email',
+        $request->validate(['email' => 'required|email'], [
+            'email.required' => 'Isi email akun.',
+            'email.email' => 'Email belum benar. Tulis seperti nama@contoh.com.',
         ]);
 
         // We will send the password reset link to this user. Once we have attempted
@@ -40,12 +41,11 @@ class PasswordResetLinkController extends Controller
             $request->only('email')
         );
 
-        if ($status == Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
+        // Jawaban sama untuk email terdaftar atau tidak, supaya halaman ini tidak bisa dipakai menebak akun.
+        if ($status === Password::RESET_THROTTLED) {
+            throw ValidationException::withMessages(['email' => ['Tunggu sebentar sebelum meminta tautan lagi.']]);
         }
 
-        throw ValidationException::withMessages([
-            'email' => [trans($status)],
-        ]);
+        return back()->with('status', 'Bila email itu terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Cek kotak masuk atau folder spam.');
     }
 }
