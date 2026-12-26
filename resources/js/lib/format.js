@@ -114,3 +114,10 @@ export const panggil = (sapaan) => sapaan?.panggil ?? 'Ibu';
 export function usePanggil() {
     return panggil(usePage().props.sapaan);
 }
+
+/** Pilihan sapaan di Pengaturan (nilai kolom pengaturan_usaha.sapaan). */
+export const PILIHAN_SAPAAN = [
+    { value: 'ibu', label: 'Ibu' },
+    { value: 'bapak', label: 'Bapak' },
+    { value: 'nama', label: 'Nama saya' },
+];

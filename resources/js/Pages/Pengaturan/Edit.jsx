@@ -7,7 +7,7 @@ import Segmented from '@/Components/Takar/Segmented';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Kolom, Masukan } from '@/Components/Takar/Isian';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
-import { tanggalPanjang, tanggalSedang, usePanggil } from '@/lib/format';
+import { tanggalPanjang, tanggalSedang, usePanggil, PILIHAN_SAPAAN } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
 
 const TEMPO = [3, 7, 14, 30];
@@ -120,11 +120,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                                 label="Sapaan di aplikasi"
                                 value={d.sapaan}
                                 onChange={(v) => ubah('sapaan', v)}
-                                options={[
-                                    { value: 'ibu', label: 'Ibu' },
-                                    { value: 'bapak', label: 'Bapak' },
-                                    { value: 'nama', label: 'Nama saya' },
-                                ]}
+                                options={PILIHAN_SAPAAN}
                             />
                             {e.sapaan && <small className="err">{e.sapaan}</small>}
                         </div>
