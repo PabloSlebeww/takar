@@ -4,13 +4,32 @@ import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Kolom, Masukan, Stepper } from '@/Components/Takar/Isian';
-import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Statistik } from '@/Components/Takar/Halaman';
+import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Sorotan } from '@/Components/Takar/Halaman';
 import { BULAN, bacaKoordinat, koordinat, nomorWa, rapikanWa, rupiah, tanggalPendek, waValid } from '@/lib/format';
 import { SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/Laku';
 import { useKirimForm } from '@/lib/kirim';
+import { NotaTelat } from '@/Components/Takar/Visual';
 
 const KOSONG = { nama: '', namaPemilik: '', tipe: 'warung', area: '', alamat: '', wa: '', lokasi: '', saldo: {} };
 const adaTitik = (t) => t.lat != null && t.lng != null;
+/** Alasan toko perlu perhatian, urut dari yang paling mendesak; null = lancar. Satu alasan per toko, yang paling mendesak. */
+function perhatian(t, bulan) {
+    if (t.diarsipkan) return null;
+    if (t.bayar?.keadaan === 'telat')
+        return {
+            urut: 0,
+            skor: -t.bayar.telatHari,
+            ikon: 'hourglass',
+            nada: 'w',
+            teks: `Telat bayar ${t.bayar.telatHari} hari, ${rupiah(t.bayar.totalTerbuka)}`,
+        };
+    const st = t.statusLaporan === 'baru' ? 'kosong' : t.laku?.status;
+    if (st === 'janggal') return { urut: 1, skor: 0, ikon: 'scale', nada: 'w', teks: 'Ditahan, selisih laporannya janggal' };
+    if (st === 'belum_lapor' || st === 'data_kurang') return { urut: 2, skor: 0, ikon: 'scan-line', teks: `Belum lapor sisa ${bulan}` };
+    if (t.laku?.persen != null && t.laku.persen < 40)
+        return { urut: 3, skor: t.laku.persen, ikon: 'trending-down', nada: 'w', teks: `Sepi, laku ${t.laku.persen}%. Kiriman dikurangi` };
+    return null;
+}
 const namaBulanKode = (p) => `${BULAN[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4)}`;
 
 /**
@@ -49,6 +68,20 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
             .sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
     }, [daftar, cari, area]);
 
+    // Tab Aktif: toko yang perlu perhatian di atas (paling mendesak dulu), sisanya urut nama.
+    const kelompok = useMemo(() => {
+        if (tab !== 'aktif') return [[null, hasil]];
+        const alasan = new Map(hasil.map((t) => [t.id, perhatian(t, bulan)]));
+        const perlu = hasil
+            .filter((t) => alasan.get(t.id))
+            .sort((a, b) => alasan.get(a.id).urut - alasan.get(b.id).urut || alasan.get(a.id).skor - alasan.get(b.id).skor);
+        const lancar = hasil.filter((t) => !alasan.get(t.id));
+        return [
+            ['Perlu perhatian', perlu],
+            ['Lancar', lancar],
+        ].filter(([, isi]) => isi.length);
+    }, [hasil, tab, bulan]);
+
     const areaDaftar = useMemo(() => {
         const n = {};
         aktif.forEach((t) => (n[t.area] = (n[t.area] ?? 0) + 1));
@@ -86,7 +119,7 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
                 Toko yang menerima titipan. Tagihan dikirim ke nomor WhatsApp masing-masing toko.
             </KepalaHalaman>
 
-            {aktif.length > 0 && <StatistikToko aktif={aktif} area={areaDaftar.length} bulan={bulan} />}
+            {aktif.length > 0 && <SorotanToko aktif={aktif} bulan={bulan} onBuka={buka} />}
 
             {toko.length === 0 ? (
                 <section className="card tcard">
@@ -152,18 +185,30 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
                                         Pilihan
                                     </span>
                                 </div>
-                                {hasil.map((t) => (
-                                    <BarisToko
-                                        tipe={tipeToko[t.tipe]}
-                                        key={t.id}
-                                        t={t}
-                                        lit={sorot === t.id}
-                                        onSorot={setSorot}
-                                        onBuka={() => buka(t)}
-                                        onUbah={() => ubah(t)}
-                                        onBerhenti={() => setBerhenti(t)}
-                                        onPulihkan={() => pulihkan(t)}
-                                    />
+                                {kelompok.map(([judul, isi]) => (
+                                    <div key={judul ?? 'semua'} role="rowgroup" className="tgr">
+                                        {judul && (
+                                            <div className="tgh" role="row">
+                                                <span role="columnheader">
+                                                    {judul}
+                                                    <span>{isi.length}</span>
+                                                </span>
+                                            </div>
+                                        )}
+                                        {isi.map((t) => (
+                                            <BarisToko
+                                                tipe={tipeToko[t.tipe]}
+                                                key={t.id}
+                                                t={t}
+                                                lit={sorot === t.id}
+                                                onSorot={setSorot}
+                                                onBuka={() => buka(t)}
+                                                onUbah={() => ubah(t)}
+                                                onBerhenti={() => setBerhenti(t)}
+                                                onPulihkan={() => pulihkan(t)}
+                                            />
+                                        ))}
+                                    </div>
                                 ))}
                             </div>
                         )}
@@ -235,36 +280,48 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
     );
 }
 
-function StatistikToko({ aktif, area, bulan }) {
-    // Persen dari toko yang sudah lapor saja; urut tanpa pembulatan supaya seri tidak acak.
-    const dihitung = aktif
-        .filter((t) => t.laku?.persen != null)
-        .sort((a, b) => b.laku.bulan.at(-1).terjual / b.laku.bulan.at(-1).stok - a.laku.bulan.at(-1).terjual / a.laku.bulan.at(-1).stok);
-    const laris = dihitung[0];
-    const sepi = dihitung.length > 1 ? dihitung[dihitung.length - 1] : null;
-    const telat = aktif.filter((t) => t.bayar?.keadaan === 'telat');
-    const belumMasuk = telat.reduce((a, t) => a + t.bayar.totalTerbuka, 0);
-    return (
-        <Statistik
-            item={[
-                { label: 'Toko aktif', ikon: 'store', nilai: aktif.length, satuan: 'toko', ket: `tersebar di ${area} area` },
-                laris
-                    ? { label: 'Paling laku', ikon: 'trending-up', nilai: `${laris.laku.persen}%`, satuan: 'laku', ket: laris.nama }
-                    : { label: 'Paling laku', ikon: 'trending-up', nilai: '–', ket: `belum ada laporan ${bulan}` },
-                sepi
-                    ? {
-                          label: 'Paling sepi',
-                          ikon: 'trending-down',
-                          nilai: `${sepi.laku.persen}%`,
-                          satuan: 'laku',
-                          ket: sepi.nama,
-                          warn: sepi.laku.persen < 40,
-                      }
-                    : { label: 'Paling sepi', ikon: 'trending-down', nilai: '–', ket: 'butuh dua toko yang sudah lapor' },
-                telat.length > 0
-                    ? { label: 'Telat bayar', ikon: 'hourglass', nilai: telat.length, satuan: 'toko', ket: `${rupiah(belumMasuk)} belum masuk`, warn: true }
-                    : { label: 'Telat bayar', ikon: 'hourglass', nilai: 'Tidak ada', ket: 'semua tagihan dibayar tepat waktu' },
-            ]}
+/**
+ * Sorotan Toko: uang yang tertahan di toko yang telat bayar (paling lama dulu), lalu toko lain yang perlu perhatian.
+ * Toko yang sama tidak disebut dua kali: yang telat ada di kartu utama, sisanya di daftar.
+ */
+function SorotanToko({ aktif, bulan, onBuka }) {
+    const telat = aktif.filter((t) => t.bayar?.keadaan === 'telat').sort((a, b) => b.bayar.telatHari - a.bayar.telatHari);
+    const lain = aktif
+        .map((t) => ({ t, a: perhatian(t, bulan) }))
+        .filter(({ a }) => a && a.urut > 0)
+        .sort((x, y) => x.a.urut - y.a.urut || x.a.skor - y.a.skor || x.t.nama.localeCompare(y.t.nama, 'id'))
+        .slice(0, 4);
+    const daftar = lain.map(({ t, a }) => ({ kunci: t.id, ikon: a.ikon, nada: a.nada, judul: t.nama, ket: a.teks, onClick: () => onBuka(t) }));
+    return telat.length ? (
+        <Sorotan
+            ikon="hourglass"
+            nada="w"
+            label="Telat dibayar"
+            nilai={rupiah(telat.reduce((a, t) => a + t.bayar.totalTerbuka, 0))}
+            ket={
+                <>
+                    Dari <b>{telat.length} toko</b> yang sudah lewat jatuh tempo. Kirim pengingat lewat WhatsApp dari halaman Tagihan.
+                </>
+            }
+            aksi={
+                <Link className="btn ink" href={route('tagihan.index')}>
+                    <Ikon nama="message-circle" />
+                    Tagih ulang
+                </Link>
+            }
+            visual={<NotaTelat telat={telat} />}
+            judulDaftar="Perlu perhatian juga"
+            daftar={daftar}
+        />
+    ) : (
+        <Sorotan
+            ikon="check"
+            label="Tagihan toko"
+            nilai="Tidak ada yang telat"
+            ket="Semua tagihan yang sudah jatuh tempo sudah dibayar."
+            visual={<NotaTelat telat={[]} />}
+            judulDaftar="Perlu perhatian"
+            daftar={daftar}
         />
     );
 }
@@ -281,7 +338,7 @@ function ChipBayar({ b }) {
         );
     if (b.keadaan === 'tunggu') return <span className="pl up">{b.sisaHari > 0 ? `Jatuh tempo ${b.sisaHari} hari lagi` : 'Jatuh tempo hari ini'}</span>;
     return (
-        <span className="pl ok">
+        <span className="byr-ok">
             <Ikon nama="check" />
             Lunas
         </span>

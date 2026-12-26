@@ -90,9 +90,9 @@
 .rul b small { font-weight: 500; }
 
 /* Produk: produk | setor | jual saran | masa simpan | kiriman bulan ini | menu */
-.tbl.tp { --cols: minmax(200px, 1.25fr) 96px minmax(190px, 1fr) 176px 150px 36px; }
-@media (min-width: 1100px) and (max-width: 1359.98px) { .tbl.tp { --cols: minmax(0, 1.25fr) 92px minmax(160px, 1fr) 160px 128px 36px; } }
-@media (max-width: 1099.98px) { .tbl.tp { --cols: minmax(0, 1.4fr) 92px minmax(150px, 1fr) 176px 36px; } }
+.tbl.tp { --cols: minmax(200px, 1.3fr) 136px 184px 120px 150px 36px; }
+@media (min-width: 1100px) and (max-width: 1359.98px) { .tbl.tp { --cols: minmax(0, 1.3fr) 128px 168px 108px 128px 36px; } }
+@media (max-width: 1099.98px) { .tbl.tp { --cols: minmax(0, 1.4fr) 120px 176px 108px 36px; } }
 
 /* ═══ Keadaan kosong (§4.12) ═══ */
 .kos { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 44px 20px 40px; border-radius: 16px; background: var(--sunk); }
@@ -110,9 +110,20 @@
 /* ═══ Lembar samping (§6.3: panel kanan 440, HP: lembar bawah) ═══ */
 .sh-back, .dl-back { position: fixed; inset: 0; z-index: 85; background: rgba(17,18,20,.36); transition: opacity .22s; }
 .sh-back[data-closed], .dl-back[data-closed] { opacity: 0; }
+/* Lembar samping: latar ikut irama panel (masuk .42, keluar .36, kurva sama). Selama panel masih ditutup (data-closed), latar tetap 0;
+   tanpa ini latar yang selesai duluan kembali gelap sekejap sebelum dialog dilepas (kedip di akhir tutup). */
+.sh-back { transition: opacity .42s var(--sh-in); }
+.sh-back[data-leave] { transition: opacity .36s var(--sh-out); }
+.sh-back:has(~ .sh-wrap .sh[data-closed]) { opacity: 0; }
 .sh-wrap { position: fixed; inset: 0; z-index: 86; display: flex; justify-content: flex-end; }
-.sh { width: min(var(--sh-w, 440px), 100%); height: 100%; background: var(--app); border-radius: 24px 0 0 24px; box-shadow: -30px 0 60px -30px rgba(17,18,20,.35); transition: transform .32s var(--ease), opacity .24s; display: flex; }
-.sh[data-closed] { transform: translateX(48px); opacity: 0; }
+/* Panel meluncur penuh dari luar layar (bukan geser 48px sambil memudar): masuk dengan perlambatan panjang, keluar lebih cepat
+   dengan percepatan. Hanya transform yang dianimasikan, supaya ringan. */
+.sh-wrap { --sh-in: cubic-bezier(.32, .72, 0, 1); --sh-out: cubic-bezier(.32, .72, 0, 1); }
+.sh-back { --sh-in: cubic-bezier(.32, .72, 0, 1); --sh-out: cubic-bezier(.32, .72, 0, 1); }
+.sh { width: min(var(--sh-w, 440px), 100%); height: 100%; background: var(--app); border-radius: 24px 0 0 24px; box-shadow: -30px 0 60px -30px rgba(17,18,20,.35); transition: transform .42s var(--sh-in); display: flex; }
+.sh[data-closed] { transform: translateX(calc(100% + 40px)); }
+.sh[data-enter], .sh[data-leave] { will-change: transform; }
+.sh[data-leave] { transition: transform .36s var(--sh-out); }
 .sh-in { display: flex; flex-direction: column; width: 100%; min-height: 0; }
 .shh { display: flex; align-items: center; gap: 12px; padding: 18px 20px 14px; }
 .shh h2 { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.015em; }
@@ -125,6 +136,9 @@
 .dl-wrap { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; }
 .dl { width: min(420px, 100%); background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 30px 60px -20px rgba(17,18,20,.5); transition: opacity .18s var(--ease), transform .2s var(--ease); }
 .dl[data-closed] { opacity: 0; transform: scale(.97); }
+/* Latar dialog selesai sedikit lebih dulu dari kartunya; tetap 0 selama kartu masih menutup supaya tidak kedip gelap di akhir. */
+.dl-back { transition-duration: .18s; }
+.dl-back:has(~ .dl-wrap .dl[data-closed]) { opacity: 0; }
 .dl-i { width: 40px; height: 40px; border-radius: 50%; background: var(--sunk); display: grid; place-items: center; }
 .dl-i svg.lucide { width: 19px; height: 19px; }
 .dl-i.w { background: var(--warn-s); color: var(--warn-t); }
@@ -300,7 +314,7 @@
 
     .sh-wrap { align-items: flex-end; }
     .sh { width: 100%; height: auto; max-height: 92dvh; border-radius: 24px 24px 0 0; box-shadow: 0 -20px 50px -20px rgba(17,18,20,.4); }
-    .sh[data-closed] { transform: translateY(56px); }
+    .sh[data-closed] { transform: translateY(calc(100% + 40px)); }
     .sh-in { max-height: 92dvh; }
     .shh { position: relative; padding: 22px 16px 12px; }
     .shh::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 4px; background: #D3D6DC; }
@@ -352,7 +366,7 @@
 .pt-u { position: absolute; top: 10px; right: 12px; width: 22px; height: 22px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; color: var(--ink2); box-shadow: var(--sh-w); }
 .pt-d { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px #fff, 0 2px 6px rgba(17,18,20,.25); transition: transform .15s var(--ease), opacity .2s, background .15s; }
 .pt-d::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
-.pt-d:hover, .pt-d.lit { transform: scale(1.35); z-index: 2; background: var(--acc); }
+.pt-d:hover, .pt-d:focus-visible, .pt-d.lit { transform: scale(1.35); z-index: 2; background: var(--acc); }
 .pt-d.on { background: var(--acc); }
 .pt-d.dim { opacity: .22; }
 .pt-no { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line2); font-size: 12.5px; line-height: 18px; color: var(--ink2); }
@@ -394,7 +408,7 @@
 .pl.sent { background: var(--acc-s); color: var(--acc-d); }
 .pl.ok { background: #E9EAEE; color: var(--ink); }
 /* Kolom ikut melebar bersama layar supaya tidak ada celah besar antara Toko dan Tanggal. */
-.tbl.tkr { --cols: minmax(0, 1.7fr) minmax(92px, .6fr) minmax(150px, .85fr) minmax(84px, .5fr) minmax(118px, .7fr) 116px; }
+.tbl.tkr { --cols: minmax(0, 1.7fr) minmax(92px, .6fr) minmax(150px, .85fr) minmax(84px, .5fr) minmax(118px, .7fr); }
 .tgr { display: contents; }
 .tgh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 18px 12px 6px; border-bottom: 1px solid var(--line); }
 .tgh > span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink); }
@@ -431,7 +445,7 @@
 .paper .hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--ink3); font-weight: 600; }
 .paper .hdr b { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; min-width: 0; }
 .paper .hdr > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.sj .t-logo { width: 24px; height: 24px; border-radius: 7px; }
+.sj .t-logo { width: 24px; height: 24px; }
 .sj-t { margin-top: 16px; font-size: 12px; font-weight: 600; color: var(--ink3); }
 .paper h3 { font-size: 21px; line-height: 27px; font-weight: 700; letter-spacing: -.025em; margin-top: 2px; padding-right: 96px; overflow-wrap: anywhere; }
 .paper h3.nil { color: #B4B8C0; }
@@ -495,12 +509,13 @@
 .kp-r.on .kp-v { color: var(--ink); }
 
 @media (max-width: 1279.98px) {
-    .tbl.tkr { --cols: minmax(0, 1.5fr) 88px 84px 112px 92px; }
+    /* Kolom Isi masih tampil sampai 1100 (t-dsk), jadi tetap lima kolom, hanya lebih rapat. */
+    .tbl.tkr { --cols: minmax(0, 1.5fr) 80px 150px 76px 112px; }
     .kf { grid-template-columns: minmax(0, 1fr) 340px; }
     .kp-r { grid-template-columns: 36px minmax(0, 1fr) auto 76px; gap: 12px; }
 }
 @media (max-width: 1099.98px) {
-    .tbl.tkr { --cols: minmax(0, 1.5fr) 88px 84px 112px 92px; }
+    .tbl.tkr { --cols: minmax(0, 1.5fr) 88px 84px 112px; }
     .kf { grid-template-columns: minmax(0, 1fr); padding-bottom: 84px; }
     .kf-r { position: static; max-height: none; overflow: visible; }
     .kf-r .rcpt { max-width: 520px; width: 100%; justify-self: center; }
@@ -512,8 +527,7 @@
 }
 @media (max-width: 767.98px) {
     .tbl.tkr .tr { grid-template-columns: minmax(0, 1fr) auto; }
-    .tbl.tkr .tr-s { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; }
-    .tbl.tkr .tr-v { grid-column: 1; text-align: left; justify-self: start; display: none; }
+    .tbl.tkr .tr-v { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; text-align: right; }
     .tgh { padding: 16px 8px 6px; }
     .tgh small { display: none; }
     .kf-t { grid-template-columns: minmax(0, 1fr); }

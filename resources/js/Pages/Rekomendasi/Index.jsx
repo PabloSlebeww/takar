@@ -427,7 +427,7 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
                                 <div>
                                     <h2>{aktif.t.nama}</h2>
                                     <small>
-                                        {aktif.t.area} · kiriman {periode.tujuan}
+                                        {aktif.t.area} · {aktif.t.draf ? `draf ${aktif.t.draf.kode}` : `kiriman ${periode.tujuan}`}
                                     </small>
                                 </div>
                             </div>
@@ -447,12 +447,12 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
                                         <div>
                                             <b>{z.p.nama}</b>
                                             <small>
-                                                {z.adj ? `${Math.round(z.laku * 100)}% laku · ${z.dariDraf ? `dari draf ${aktif.t.draf.kode}` : 'diubah Ibu'}` : z.alasan}
+                                                {z.adj ? `${Math.round(z.laku * 100)}% laku${z.dariDraf ? '' : ' · diubah Ibu'}` : z.alasan}
                                             </small>
                                         </div>
                                         <div className="uxn">
                                             <small>
-                                                {periode.sumber.slice(0, 3)} {z.kirim}
+                                                {periode.sumber.slice(0, 3)} {z.kirim} pcs
                                             </small>
                                             <Stepper kecil value={aktif.on ? z.n : z.kirim} onChange={(n) => aturQty(aktif.t.id, z.produkId, n)} label={`Kiriman ${periode.tujuan} ${z.p.nama}`} disabled={!aktif.on} />
                                         </div>
@@ -472,12 +472,6 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
                                     <Ikon nama="undo-2" />
                                     Kembalikan ke usulan agen
                                 </button>
-                            )}
-                            {aktif.t.draf && (
-                                <p className="rk-ada">
-                                    <Ikon nama="file-text" />
-                                    Sudah ada draf {aktif.t.draf.kode}. Angkanya dipakai di sini dan diperbarui saat Ibu menjadikan draf.
-                                </p>
                             )}
                         </>
                     ) : (

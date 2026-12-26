@@ -10,6 +10,7 @@ import {
     Hand, Calculator, ScanSearch, Timer, Loader,
     ArrowUp,
     Mail, EyeOff, KeyRound, LogIn, Lock,
+    PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 
 // Nama ikon mengikuti nama Lucide (kebab-case) seperti di DESIGN.md §3.5, supaya data dari
@@ -32,6 +33,8 @@ const PETA = {
     'calendar-days': CalendarDays,
     'candy': Candy,
     'chevron-left': ChevronLeft,
+    'panel-left-close': PanelLeftClose,
+    'panel-left-open': PanelLeftOpen,
     'chevron-right': ChevronRight,
     'chevrons-up-down': ChevronsUpDown,
     'circle-alert': CircleAlert,

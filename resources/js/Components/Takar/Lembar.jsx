@@ -1,4 +1,5 @@
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
+import { useRef } from 'react';
 import Ikon from '@/Components/Takar/Ikon';
 
 /**
@@ -6,8 +7,13 @@ import Ikon from '@/Components/Takar/Ikon';
  * fokus terkunci di dalam, Esc menutup, fokus kembali ke pemicunya.
  * `onSubmit` menjadikan isi lembar sebuah <form>, sehingga Enter di kolom ikut menyimpan.
  */
-export default function Lembar({ buka, onTutup, judul, sub, kepala, children, kaki, onSubmit, lebar = 440, label }) {
+export default function Lembar({ buka, onTutup, onSubmit, lebar = 440, ...isi }) {
     const Isi = onSubmit ? 'form' : 'div';
+    // Selama meluncur keluar, tampilkan isi terakhir saat masih terbuka. Halaman biasanya mengosongkan datanya begitu ditutup
+    // (setNota(null) dsb.), dan tanpa ini panel kosong atau menyusut di tengah animasi keluar.
+    const terakhir = useRef(isi);
+    if (buka) terakhir.current = isi;
+    const { judul, sub, kepala, children, kaki, label } = buka ? isi : terakhir.current;
 
     return (
         <Dialog open={buka} onClose={onTutup}>

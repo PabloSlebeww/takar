@@ -66,7 +66,7 @@ export default function KartuPenjualanProduk({ produk }) {
                 </span>
                 <div>
                     <h2 id="judul-produk">Penjualan per produk</h2>
-                    <small>Angka di batang = persen titipan yang laku</small>
+                    <small>Angka di batang = persen titipan yang laku. Biru paling laku, merah paling sepi.</small>
                 </div>
                 <div className="r">
                     <Segmented

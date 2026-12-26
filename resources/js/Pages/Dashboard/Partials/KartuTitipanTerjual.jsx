@@ -97,9 +97,9 @@ export default function KartuTitipanTerjual({ titipan }) {
                 <span aria-hidden="true">{tampil}%</span>
                 <span className="sr-only">{pct}% titipan terjual</span>
             </div>
-            <small className="max-md:[&>span]:block">
+            <small className="[&>span]:block">
                 <span className="whitespace-nowrap">{titipan.sisaPcs.toLocaleString('id-ID')} pcs masih di toko</span>{' '}
-                <span className="whitespace-nowrap"><span className="max-md:hidden">· </span>1 titik = 1%</span>
+                <span className="whitespace-nowrap">1 titik = 1%</span>
             </small>
             <div className={`dm ${jalan ? 'go' : ''}`} aria-hidden="true">
                 {Array.from({ length: 100 }, (_, k) => {

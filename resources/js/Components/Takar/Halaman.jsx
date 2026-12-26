@@ -37,36 +37,75 @@ export function SegmenMaster({ aktif, jumlah }) {
     );
 }
 
-/** Angka utama di kepala (§6.3): ikon bulat, angka 24, keterangan kecil. */
-export function Statistik({ item }) {
+/**
+ * Sorotan (§4.3): satu hal yang paling penting di halaman ini (kiri, angka besar dan aksinya), lalu beberapa hal berikutnya (kanan).
+ * Bukan deretan angka sama rata: tiap halaman menjawab pertanyaannya sendiri. Tanpa daftar, kartu utama selebar penuh.
+ * visual: panel gambar di kanan kartu utama (Visual.jsx) yang menjelaskan angka besarnya.
+ * Saat ruang menyempit, kartu daftar (yang kurang penting) yang menyempit dulu, kartu utama dijaga; baru lalu daftar turun ke bawah.
+ * daftar: [{ kunci, ikon, nada: 'w' | 'a' | undefined, judul, ket, href | onClick }]
+ */
+export function Sorotan({ ikon, nada, label, nilai, ket, aksi, visual, judulDaftar, kepalaDaftar, daftar = [], className = '' }) {
     return (
-        <dl className="pst">
-            {item.map((s) => (
-                <div key={s.label} className="hs">
-                    <span className={`ic ${s.warn ? 'w' : ''}`} aria-hidden="true">
-                        <Ikon nama={s.ikon} />
-                    </span>
-                    <div>
-                        <dt className="sr-only">{s.label}</dt>
-                        <dd>
-                            <b>
-                                {s.nilaiHp ? (
-                                    <>
-                                        <span className="v-pj">{s.nilai}</span>
-                                        <span className="v-hp">{s.nilaiHp}</span>
-                                    </>
-                                ) : (
-                                    s.nilai
-                                )}
-                                {s.satuan && <span className="u">{s.satuan}</span>}
-                            </b>
-                            <small>{s.ket}</small>
-                        </dd>
+        <section className={`sorot ${daftar.length ? '' : 'solo'} ${className}`} aria-label={label}>
+            {/* Pembungkus grid: .sorot jadi container, jadi lebar kolom mengikuti ruang konten (sidebar lebar atau ciut), bukan layar. */}
+            <div className="sorot-g">
+                <div className={`card sorot-u ${visual ? 'has-v' : ''}`}>
+                    <div className="sorot-t">
+                        <p className={`sorot-l ${nada ?? ''}`}>
+                            {ikon && <Ikon nama={ikon} />}
+                            {label}
+                        </p>
+                        <p className="sorot-v">{nilai}</p>
+                        {ket && <p className="sorot-k">{ket}</p>}
+                        {aksi && <div className="sorot-a">{aksi}</div>}
                     </div>
+                    {visual && <div className="sorot-vis">{visual}</div>}
                 </div>
-            ))}
-        </dl>
+                {daftar.length > 0 && (
+                    <div className="card sorot-d">
+                        {judulDaftar && <h2>{judulDaftar}</h2>}
+                        {kepalaDaftar}
+                        <ul>
+                            {daftar.map((i) => (
+                                <li key={i.kunci ?? i.judul}>
+                                    <BarisSorotan {...i} />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+            </div>
+        </section>
     );
+}
+
+function BarisSorotan({ ikon, nada, judul, ket, nilai, href, onClick }) {
+    const isi = (
+        <>
+            <span className={`ic ${nada ?? ''}`} aria-hidden="true">
+                <Ikon nama={ikon} />
+            </span>
+            <span className="min-w-0">
+                <b>{judul}</b>
+                {ket && <small>{ket}</small>}
+            </span>
+            {nilai && <span className="sorot-n">{nilai}</span>}
+            {(href || onClick) && <Ikon nama="chevron-right" />}
+        </>
+    );
+    if (href)
+        return (
+            <Link href={href} className="sorot-i">
+                {isi}
+            </Link>
+        );
+    if (onClick)
+        return (
+            <button type="button" className="sorot-i" onClick={onClick}>
+                {isi}
+            </button>
+        );
+    return <div className="sorot-i">{isi}</div>;
 }
 
 /** Kotak cari di atas tabel. Esc mengosongkan. */
@@ -135,8 +174,20 @@ export function MenuBaris({ label, item }) {
 /** Belum ada toko atau produk: tunjukkan apa yang perlu disiapkan, bukan tabel kosong. */
 export function Persiapan({ siap }) {
     const langkah = [
-        { ok: siap.toko > 0, ikon: 'store', judul: 'Tambah toko', isi: siap.toko > 0 ? `${siap.toko} toko siap dititipi` : 'Warung, kantin, atau koperasi yang dititipi', href: route('toko.index', { baru: 1 }) },
-        { ok: siap.produk > 0, ikon: 'package', judul: 'Tambah produk', isi: siap.produk > 0 ? `${siap.produk} produk siap dikirim` : 'Nama, harga setor, dan masa simpan', href: route('produk.index', { baru: 1 }) },
+        {
+            ok: siap.toko > 0,
+            ikon: 'store',
+            judul: 'Tambah toko',
+            isi: siap.toko > 0 ? `${siap.toko} toko siap dititipi` : 'Warung, kantin, atau koperasi yang dititipi',
+            href: route('toko.index', { baru: 1 }),
+        },
+        {
+            ok: siap.produk > 0,
+            ikon: 'package',
+            judul: 'Tambah produk',
+            isi: siap.produk > 0 ? `${siap.produk} produk siap dikirim` : 'Nama, harga setor, dan masa simpan',
+            href: route('produk.index', { baru: 1 }),
+        },
     ];
     return (
         <section className="card prep" aria-label="Persiapan sebelum mencatat kiriman">

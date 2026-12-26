@@ -4,7 +4,8 @@ import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Kolom, Masukan, MasukanAngka, MasukanUang } from '@/Components/Takar/Isian';
-import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Statistik } from '@/Components/Takar/Halaman';
+import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Sorotan } from '@/Components/Takar/Halaman';
+import { PetaUntung } from '@/Components/Takar/Visual';
 import { BilahLaku, SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/Laku';
 import { ribuan, rupiah } from '@/lib/format';
 import { useKirimForm } from '@/lib/kirim';
@@ -52,7 +53,9 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
     }, [tab, diarsip.length]);
     const hasil = useMemo(() => {
         const q = cari.trim().toLowerCase();
-        return q ? daftar.filter((p) => `${p.nama} ${p.namaPendek}`.toLowerCase().includes(q)) : daftar;
+        const cocok = q ? daftar.filter((p) => `${p.nama} ${p.namaPendek}`.toLowerCase().includes(q)) : daftar;
+        // Penyumbang untung terbesar di atas; modal kosong (untung belum bisa dihitung) paling bawah.
+        return [...cocok].sort((a, b) => (untungBulan(b) ?? -Infinity) - (untungBulan(a) ?? -Infinity));
     }, [daftar, cari]);
 
     // Skala bersama untuk penggaris masa simpan: kelipatan 30 hari di atas yang terlama.
@@ -88,7 +91,14 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                 Harga setor di sini dipakai untuk menghitung tagihan setiap toko.
             </KepalaHalaman>
 
-            {aktif.length > 0 && <StatistikProduk aktif={aktif} bulan={bulan} />}
+            {aktif.length > 0 && (
+                <SorotanProduk
+                    aktif={aktif}
+                    bulan={bulan}
+                    onBuka={(p) => setLembar({ id: p.id, mode: 'lihat' })}
+                    onUbah={(p) => setLembar({ id: p.id, mode: 'ubah' })}
+                />
+            )}
 
             <section className="card tcard" aria-label="Daftar produk">
                 {produk.length === 0 ? (
@@ -132,10 +142,12 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                                 <div className="th" role="row">
                                     <span role="columnheader">Produk</span>
                                     <span role="columnheader" className="r">
+                                        Untung {bulan}
+                                    </span>
+                                    <span role="columnheader">Laku {bulan}</span>
+                                    <span role="columnheader" className="r">
                                         Harga setor
                                     </span>
-                                    <span role="columnheader">Harga jual saran</span>
-                                    <span role="columnheader">Laku {bulan}</span>
                                     <span role="columnheader" className="t-dsk">
                                         Masa simpan
                                     </span>
@@ -205,43 +217,100 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
     );
 }
 
-function StatistikProduk({ aktif, bulan }) {
-    const tercepat = [...aktif].sort((a, b) => a.masaSimpanHari - b.masaSimpanHari)[0];
-    // Urut memakai nilai tanpa pembulatan: dua produk bisa sama-sama 66%.
-    const dihitung = aktif.filter((p) => p.laku?.nilai != null).sort((a, b) => b.laku.nilai - a.laku.nilai);
-    const laris = dihitung[0];
-    const sepi = dihitung.length > 1 ? dihitung[dihitung.length - 1] : null;
+/** Untung kotor bulan ini = terjual × (harga setor − harga modal). Modal kosong: null, bukan dianggap untung penuh. */
+const untungBulan = (p) => (p.hargaModal == null ? null : (p.terjualBulanIni ?? 0) * (p.hargaSetor - p.hargaModal));
+
+/**
+ * Sorotan Produk: produk yang paling banyak menghasilkan untung bulan ini (bukan yang persen lakunya tertinggi: nastar laku 59%
+ * tapi untung per pcs-nya paling besar). Di kanan: yang lakunya paling rendah, yang paling laku, yang paling cepat basi,
+ * dan produk yang modalnya belum diisi atau dijual rugi.
+ */
+function SorotanProduk({ aktif, bulan, onBuka, onUbah }) {
+    const dihitung = aktif.filter((p) => untungBulan(p) != null);
+    const total = dihitung.reduce((a, p) => a + untungBulan(p), 0);
+    const atas = dihitung.length ? dihitung.reduce((a, p) => (untungBulan(p) > untungBulan(a) ? p : a)) : null;
+    const laku = aktif.filter((p) => p.laku?.nilai != null).sort((a, b) => b.laku.nilai - a.laku.nilai);
+    const daftar = [];
+    aktif
+        .filter((p) => p.hargaModal == null || p.hargaSetor < p.hargaModal)
+        .forEach((p) =>
+            daftar.push({
+                kunci: `m${p.id}`,
+                ikon: 'circle-alert',
+                nada: 'w',
+                judul: p.hargaModal == null ? `Modal ${p.namaPendek} belum diisi` : `${p.namaPendek} dijual rugi`,
+                ket: p.hargaModal == null ? 'Untungnya belum bisa dihitung' : `Harga setor ${rupiah(p.hargaModal - p.hargaSetor)} di bawah modal`,
+                onClick: () => onUbah(p),
+            }),
+        );
+    if (laku.length > 1) {
+        const r = laku[laku.length - 1];
+        daftar.push({
+            kunci: 'rendah',
+            ikon: 'trending-down',
+            nada: 'w',
+            judul: `${r.namaPendek} sisa ${ribuan(r.laku.sisa)} pcs`,
+            ket: `Laku paling rendah, ${r.laku.persen}%`,
+            onClick: () => onBuka(r),
+        });
+        const t = laku[0];
+        daftar.push({
+            kunci: 'tinggi',
+            ikon: 'trending-up',
+            nada: 'a',
+            judul: `${t.namaPendek} paling laku, ${t.laku.persen}%`,
+            ket: `${ribuan(t.laku.terjual)} dari ${ribuan(t.laku.stok)} pcs terjual`,
+            onClick: () => onBuka(t),
+        });
+    }
+    const basi = [...aktif].sort((a, b) => a.masaSimpanHari - b.masaSimpanHari)[0];
+    daftar.push({
+        kunci: 'basi',
+        ikon: 'hourglass',
+        judul: `${basi.namaPendek} paling cepat basi`,
+        ket: `Tahan ${basi.masaSimpanHari} hari, kirim secukupnya`,
+        onClick: () => onBuka(basi),
+    });
+
+    if (!atas || !untungBulan(atas))
+        return (
+            <Sorotan
+                ikon="banknote"
+                label={`Untung ${bulan}`}
+                nilai="Belum ada"
+                ket={`Untung per produk muncul setelah toko melaporkan sisa ${bulan} dan harga modal produknya diisi.`}
+                judulDaftar="Perlu diperhatikan"
+                daftar={daftar.slice(0, 4)}
+            />
+        );
     return (
-        <Statistik
-            item={[
-                { label: 'Produk aktif', ikon: 'package', nilai: aktif.length, satuan: 'produk', ket: 'dititipkan ke toko' },
-                laris
-                    ? { label: 'Paling laku', ikon: 'trending-up', nilai: `${laris.laku.persen}%`, satuan: 'laku', ket: laris.namaPendek }
-                    : { label: 'Paling laku', ikon: 'trending-up', nilai: '–', ket: `belum ada laporan ${bulan}` },
-                sepi
-                    ? {
-                          label: 'Paling banyak sisa',
-                          ikon: 'trending-down',
-                          nilai: `${sepi.laku.persen}%`,
-                          satuan: 'laku',
-                          ket: `${sepi.namaPendek}, ${ribuan(sepi.laku.sisa)} pcs masih di toko`,
-                      }
-                    : { label: 'Paling banyak sisa', ikon: 'trending-down', nilai: '–', ket: 'butuh dua produk yang sudah dilaporkan' },
-                {
-                    label: 'Masa simpan terpendek',
-                    ikon: 'hourglass',
-                    nilai: tercepat.masaSimpanHari,
-                    satuan: 'hari',
-                    ket: `${tercepat.namaPendek} paling cepat basi`,
-                },
-            ]}
+        <Sorotan
+            ikon="banknote"
+            label={`Untung terbesar ${bulan}`}
+            nilai={rupiah(untungBulan(atas))}
+            ket={
+                <>
+                    <b>{atas.nama}</b>: {ribuan(atas.terjualBulanIni)} pcs terjual × untung {rupiah(atas.hargaSetor - atas.hargaModal)} per pcs.
+                </>
+            }
+            aksi={
+                <button type="button" className="btn ink" onClick={() => onBuka(atas)}>
+                    <Ikon nama="chart-column" />
+                    Lihat laku per toko
+                </button>
+            }
+            visual={
+                <PetaUntung produk={aktif.map((p) => ({ id: p.id, nama: p.namaPendek, ikon: p.ikon, v: untungBulan(p) ?? 0 }))} total={total} bulan={bulan} />
+            }
+            judulDaftar="Perlu diperhatikan"
+            daftar={daftar.slice(0, 4)}
         />
     );
 }
 
 function BarisProduk({ p, skalaHari, onBuka, onUbah, onArsip, onPulihkan }) {
-    const untung = p.hargaJualSaran ? p.hargaJualSaran - p.hargaSetor : null;
-    const persen = untung !== null ? Math.round((untung / p.hargaJualSaran) * 100) : null;
+    const untung = untungBulan(p);
+    const perPcs = p.hargaModal != null ? p.hargaSetor - p.hargaModal : null;
 
     return (
         <div className={`tr ${p.diarsipkan ? 'off' : ''}`} role="row">
@@ -269,34 +338,24 @@ function BarisProduk({ p, skalaHari, onBuka, onUbah, onArsip, onPulihkan }) {
                 </span>
             </span>
             <span className="num r t-tab hsc" role="cell">
-                <b>{rupiah(p.hargaSetor)}</b>
-                {p.hargaModal != null ? (
-                    <small className={p.hargaSetor < p.hargaModal ? 'rugi' : ''}>
-                        {p.hargaSetor < p.hargaModal ? `rugi ${rupiah(p.hargaModal - p.hargaSetor)}` : `untung ${rupiah(p.hargaSetor - p.hargaModal)}`}
-                    </small>
+                {untung != null ? (
+                    <>
+                        <b className={untung < 0 ? 'rugi' : ''}>{rupiah(untung)}</b>
+                        <small className={perPcs < 0 ? 'rugi' : ''}>
+                            {ribuan(p.terjualBulanIni ?? 0)} pcs × {rupiah(Math.abs(perPcs))}
+                            {perPcs < 0 ? ' rugi' : ''}
+                        </small>
+                    </>
                 ) : (
                     <small className="i">modal belum diisi</small>
                 )}
             </span>
             <span className="t-tab" role="cell">
-                {untung !== null ? (
-                    <span className="mg">
-                        <span className="mg-t">
-                            <b>{rupiah(p.hargaJualSaran)}</b>
-                            <small>
-                                toko untung {rupiah(untung)} ({persen}%)
-                            </small>
-                        </span>
-                        <span className="mg-b" aria-hidden="true">
-                            <i style={{ width: `${100 - persen}%` }} />
-                        </span>
-                    </span>
-                ) : (
-                    <small className="i">Toko menentukan sendiri</small>
-                )}
-            </span>
-            <span className="t-tab" role="cell">
                 {p.laku?.stok > 0 ? <SelLaku laku={p.laku} /> : <small>{p.pcsBulanIni > 0 ? 'Belum ada laporan' : 'Belum dikirim'}</small>}
+            </span>
+            <span className="num r t-tab hsc" role="cell">
+                <b>{rupiah(p.hargaSetor)}</b>
+                <small>{p.hargaJualSaran ? `jual ${rupiah(p.hargaJualSaran)}` : 'harga jual bebas'}</small>
             </span>
             <span className="t-dsk" role="cell">
                 <Penggaris hari={p.masaSimpanHari} skala={skalaHari} />

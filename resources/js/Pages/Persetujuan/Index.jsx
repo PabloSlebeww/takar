@@ -427,7 +427,7 @@ function Cincin({ n, dari }) {
     );
 }
 
-/** Meja: tumpukan nota (lembar berikutnya mengintip), stempel, dan pratinjau pesan WA. */
+/** Meja: tumpukan nota (lembar berikutnya mengintip), stempel, dan pratinjau chat WA. */
 function Meja({ x, toko, periode, berikutnya, geser, jatuh }) {
     const nx = berikutnya != null ? toko.find((t) => t.id === berikutnya) : null;
     if (!x.tagihan) {
@@ -474,35 +474,88 @@ function Meja({ x, toko, periode, berikutnya, geser, jatuh }) {
                 )}
                 <NotaTagihan toko={x} nota={x.tagihan} periode={periode.nama} stempel={jatuh ? 'ok' : STEMPEL[x.status]} jatuh={jatuh} className={jatuh ? 'thud' : ''} />
             </div>
-            <div className="wa">
-                <span className="av a" aria-hidden="true">
-                    <Ikon nama="message-circle" />
-                </span>
-                <PesanWa key={x.id} pesan={x.pesan} />
-            </div>
+            <PratinjauWa key={x.id} x={x} />
         </div>
     );
 }
 
-/** Pratinjau pesan WA: rincian per produk bisa panjang, jadi dipotong 6 baris dan bisa dibuka penuh. */
-function PesanWa({ pesan }) {
+/** Status pengiriman di bawah pratinjau chat, mengikuti keadaan tagihan. */
+const KIRIM = {
+    siap: ['clock', 'Dikirim Agen begitu Ibu setujui'],
+    ok: ['clock', 'Disetujui, Agen segera mengirim'],
+    kirim: ['check-check', 'Terkirim lewat WhatsApp'],
+    lunas: ['check-check', 'Terkirim dan sudah dibayar'],
+    tolak: ['x', 'Ditolak, tidak dikirim'],
+};
+
+/**
+ * Pratinjau chat WA: penerima di kepala, gelembung pesan keluar (kobalt lembut) tanpa rincian produk; rinciannya sudah ada di nota
+ * di atas, jadi di gelembung diganti satu lampiran nota yang menyorot nota itu. Teks persis yang terkirim bisa dibuka penuh.
+ */
+function PratinjauWa({ x }) {
     const [penuh, setPenuh] = useState(false);
-    const panjang = pesan.split('\n').length > 6 || pesan.length > 260;
+    const [awal, akhir] = (x.pesanBagian ?? [x.pesan, '']).map((s) => s.replace(/^\n+|\n+$/g, ''));
+    const [ikon, status] = KIRIM[x.status] ?? KIRIM.siap;
+    const n = x.tagihan.item.length;
+    const sorotNota = (e) => {
+        const nota = e.currentTarget.closest('.rcpt')?.querySelector('.stack');
+        if (!nota) return;
+        nota.scrollIntoView({ block: 'nearest', behavior: geraknyaDikurangi() ? 'auto' : 'smooth' });
+        nota.classList.remove('psw-sorot');
+        void nota.offsetWidth;
+        nota.classList.add('psw-sorot');
+    };
     return (
-        <div className="bub">
-            <span className={`ps-pesan ${panjang && !penuh ? 'ringkas' : ''}`}>{pesan}</span>
-            <small>
-                pratinjau pesan WA
-                {panjang && (
+        <section className="psw" aria-label={`Pratinjau pesan WhatsApp untuk ${x.kontak.nama}`}>
+            <div className="psw-h">
+                <AvatarToko />
+                <span className="min-w-0">
+                    <b>{x.kontak.nama}</b>
+                    <small>
+                        {x.kontak.nama !== x.nama && `${x.nama} · `}
+                        {x.kontak.wa}
+                    </small>
+                </span>
+                <span className="psw-ch">
+                    <Ikon nama="message-circle" />
+                    WhatsApp
+                </span>
+            </div>
+            <div className="psw-b">
+                {penuh ? (
+                    <p>{x.pesan}</p>
+                ) : (
                     <>
-                        {' · '}
-                        <button type="button" className="lnk ps-lengkap" aria-expanded={penuh} onClick={() => setPenuh(!penuh)}>
-                            {penuh ? 'Ringkas' : 'Lihat pesan lengkap'}
+                        {awal && <p>{awal}</p>}
+                        <button type="button" className="psw-l" onClick={sorotNota} aria-label={`Lampiran nota ${x.tagihan.kode}, ${n} produk. Sorot notanya`}>
+                            <span className="psw-li" aria-hidden="true">
+                                <Ikon nama="file-text" />
+                            </span>
+                            <span className="min-w-0">
+                                <b>Nota {x.tagihan.kode}</b>
+                                <small>
+                                    {n} produk, {x.tagihan.pcs} pcs
+                                </small>
+                            </span>
+                            <Ikon nama="arrow-up" />
                         </button>
+                        {akhir && <p>{akhir}</p>}
                     </>
                 )}
-            </small>
-        </div>
+                <span className={`psw-m ${x.status}`} data-tip={status} aria-hidden="true">
+                    <Ikon nama={ikon} />
+                </span>
+            </div>
+            <div className="psw-f">
+                <small>{status}</small>
+                <button type="button" className="lnk" aria-expanded={penuh} onClick={() => setPenuh(!penuh)}>
+                    {penuh ? 'Ringkas' : 'Lihat pesan lengkap'}
+                </button>
+                <Link className="lnk" href={`${route('pengaturan.edit')}#pg-p`}>
+                    Ubah templat
+                </Link>
+            </div>
+        </section>
     );
 }
 

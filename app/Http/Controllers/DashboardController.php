@@ -33,6 +33,8 @@ class DashboardController extends Controller
         $siapLalu = array_sum(array_map(fn ($tid) => $d['tagihan'][$tid.'|'.$lalu]['total'] ?? 0, array_keys($siap)));
         $terbuka = $ringkasan->tagihanTerbuka();
         $telat = array_values(array_filter($terbuka, fn ($t) => $t['keadaan'] === 'telat'));
+        // Kepala Beranda: hanya tagihan yang masih menunggu persetujuan (status siap), bukan yang sudah disetujui atau dikirim.
+        $menunggu = array_filter($toko, fn ($t) => $t['status'] === 'siap');
 
         // Penjualan per produk dan titipan terjual, hanya dari toko yang sudah lapor.
         $produk = array_values(array_filter($d['produk'], fn ($p) => $p['diarsipkan'] === null));
@@ -81,6 +83,12 @@ class DashboardController extends Controller
                 'tanpaModal' => array_values(array_column(array_filter($perProduk, fn ($p) => $p['untung'] === null && $p['terjual'] > 0), 'nama')),
                 'belumDibayar' => array_sum(array_column($terbuka, 'total')),
                 'tagihanTelat' => count($telat),
+                'telatRupiah' => array_sum(array_column($telat, 'total')),
+                'tagihanTerbuka' => count($terbuka),
+                'menungguRupiah' => array_sum(array_map(fn ($t) => $t['rekap']['total'], $menunggu)),
+                'tokoMenunggu' => count($menunggu),
+                'belumLapor' => count(array_filter($toko, fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true))),
+                'janggal' => count(array_filter($toko, fn ($t) => $t['status'] === 'janggal')),
             ],
             'toko' => $daftarToko,
             'titipan' => [
@@ -109,11 +117,15 @@ class DashboardController extends Controller
             $catatan[] = ['jenis' => 'janggal', 'teks' => $n.' toko belum lapor'];
         }
 
+        // Toko yang tagihannya menunggu persetujuan, urutan sama dengan daftar Persetujuan (toko pertama = yang dibuka pertama).
+        $antre = array_filter($toko, fn ($t) => $t['status'] === 'siap');
+
         return [
             'tugasId' => $tugas['id'] ?? null,
             'langkahTerpakai' => $tugas ? count($tugas['langkah']) : 0,
             'batasLangkah' => 8,
             'menunggu' => $hitung(['siap']),
+            'antre' => array_map(fn ($tid) => ['id' => $tid, 'nama' => $d['toko'][$tid]['nama']], array_slice(array_keys($antre), 0, 3)),
             'catatan' => $catatan,
             'href' => $tugas ? route('agen.show', $tugas['id']) : route('agen.index'),
         ];
@@ -130,7 +142,7 @@ class DashboardController extends Controller
         foreach ($toko as $tid => $t) {
             if ($t['status'] === 'janggal') {
                 $tugas[] = ['id' => 'janggal-'.$tid, 'jenis' => 'janggal', 'toko' => $ringkas($tid, 'janggal'), 'judul' => 'Periksa selisih', 'ikon' => 'scale',
-                    'keterangan' => 'Sisa + retur lebih '.($t['rekap']['lapor'] - $t['rekap']['stok']).' pcs dari stok', 'ikonKeterangan' => 'triangle-alert', 'label' => 'Ditahan',
+                    'keterangan' => 'Sisa + retur lebih '.($t['rekap']['lapor'] - $t['rekap']['stok']).' pcs dari stok', 'ikonKeterangan' => 'triangle-alert', 'label' => 'Tagihan ditahan',
                     'href' => route('persetujuan.index', ['toko' => $tid])];
             }
         }
@@ -138,7 +150,7 @@ class DashboardController extends Controller
             if (in_array($t['status'], ['belum_lapor', 'data_kurang'], true)) {
                 $lalu = $d['laporan'][$tid.'|'.Siklus::geser($t['rekap']['periode'], -1)]['dikonfirmasi'] ?? null;
                 $tugas[] = ['id' => 'belum-'.$tid, 'jenis' => 'belum_lapor', 'toko' => $ringkas($tid, 'belum_lapor'), 'judul' => 'Isi laporan sisa', 'ikon' => 'scan-line',
-                    'keterangan' => $lalu ? 'Terakhir lapor '.Tanggal::sedang($lalu) : 'Belum pernah lapor', 'ikonKeterangan' => 'calendar', 'label' => 'Belum lapor',
+                    'keterangan' => $lalu ? 'Terakhir lapor '.Tanggal::sedang($lalu) : 'Belum pernah lapor', 'ikonKeterangan' => 'calendar', 'label' => 'Belum bisa ditagih',
                     'href' => route('laporan.isi', ['toko' => $tid])];
             }
         }
@@ -146,7 +158,7 @@ class DashboardController extends Controller
         if ($telat !== []) {
             $t = $telat[0];
             $tugas[] = ['id' => 'telat-'.$t['tokoId'], 'jenis' => 'telat', 'toko' => $ringkas($t['tokoId'], 'siap'), 'judul' => 'Tagih ulang '.Siklus::namaBulan($t['periode']), 'ikon' => 'hourglass',
-                'keterangan' => Rupiah::tulis($t['total']).', telat '.$t['telatHari'].' hari', 'ikonKeterangan' => 'clock', 'label' => 'Telat bayar',
+                'keterangan' => Rupiah::tulis($t['total']).', telat '.$t['telatHari'].' hari', 'ikonKeterangan' => 'clock', 'label' => 'Uang belum masuk',
                 'href' => route('tagihan.index', ['periode' => $t['periode'], 'toko' => $t['tokoId']])];
         }
 

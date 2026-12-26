@@ -4,8 +4,9 @@ import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
 import SuratJalan from '@/Components/Takar/SuratJalan';
-import { KepalaHalaman, Kosong, KotakCari, Persiapan, Statistik } from '@/Components/Takar/Halaman';
-import { bulanTahun, ribuan, rupiah, singkat, tanggalSedang } from '@/lib/format';
+import { HitungMundur } from '@/Components/Takar/Visual';
+import { KepalaHalaman, Kosong, KotakCari, Persiapan, Sorotan } from '@/Components/Takar/Halaman';
+import { bulanTahun, ribuan, rupiah, singkat, tanggalPanjang, tanggalSedang } from '@/lib/format';
 
 /** Berapa bulan yang langsung tampil; bulan lebih lama dibuka satu per satu. */
 const BULAN_AWAL = 2;
@@ -13,10 +14,10 @@ const BULAN_AWAL = 2;
 /**
  * Kiriman (§6.5): catatan titipan yang diantar ke toko, dikelompokkan per bulan.
  * Draf bisa diubah, dihapus, dan ditandai dikirim. Yang sudah dikirim hanya bisa dilihat, dicetak, dan disalin.
+ * Draf tampil di Sorotan paling atas (yang berangkat berikutnya); tabel di bawahnya hanya riwayat yang sudah berangkat.
  */
 export default function KirimanIndex({ kiriman, produk, siap, bulanIni }) {
     const { aplikasi } = usePage().props;
-    const [tab, setTab] = useState('semua');
     const [cari, setCari] = useState('');
     const [lihat, setLihat] = useState(null);
     const [bulanTampil, setBulanTampil] = useState(BULAN_AWAL);
@@ -33,20 +34,18 @@ export default function KirimanIndex({ kiriman, produk, siap, bulanIni }) {
         if (q.size) router.replace({ url: route('kiriman.index'), preserveState: true, preserveScroll: true });
     }, [kiriman]);
 
-    const jumlah = { semua: kiriman.length, draf: kiriman.filter((k) => k.status === 'draf').length, dikirim: kiriman.filter((k) => k.status === 'dikirim').length };
+    const draf = useMemo(() => kiriman.filter((k) => k.status === 'draf').sort((a, b) => a.tanggal.localeCompare(b.tanggal)), [kiriman]);
 
     const grup = useMemo(() => {
         const q = cari.trim().toLowerCase();
-        const cocok = kiriman
-            .filter((k) => tab === 'semua' || k.status === tab)
-            .filter((k) => !q || `${k.toko?.nama} ${k.toko?.area} ${k.kode}`.toLowerCase().includes(q));
+        const cocok = kiriman.filter((k) => k.status === 'dikirim').filter((k) => !q || `${k.toko?.nama} ${k.toko?.area} ${k.kode}`.toLowerCase().includes(q));
         const g = new Map();
         cocok.forEach((k) => {
             if (!g.has(k.periode)) g.set(k.periode, []);
             g.get(k.periode).push(k);
         });
         return [...g.entries()];
-    }, [kiriman, tab, cari]);
+    }, [kiriman, cari]);
 
     // Saat mencari, semua bulan ikut ditampilkan supaya hasil lama tidak tersembunyi.
     const terlihat = cari ? grup : grup.slice(0, bulanTampil);
@@ -77,7 +76,17 @@ export default function KirimanIndex({ kiriman, produk, siap, bulanIni }) {
                 <Persiapan siap={siap} />
             ) : (
                 <>
-                    {kiriman.length > 0 && <StatistikKiriman kiriman={kiriman} bulanIni={bulanIni} />}
+                    {kiriman.length > 0 && (
+                        <SorotanKiriman
+                            kiriman={kiriman}
+                            draf={draf}
+                            produkId={produkId}
+                            bulanIni={bulanIni}
+                            hariIni={aplikasi.hariIni.iso}
+                            tahunIni={tahunIni}
+                            onBuka={setLihat}
+                        />
+                    )}
 
                     <section className="card tcard" aria-label="Daftar kiriman">
                         {kiriman.length === 0 ? (
@@ -96,24 +105,19 @@ export default function KirimanIndex({ kiriman, produk, siap, bulanIni }) {
                         ) : (
                             <>
                                 <div className="tbar">
-                                    <div className="seg" role="tablist" aria-label="Status kiriman">
-                                        {[
-                                            ['semua', 'Semua'],
-                                            ['draf', 'Draf'],
-                                            ['dikirim', 'Dikirim'],
-                                        ].map(([k, label]) => (
-                                            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-                                                {label}
-                                                <span>{jumlah[k]}</span>
-                                            </button>
-                                        ))}
-                                    </div>
+                                    <h2 className="tbar-h">Riwayat kiriman</h2>
                                     <KotakCari value={cari} onChange={setCari} placeholder="Cari toko atau nomor surat jalan" />
                                 </div>
 
                                 {terlihat.length === 0 ? (
-                                    <Kosong ikon={cari ? 'search' : 'motorbike'} judul={cari ? `Tidak ada kiriman “${cari}”` : tab === 'draf' ? 'Tidak ada draf' : 'Belum ada kiriman yang dikirim'} kecil>
-                                        {cari ? 'Coba nama toko lain atau nomor surat jalan, misalnya KRM-2612.' : tab === 'draf' ? 'Semua kiriman sudah berangkat.' : null}
+                                    <Kosong
+                                        ikon={cari ? 'search' : 'motorbike'}
+                                        judul={cari ? `Tidak ada kiriman “${cari}”` : 'Belum ada kiriman yang berangkat'}
+                                        kecil
+                                    >
+                                        {cari
+                                            ? 'Coba nama toko lain atau nomor surat jalan, misalnya KRM-2612.'
+                                            : 'Draf di atas masuk ke sini setelah ditandai dikirim.'}
                                     </Kosong>
                                 ) : (
                                     <div className="tbl tkr" role="table" aria-label="Kiriman">
@@ -131,7 +135,6 @@ export default function KirimanIndex({ kiriman, produk, siap, bulanIni }) {
                                             <span role="columnheader" className="r">
                                                 Nilai setor
                                             </span>
-                                            <span role="columnheader">Status</span>
                                         </div>
                                         {terlihat.map(([periode, isi]) => (
                                             <div key={periode} role="rowgroup" className="tgr">
@@ -174,11 +177,15 @@ export default function KirimanIndex({ kiriman, produk, siap, bulanIni }) {
                 }}
                 onHapus={() => setHapus(dipilih)}
                 onKirim={() =>
-                    router.post(route('kiriman.kirim', dipilih.id), {}, {
-                        preserveScroll: true,
-                        preserveState: true,
-                        onError: (e) => setGalatKirim(e.tanggal ?? 'Kiriman belum bisa ditandai dikirim.'),
-                    })
+                    router.post(
+                        route('kiriman.kirim', dipilih.id),
+                        {},
+                        {
+                            preserveScroll: true,
+                            preserveState: true,
+                            onError: (e) => setGalatKirim(e.tanggal ?? 'Kiriman belum bisa ditandai dikirim.'),
+                        },
+                    )
                 }
             />
 
@@ -205,20 +212,81 @@ export default function KirimanIndex({ kiriman, produk, siap, bulanIni }) {
     );
 }
 
-function StatistikKiriman({ kiriman, bulanIni }) {
-    const ini = kiriman.filter((k) => k.periode === bulanIni && k.status === 'dikirim');
-    const draf = kiriman.filter((k) => k.status === 'draf');
-    const toko = new Set(ini.map((k) => k.toko?.id)).size;
-    const nama = bulanTahun(bulanIni).split(' ')[0];
-    const nilaiIni = ini.reduce((a, k) => a + k.nilai, 0);
+/**
+ * Sorotan Kiriman: yang berangkat berikutnya. Draf diurut dari tanggal terdekat; yang tanggalnya sudah tiba bisa langsung ditandai dikirim
+ * dari surat jalannya. Tanpa draf: ringkasan bulan berjalan dan arahan ke Kiriman berikutnya.
+ */
+function SorotanKiriman({ kiriman, draf, produkId, bulanIni, hariIni, tahunIni, onBuka }) {
+    if (draf.length === 0) {
+        const ini = kiriman.filter((k) => k.periode === bulanIni);
+        const nama = bulanTahun(bulanIni).split(' ')[0];
+        return (
+            <Sorotan
+                ikon="check"
+                label="Semua kiriman sudah berangkat"
+                nilai={`${ini.length} kiriman`}
+                ket={
+                    <>
+                        Ke <b>{new Set(ini.map((k) => k.toko?.id)).size} toko</b> di bulan {nama}. Untuk melihat toko yang perlu diisi ulang, buka Kiriman
+                        berikutnya.
+                    </>
+                }
+            />
+        );
+    }
+    const awal = draf[0];
+    const bareng = draf.filter((k) => k.tanggal === awal.tanggal);
+    const sudahTiba = awal.tanggal <= hariIni;
+    // Muatan yang perlu disiapkan: gabungan isi semua draf yang berangkat di tanggal itu, terbanyak dulu.
+    const muat = {};
+    bareng.forEach((k) => k.item.forEach((i) => (muat[i.produkId] = (muat[i.produkId] ?? 0) + i.qty)));
+    const muatan = Object.entries(muat)
+        .map(([id, qty]) => ({
+            id,
+            qty,
+            nama: produkId[id]?.nama ?? 'Produk',
+            pendek: produkId[id]?.namaPendek ?? produkId[id]?.nama ?? 'Produk',
+            ikon: produkId[id]?.ikon ?? 'package',
+        }))
+        .sort((a, b) => b.qty - a.qty);
+    const pcs = bareng.reduce((a, k) => a + k.totalPcs, 0);
+    const [hari, ...tgl] = tanggalPanjang(awal.tanggal).split(', ');
     return (
-        <Statistik
-            item={[
-                { label: `Kiriman ${nama}`, ikon: 'motorbike', nilai: ini.length, satuan: 'kiriman', ket: `ke ${toko} toko` },
-                { label: `Pcs ${nama}`, ikon: 'package', nilai: ribuan(ini.reduce((a, k) => a + k.totalPcs, 0)), satuan: 'pcs', ket: `dititipkan ${nama}` },
-                { label: `Nilai setor ${nama}`, ikon: 'banknote', nilai: rupiah(nilaiIni), nilaiHp: `Rp ${singkat(nilaiIni)}`, ket: 'kalau semuanya laku' },
-                { label: 'Draf', ikon: 'clock', nilai: draf.length, satuan: 'draf', ket: draf.length ? 'menunggu berangkat' : 'semua sudah dikirim' },
-            ]}
+        <Sorotan
+            ikon="motorbike"
+            label={sudahTiba ? 'Sudah waktunya berangkat' : `Berangkat hari ${hari}`}
+            nilai={tgl.join(' ').replace(/ \d{4}$/, '')}
+            ket={
+                <>
+                    <b>
+                        {ribuan(pcs)} pcs{bareng.length > 1 ? ` untuk ${bareng.length} toko` : ` untuk ${awal.toko?.nama}`}
+                    </b>
+                    . {sudahTiba ? 'Tandai dikirim saat barangnya berangkat, supaya masuk hitungan tagihan.' : 'Masih bisa diubah sebelum berangkat.'}
+                </>
+            }
+            aksi={
+                <button type="button" className="btn ink" onClick={() => onBuka(awal.id)}>
+                    <Ikon nama={sudahTiba ? 'send' : 'file-text'} />
+                    {sudahTiba ? 'Periksa dan kirim' : 'Buka surat jalan'}
+                </button>
+            }
+            visual={
+                <HitungMundur
+                    hariIni={hariIni}
+                    tanggal={awal.tanggal}
+                    muatan={muatan}
+                    tujuan={bareng.map((x) => ({ id: x.id, nama: x.toko?.nama ?? 'Toko dihapus', pcs: x.totalPcs }))}
+                />
+            }
+            judulDaftar={bareng.length === draf.length ? `Tujuan, ${draf.length} toko` : `${draf.length} draf`}
+            daftar={draf.map((k) => ({
+                kunci: k.id,
+                ikon: 'store',
+                nada: k.tanggal <= hariIni ? 'a' : undefined,
+                judul: k.toko?.nama ?? 'Toko dihapus',
+                ket: `${k.tanggal !== awal.tanggal ? `${tanggalSedang(k.tanggal, tahunIni)}, ` : ''}${ribuan(k.totalPcs)} pcs, nilai setor ${rupiah(k.nilai)}`,
+                onClick: () => onBuka(k.id),
+            }))}
         />
     );
 }
@@ -251,10 +319,7 @@ function BarisKiriman({ k, produkId, tahunIni, onBuka }) {
                     <b>{k.toko?.nama ?? 'Toko dihapus'}</b>
                     <small>
                         {k.kode}
-                        <span className="t-hp">
-                            {' '}
-                            · {tanggalSedang(k.tanggal, tahunIni)}
-                        </span>
+                        <span className="t-hp"> · {tanggalSedang(k.tanggal, tahunIni)}</span>
                     </small>
                 </span>
             </span>
@@ -271,19 +336,6 @@ function BarisKiriman({ k, produkId, tahunIni, onBuka }) {
                 <b className="num">{rupiah(k.nilai)}</b>
                 <small className="t-hp">{ribuan(k.totalPcs)} pcs</small>
             </span>
-            <span role="cell" className="tr-s">
-                {k.status === 'draf' ? (
-                    <span className="pl out">
-                        <span className="d" />
-                        Draf
-                    </span>
-                ) : (
-                    <span className="pl sent">
-                        <Ikon nama="send" />
-                        Dikirim
-                    </span>
-                )}
-            </span>
         </div>
     );
 }
@@ -295,7 +347,9 @@ function DetailKiriman({ k, produkId, hariIni, galat, onTutup, onHapus, onKirim 
         if (k) setIsi(k);
     }, [k]);
     const x = k ?? isi;
-    const baris = x ? x.item.map((i) => ({ produk: produkId[i.produkId] ?? { id: i.produkId, nama: 'Produk', ikon: 'package', hargaSetor: 0 }, qty: i.qty })) : [];
+    const baris = x
+        ? x.item.map((i) => ({ produk: produkId[i.produkId] ?? { id: i.produkId, nama: 'Produk', ikon: 'package', hargaSetor: 0 }, qty: i.qty }))
+        : [];
     const nanti = x && x.tanggal > hariIni;
 
     return (
@@ -318,7 +372,13 @@ function DetailKiriman({ k, produkId, hariIni, galat, onTutup, onHapus, onKirim 
                             <Ikon nama="pencil" />
                             Ubah
                         </Link>
-                        <button type="button" className="btn ink" onClick={onKirim} disabled={nanti} data-tip={nanti ? 'Tanggal kirimnya belum tiba' : undefined}>
+                        <button
+                            type="button"
+                            className="btn ink"
+                            onClick={onKirim}
+                            disabled={nanti}
+                            data-tip={nanti ? 'Tanggal kirimnya belum tiba' : undefined}
+                        >
                             <Ikon nama="send" />
                             Tandai dikirim
                         </button>
@@ -351,12 +411,15 @@ function DetailKiriman({ k, produkId, hariIni, galat, onTutup, onHapus, onKirim 
                     {x.status === 'draf' && (
                         <p className="sj-note">
                             <Ikon nama="info" />
-                            {nanti ? `Dijadwalkan ${tanggalSedang(x.tanggal, Number(hariIni.slice(0, 4)))}. Tandai dikirim saat barangnya berangkat.` : 'Belum dihitung di laporan sisa dan tagihan sampai ditandai dikirim.'}
+                            {nanti
+                                ? `Dijadwalkan ${tanggalSedang(x.tanggal, Number(hariIni.slice(0, 4)))}. Tandai dikirim saat barangnya berangkat.`
+                                : 'Belum dihitung di laporan sisa dan tagihan sampai ditandai dikirim.'}
                         </p>
                     )}
                     <SuratJalan kode={x.kode} toko={x.toko} tanggal={x.tanggal} baris={baris} status={x.status} className="cetak" />
                     <p className="sj-foot">
-                        Nilai setor {singkat(x.nilai)} dihitung dari harga setor saat ini. {x.status === 'dikirim' ? 'Jumlah ini dipakai untuk menghitung stok di toko.' : ''}
+                        Nilai setor {singkat(x.nilai)} dihitung dari harga setor saat ini.{' '}
+                        {x.status === 'dikirim' ? 'Jumlah ini dipakai untuk menghitung stok di toko.' : ''}
                     </p>
                 </div>
             )}

@@ -42,6 +42,9 @@ class PersetujuanController extends Controller
                 'lapor' => $r['lapor'],
                 'waKirim' => $tg && in_array($tg['status'], ['approved', 'sent'], true) ? Ringkasan::wa($x['wa'], $this->ringkasan->pesanTagihan($tg)) : null,
                 'pesan' => $tg ? $this->ringkasan->pesanTagihan($tg) : null,
+                // Pratinjau chat: pesan dipecah di tempat rincian produk (diganti lampiran nota), plus penerimanya.
+                'pesanBagian' => $tg ? array_pad(explode("\u{1}", $this->ringkasan->pesanTagihan($tg, "\u{1}"), 2), 2, '') : null,
+                'kontak' => ['nama' => Ringkasan::sapaan($x), 'wa' => self::samarWa($x['wa'])],
                 'waMinta' => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)
                     ? Ringkasan::wa($x['wa'], 'Halo '.Ringkasan::sapaan($x).", boleh minta laporan sisa titipan {$usaha} bulan {$bulan}? Cukup foto nota atau raknya. Terima kasih.") : null,
                 'waTanya' => $t['status'] === 'janggal'
@@ -85,6 +88,14 @@ class PersetujuanController extends Controller
     }
 
     /** Bentuk nota yang sama dengan Tagihan (lembar nota). */
+    /** 6281200000999 → 0812 •••• 0999 (pratinjau tidak perlu nomor lengkap). */
+    private static function samarWa(string $wa): string
+    {
+        $n = str_starts_with($wa, '62') ? '0'.substr($wa, 2) : $wa;
+
+        return strlen($n) > 8 ? substr($n, 0, 4).' •••• '.substr($n, -4) : $n;
+    }
+
     private function nota(array $d, array $t): array
     {
         return [

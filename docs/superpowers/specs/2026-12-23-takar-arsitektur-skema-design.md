@@ -161,3 +161,19 @@ Alasan per baris dibuat PHP dari template. LLM hanya menulis ringkasan keseluruh
 Desain UI, nama route, bentuk ringkasan tool, teks prompt, dan template pesan WhatsApp.
 
 Rumus tagihan hanya ada di `RekapService`, sehingga mudah diganti jika survei P9/P10 menunjukkan model persentase (perlu juga kolom persen di `stores` dan `invoice_items`).
+
+
+## Amandemen 26 Desember 2026: dari prototipe ke produk
+
+Keputusan pemilik proyek: Takar dibangun untuk dipakai usaha sungguhan, bukan simulasi. Yang berubah dari dokumen di atas:
+
+1. **Kepemilikan per akun.** Setiap tabel induk (`products`, `stores`, `shipments`, `stock_reports` lewat toko, `invoices`, `agent_tasks`, `audit_logs`) punya `user_id`. Semua query dan validasi `exists` dibatasi pemilik; akun lain mendapat 404, termasuk rute berkas foto.
+2. **Kolom tambahan dari prototipe:** `products.nama_pendek`, `products.ikon`, `stores.area`, `stores.bergabung`, `shipments.kode` (unik per user), `invoices.kode` (unik per user), `invoices.pcs`, `agent_tasks.nomor` (urut per user), `agent_tasks.jenis`, `agent_steps.judul`, `agent_steps.ringkas`, `audit_logs.kalimat`, `audit_logs.rincian`, `audit_logs.pelaku`, urutan item, dan tabel `pengaturan_usaha` (nama, sapaan, usaha, WA, tempo hari, templat pesan).
+3. **Rumus tetap di `Siklus`/`Ringkasan`/`Performa`.** Kelas `Gudang` menyusun array data (bentuk yang dipakai rumus sekarang) dari Eloquent untuk dibaca; setiap penulisan adalah transaksi baris, bukan menyimpan seluruh array.
+4. **Jam asli** (`now('Asia/Jakarta')`) untuk semua akun. Jam beku `JAM_AWAL` dihapus.
+5. **Periode aktif.** Laporan sisa, Persetujuan, Beranda, Toko, Produk, dan usulan kiriman memakai `periodeAktif()`: bulan lalu bila bulan lalu punya kiriman `dikirim` yang belum semua dilaporkan atau tagihannya belum semua diputuskan; selain itu bulan berjalan. Halaman itu juga punya pemilih bulan (`?periode=YYYY-MM`, hanya bulan yang punya kiriman).
+6. **Akun demo** ditandai kolom `users.is_demo`. Tombol "Coba demo" membuat akun demo baru berisi data contoh yang digeser ke bulan lalu terhadap tanggal daftar (tanpa tanggal di masa depan). Akun demo dihapus beserta fotonya setelah 7 hari. Di akun demo, tautan WhatsApp dibuka tanpa nomor tujuan; di akun biasa memakai nomor toko.
+7. **Pengguna baru mulai kosong**, lewat daftar akun lalu orientasi (usaha, sapaan, produk pertama, toko pertama).
+8. **Pengiriman WhatsApp tetap ketukan manual pemilik** lewat `wa.me` (tanpa WhatsApp Business API). Teks layar tidak boleh menyebut agen mengirim sendiri. Tagihan ditandai terkirim setelah pemilik mengonfirmasi. Pesan memuat tautan nota bertanda tangan yang bisa dibuka toko tanpa login. Diputuskan 26 Desember 2026: tidak memakai pustaka tidak resmi (mis. Baileys) karena risiko nomor usaha diblokir. Kirim otomatis, bila dibutuhkan nanti, lewat WhatsApp Business Platform resmi (Cloud API) sebagai rencana terpisah.
+9. **Tidak ada jalur tiruan.** `PembacaNota`, durasi langkah simulasi, dan perencana kata kunci dihapus; kegagalan AI tampil jelas dengan coba lagi atau isi manual.
+10. **Hosting:** Railway (web, worker, cron, MySQL) + bucket privat Cloudflare R2 untuk foto + pengirim email untuk reset kata sandi + cadangan database terjadwal dengan satu uji pemulihan. Domain boleh lewat Cloudflare. Cloudflare Workers/Pages tidak menjalankan Laravel.

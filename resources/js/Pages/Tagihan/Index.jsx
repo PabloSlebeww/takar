@@ -802,6 +802,9 @@ function Jejak({ v, tgl, hariIni }) {
 function UmurPiutang({ umur }) {
     if (!umur.jumlah && !umur.belumDikirim.jumlah) return null;
     const lebar = (n) => `${(n / Math.max(1, umur.total)) * 100}%`;
+    const RINGKAS = { belum: 'Belum ada yang telat.', t30: 'Tidak ada yang telat lebih dari 30 hari.', t60: 'Tidak ada yang telat lebih dari 60 hari.' };
+    const terakhir = umur.kelompok.findLastIndex((k) => k.jumlah);
+    const kosongUjung = terakhir >= 0 && terakhir < umur.kelompok.length - 1 ? RINGKAS[umur.kelompok[terakhir].kunci] : null;
     return (
         <section className="card ump" aria-labelledby="ump-j">
             <div className="ump-h">
@@ -823,8 +826,9 @@ function UmurPiutang({ umur }) {
                 </span>
             )}
             <ul className="ump-l">
-                {umur.kelompok.map((k) => (
-                    <li key={k.kunci} className={k.jumlah ? '' : 'nol'} title={k.toko.map((x) => `${x.nama} ${x.bulan}`).join(', ') || undefined}>
+                {/* Kelompok kosong tidak diberi kotak sendiri; yang kosong di ujung diringkas jadi satu kalimat di bawah. */}
+                {umur.kelompok.filter((k) => k.jumlah).map((k) => (
+                    <li key={k.kunci} title={k.toko.map((x) => `${x.nama} ${x.bulan}`).join(', ') || undefined}>
                         <span className="ump-k1">
                             <i data-k={k.kunci} aria-hidden="true" />
                             {k.label}
@@ -834,6 +838,7 @@ function UmurPiutang({ umur }) {
                     </li>
                 ))}
             </ul>
+            {kosongUjung && <p className="ump-k">{kosongUjung}</p>}
             {umur.belumDikirim.jumlah > 0 && (
                 <p className="ump-k">
                     {umur.belumDikirim.jumlah} tagihan senilai {rupiah(umur.belumDikirim.total)} sudah disetujui tapi belum dikirim, jadi belum dihitung sebagai

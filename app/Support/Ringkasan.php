@@ -104,12 +104,12 @@ final class Ringkasan
         return ($toko['namaPemilik'] ?? null) ?: $toko['nama'];
     }
 
-    /** Pesan tagihan dari templat pengaturan (Tagihan, Persetujuan). */
-    public function pesanTagihan(array $t): string
+    /** Pesan tagihan dari templat pengaturan (Tagihan, Persetujuan). $rincian mengganti daftar produk (misalnya penanda untuk memecah pesan). */
+    public function pesanTagihan(array $t, ?string $rincian = null): string
     {
         $d = $this->gudang->semua();
         $p = $d['pengaturan'];
-        $rincian = implode("\n", array_map(fn ($i) => '- '.($d['produk'][$i['produkId']]['nama'] ?? 'Produk').": {$i['terjual']} × ".Rupiah::tulis($i['harga']).' = '.Rupiah::tulis($i['subtotal']),
+        $daftar = implode("\n", array_map(fn ($i) => '- '.($d['produk'][$i['produkId']]['nama'] ?? 'Produk').": {$i['terjual']} × ".Rupiah::tulis($i['harga']).' = '.Rupiah::tulis($i['subtotal']),
             array_filter($t['item'], fn ($i) => $i['terjual'] > 0)));
         $tempo = Siklus::jatuhTempo([...$t, 'dikirim' => $t['dikirim'] ?? $this->gudang->sekarang()], (int) $p['tempoHari']);
 
@@ -118,7 +118,7 @@ final class Ringkasan
             '{toko}' => $d['toko'][$t['tokoId']]['nama'],
             '{periode}' => Siklus::namaPeriode($t['periode']),
             '{usaha}' => $p['usaha'],
-            '{rincian}' => $rincian,
+            '{rincian}' => $rincian ?? $daftar,
             '{total}' => Rupiah::tulis($t['total']),
             '{jatuh_tempo}' => Tanggal::sedang($tempo),
         ]);
