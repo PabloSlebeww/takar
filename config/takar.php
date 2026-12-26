@@ -14,4 +14,13 @@ return [
 
     // Program mysqldump untuk takar:cadangkan (di Railway dari paket default-mysql-client).
     'mysqldump' => env('MYSQLDUMP_PATH', 'mysqldump'),
+
+    // Layanan AI (format OpenAI-compatible). Kunci hanya dari env, tidak pernah ke log atau props.
+    'llm' => [
+        'base_url' => env('LLM_BASE_URL', 'https://api.deepseek.com'),
+        'key' => env('LLM_API_KEY'),
+        'model' => env('LLM_MODEL', 'deepseek-flash'),
+        'timeout' => 30,
+        'kuota_harian' => 40,
+    ],
 ];
