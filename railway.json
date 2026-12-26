@@ -3,8 +3,9 @@
     "build": { "builder": "RAILPACK" },
     "deploy": {
         "preDeployCommand": ["bash railway/web-predeploy.sh"],
+        "startCommand": "bash railway/app.sh",
         "healthcheckPath": "/up",
-        "healthcheckTimeout": 120,
+        "healthcheckTimeout": 300,
         "restartPolicyType": "ON_FAILURE"
     }
 }

@@ -31,6 +31,15 @@ class ProduksiTest extends TestCase
         $this->assertTrue(request()->secure());
     }
 
+    public function test_email_production_lewat_api_brevo_bukan_smtp(): void
+    {
+        // Railway paket gratis menutup SMTP keluar; email dikirim lewat API HTTPS Brevo.
+        config(['mail.default' => 'brevo', 'services.brevo.key' => 'xkeysib-uji']);
+        $transport = app('mail.manager')->mailer('brevo')->getSymfonyTransport();
+        $this->assertInstanceOf(\Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoApiTransport::class, $transport);
+        $this->assertSame('brevo', config('mail.mailers.brevo.transport'));
+    }
+
     public function test_log_memuat_user_id_tanpa_data_lain(): void
     {
         $u = User::factory()->create(['is_demo' => true]);

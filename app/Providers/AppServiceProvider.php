@@ -6,6 +6,9 @@ use App\Support\Gudang;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
+use Symfony\Component\Mailer\Transport\Dsn;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        Mail::extend('brevo', fn () => (new BrevoTransportFactory)->create(new Dsn('brevo+api', 'default', (string) config('services.brevo.key'))));
 
         // Email akun berbahasa Indonesia.
         VerifyEmail::toMailUsing(fn (object $u, string $url) => (new MailMessage)

@@ -19,20 +19,20 @@ Tes: `php artisan test` (SQLite) atau `DB_CONNECTION=mysql DB_DATABASE=takar_tes
 
 ## Deploy (Railway)
 
-Satu repo, empat layanan dalam satu proyek Railway:
+Satu proyek Railway, dua layanan (muat di kredit paket gratis):
 
-| Layanan | Config file path | Tugas |
-|---|---|---|
-| `web` | `railway/web.json` | Aplikasi. Pre-deploy menjalankan migrasi sekali per deploy. |
-| `worker` | `railway/worker.json` | Antrean tugas agen (`queue:work`). |
-| `cron` | `railway/cron.json` | Penjadwal (bersihkan demo, cadangan database). |
-| `MySQL` | (plugin Railway) | Database. |
+| Layanan | Isi |
+|---|---|
+| `takar` | Aplikasi dari repo ini (`railway.json`). Pre-deploy menjalankan migrasi sekali per deploy. Kontainer yang sama menjalankan antrean (`queue:work`) dan penjadwal (`schedule:work`) di latar, lalu server web (`railway/app.sh`). |
+| `MySQL` | Database (template Railway). |
 
-Ketiga layanan aplikasi dibangun dari repo `PabloSlebeww/takar` branch `master` dengan Railpack (Composer, `npm run build`, cache Artisan). Atur **Config file path** tiap layanan di Settings sesuai tabel.
+Foto nota dan cadangan disimpan di bucket Railway (S3, privat). Email dikirim lewat API HTTPS Brevo karena Railway menutup SMTP di paket gratis.
+
+Deploy dari komputer sendiri: `railway up --service takar` dari folder repo ini. Bila repo GitHub dihubungkan ke layanan, setiap push ke `master` ikut men-deploy.
 
 ### Variabel
 
-Isi di layanan `web`, `worker`, dan `cron` (paling mudah lewat *Shared variables*). Rahasia hanya ada di sini, tidak pernah di repo.
+Isi di layanan `takar`. Rahasia hanya ada di sini, tidak pernah di repo.
 
 ```
 APP_NAME=Takar
@@ -58,23 +58,20 @@ DB_QUEUE_RETRY_AFTER=330
 CACHE_STORE=database
 
 FILESYSTEM_LAPORAN=s3
-AWS_ACCESS_KEY_ID=            # token R2 (Object Read & Write, satu bucket)
+AWS_ACCESS_KEY_ID=            # railway bucket credentials (atau token R2)
 AWS_SECRET_ACCESS_KEY=
 AWS_DEFAULT_REGION=auto
-AWS_BUCKET=                   # bucket privat, tanpa akses publik
-AWS_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
+AWS_BUCKET=                   # nama bucket di penyedia (privat)
+AWS_ENDPOINT=                 # endpoint S3 bucket
 AWS_USE_PATH_STYLE_ENDPOINT=true
 
-MAIL_MAILER=smtp
-MAIL_HOST=
-MAIL_PORT=587
-MAIL_USERNAME=
-MAIL_PASSWORD=
-MAIL_FROM_ADDRESS=            # alamat di domain yang sudah diverifikasi penyedia email
+MAIL_MAILER=brevo
+BREVO_API_KEY=                # Brevo, SMTP & API, API keys (matikan pembatasan IP di Security, Authorised IPs)
+MAIL_FROM_ADDRESS=            # pengirim yang sudah diverifikasi di Brevo
 MAIL_FROM_NAME=Takar
 
-RAILPACK_SKIP_MIGRATIONS=true # migrasi hanya di pre-deploy web, bukan tiap kontainer menyala
-RAILPACK_DEPLOY_APT_PACKAGES=default-mysql-client   # mysqldump untuk cadangan (web dan cron)
+RAILPACK_SKIP_MIGRATIONS=true # migrasi hanya di pre-deploy, bukan tiap kontainer menyala
+RAILPACK_DEPLOY_APT_PACKAGES=default-mysql-client   # mysqldump untuk cadangan
 ```
 
 ### Catatan
