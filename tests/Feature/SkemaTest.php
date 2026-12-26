@@ -6,13 +6,13 @@ use App\Models\User;
 use App\Support\Gudang;
 use App\Support\IsiAwal;
 use App\Support\IsiDemo;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\SegarkanDatabase;
 use Tests\TestCase;
 
 class SkemaTest extends TestCase
 {
-    use RefreshDatabase;
+    use SegarkanDatabase;
 
     protected function tearDown(): void
     {

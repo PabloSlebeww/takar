@@ -17,13 +17,13 @@ use Illuminate\Support\Facades\Route;
 // Halaman utama Takar adalah Beranda.
 Route::redirect('/', '/beranda');
 
-// Semua layar Takar butuh login (DESIGN.md §6.1). Data usaha tetap di sesi (GudangSesi);
+// Semua layar Takar butuh login (DESIGN.md §6.1). Data usaha tetap di sesi (Gudang);
 // keluar mengosongkan sesi sehingga data contoh kembali seperti awal.
 // Nama route `dashboard` dipertahankan karena dipakai alur login Breeze dan test-nya.
 Route::middleware('auth')->group(function () {
     Route::get('/beranda', DashboardController::class)->name('dashboard');
 
-    // Data master (PRD F0). Tahap frontend: disimpan di sesi lewat GudangSesi.
+    // Data master (PRD F0). Tahap frontend: disimpan di sesi lewat Gudang.
     Route::controller(ProdukController::class)->prefix('produk')->name('produk.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');

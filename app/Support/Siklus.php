@@ -7,7 +7,7 @@ use Carbon\CarbonImmutable;
 /**
  * Kalkulator siklus titipan (PRD "Aturan bisnis", rancangan skema §5). Semua angka dihitung di sini, bukan oleh LLM.
  *
- * Bekerja di atas data mentah GudangSesi (produk, toko, kiriman, laporan, tagihan) supaya saat backend
+ * Bekerja di atas data mentah Gudang (produk, toko, kiriman, laporan, tagihan) supaya saat backend
  * dibangun, isinya bisa dipindah ke RekapService/InvoiceService tanpa mengubah layar.
  *
  * - terjual = stok awal + kirim − sisa − retur; stok awal = sisa laporan periode sebelumnya (0 jika belum pernah dititipi).
@@ -165,19 +165,23 @@ final class Siklus
      * buat_draf_invoice: buat atau timpa tagihan draft/rejected untuk toko yang siap, lewati yang sudah
      * approved, sent, atau paid. Draf milik toko yang tidak lagi siap dihapus (mis. laporannya jadi janggal).
      *
-     * @return array{d:array,dibuat:list<int>,dilewati:list<int>,dihapus:list<int>}
+     * Tidak menulis apa pun: mengembalikan tagihan yang dibuat (kunci "tokoId|periode") untuk ditulis pemanggil.
+     *
+     * @return array{tagihan:array<string,array>,dibuat:list<int>,dilewati:list<int>,dihapus:list<int>}
      */
     public static function buatDrafTagihan(array $d, string $periode, ?int $tugasId, string $waktu, ?array $hanyaToko = null): array
     {
         $harga = array_column($d['produk'], 'hargaSetor', 'id');
         $modal = array_column($d['produk'], 'hargaModal', 'id');
         $dibuat = $dilewati = $dihapus = [];
+        $semua = $d['tagihan'];
+        $baru = [];
         foreach (self::rekap($d, $periode) as $tid => $r) {
             if ($hanyaToko !== null && ! in_array($tid, $hanyaToko, true)) {
                 continue;
             }
             $kunci = $tid.'|'.$periode;
-            $lama = $d['tagihan'][$kunci] ?? null;
+            $lama = $semua[$kunci] ?? null;
             if ($lama !== null && in_array($lama['status'], ['approved', 'sent', 'paid'], true)) {
                 $dilewati[] = $tid;
 
@@ -185,7 +189,7 @@ final class Siklus
             }
             if ($r['status'] !== 'siap') {
                 if ($lama !== null) {
-                    unset($d['tagihan'][$kunci]);
+                    unset($semua[$kunci]);
                     $dihapus[] = $tid;
                 }
 
@@ -197,8 +201,8 @@ final class Siklus
                 // Harga setor dan harga modal disalin saat tagihan dibuat: mengubah harga produk tidak mengubah tagihan atau untung lama.
                 $item[] = [...$b, 'harga' => $h, 'modal' => $modal[$b['produkId']] ?? null, 'subtotal' => $b['terjual'] * $h];
             }
-            $d['tagihan'][$kunci] = [
-                'kode' => $lama['kode'] ?? self::kodeTagihan($d['tagihan'], $periode),
+            $semua[$kunci] = $baru[$kunci] = [
+                'kode' => $lama['kode'] ?? self::kodeTagihan($semua, $periode),
                 'tokoId' => $tid,
                 'periode' => $periode,
                 'status' => 'draft',
@@ -215,7 +219,7 @@ final class Siklus
             $dibuat[] = $tid;
         }
 
-        return ['d' => $d, 'dibuat' => $dibuat, 'dilewati' => $dilewati, 'dihapus' => $dihapus];
+        return ['tagihan' => $baru, 'dibuat' => $dibuat, 'dilewati' => $dilewati, 'dihapus' => $dihapus];
     }
 
     private static function kodeTagihan(array $tagihan, string $periode): string

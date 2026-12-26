@@ -3,19 +3,20 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\PakaiDataContoh;
+use Tests\SegarkanDatabase;
 use Tests\TestCase;
 
-/** Paket A: Produk, Toko, Kiriman (tahap frontend, data di sesi lewat GudangSesi). */
+/** Paket A: Produk, Toko, Kiriman (tahap frontend, data di sesi lewat Gudang). */
 class DataMasterTest extends TestCase
 {
-    use RefreshDatabase;
+    use PakaiDataContoh, SegarkanDatabase;
 
     /** Semua layar Takar butuh login. */
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create());
+        $this->masukDenganDataContoh();
     }
 
     // ─── Produk ────────────────────────────────────────────────────────

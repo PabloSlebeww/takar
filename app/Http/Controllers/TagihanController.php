@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Support\Ringkasan;
 use App\Support\Rupiah;
 use App\Support\Siklus;
@@ -18,7 +18,7 @@ use Inertia\Response;
  */
 class TagihanController extends Controller
 {
-    public function __construct(private readonly GudangSesi $gudang, private readonly Ringkasan $ringkasan) {}
+    public function __construct(private readonly Gudang $gudang, private readonly Ringkasan $ringkasan) {}
 
     public function index(Request $request): Response
     {

@@ -39,7 +39,7 @@ final class IsiAwal
         $awal = ContohData::kiriman();
         usort($awal, fn ($a, $b) => $a['id'] <=> $b['id']);
         foreach ($awal as $k) {
-            $d['kiriman'][$k['id']] = [...$k, 'kode' => GudangSesi::kodeBaru($d['kiriman'], $k['tanggal'])];
+            $d['kiriman'][$k['id']] = [...$k, 'kode' => Gudang::kodeBaru($d['kiriman'], $k['tanggal'])];
         }
 
         $kejadian = [];
@@ -118,7 +118,7 @@ final class IsiAwal
         foreach ([['2026-10', 19], ['2026-11', 22], ['2026-12', 24]] as [$periode, $tid]) {
             $waktu = Carbon::parse($d['tugas'][$tid]['mulai'])->addMilliseconds(array_sum(array_column($d['tugas'][$tid]['langkah'], 'durasiMs')))->toDateTimeString();
             $hasil = Siklus::buatDrafTagihan($d, $periode, $tid, $waktu);
-            $d = $hasil['d'];
+            $d['tagihan'] = [...$d['tagihan'], ...$hasil['tagihan']];
             $catat($waktu, 'agen', 'tagihan.draf', 'Membuat '.count($hasil['dibuat']).' draf tagihan '.Siklus::namaBulan($periode).', menunggu persetujuan', ['jenis' => 'tugas', 'id' => $tid, 'label' => 'Tugas #'.$tid], $tid);
             if ($periode === '2026-12') {
                 continue;

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Support\PembacaNota;
 use App\Support\Ringkasan;
 use App\Support\Siklus;
@@ -23,7 +23,7 @@ class LaporanController extends Controller
 {
     private const DISK = 'local';
 
-    public function __construct(private readonly GudangSesi $gudang) {}
+    public function __construct(private readonly Gudang $gudang) {}
 
     public function index(Request $request, Ringkasan $ringkasan): Response
     {
@@ -230,7 +230,7 @@ class LaporanController extends Controller
             'laporan' => $r['laporan'] ? ['sumber' => $r['laporan']['sumber'], 'dikonfirmasi' => $r['laporan']['dikonfirmasi']] : null,
             'laluDikonfirmasi' => $lalu ? Tanggal::sedang($lalu['dikonfirmasi']) : null,
             'terkunci' => in_array($tagihan['status'] ?? null, ['approved', 'sent', 'paid'], true),
-            'statusTagihan' => $tagihan ? GudangSesi::NAMA_STATUS[$tagihan['status']] : null,
+            'statusTagihan' => $tagihan ? Gudang::NAMA_STATUS[$tagihan['status']] : null,
             'berikut' => $berikut,
             'cara' => request('cara') === 'foto' ? 'foto' : 'manual',
         ];

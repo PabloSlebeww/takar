@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\AgenTakar;
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Support\Ringkasan;
 use App\Support\Rupiah;
 use App\Support\Siklus;
@@ -21,7 +21,7 @@ class AgenController extends Controller
     /** Pulau 3D punya 15 tempat warung. */
     private const MAKS_WARUNG = 15;
 
-    public function index(GudangSesi $gudang): Response
+    public function index(Gudang $gudang): Response
     {
         $d = $gudang->semua();
         $berjalan = $gudang->periodeBerjalan();
@@ -104,7 +104,7 @@ class AgenController extends Controller
         ]);
     }
 
-    public function store(Request $request, GudangSesi $gudang): RedirectResponse
+    public function store(Request $request, Gudang $gudang): RedirectResponse
     {
         $request->merge(['instruksi' => trim(preg_replace('/\s+/', ' ', (string) $request->input('instruksi')))]);
         $isi = $request->validate(
@@ -125,7 +125,7 @@ class AgenController extends Controller
         return to_route('agen.show', $t['id']);
     }
 
-    public function show(int $id, GudangSesi $gudang): Response
+    public function show(int $id, Gudang $gudang): Response
     {
         $t = $gudang->cariTugas($id);
         abort_if($t === null, 404);
@@ -218,7 +218,7 @@ class AgenController extends Controller
         ]);
     }
 
-    public function lewati(int $id, GudangSesi $gudang): RedirectResponse
+    public function lewati(int $id, Gudang $gudang): RedirectResponse
     {
         $gudang->lewatiTugas($id);
 

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Support\Siklus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +16,7 @@ use Inertia\Response;
  */
 class RekomendasiController extends Controller
 {
-    public function index(GudangSesi $gudang): Response
+    public function index(Gudang $gudang): Response
     {
         $d = $gudang->semua();
         $sumber = $gudang->periodeBerjalan();
@@ -76,7 +76,7 @@ class RekomendasiController extends Controller
         ]);
     }
 
-    public function draf(Request $request, GudangSesi $gudang): RedirectResponse
+    public function draf(Request $request, Gudang $gudang): RedirectResponse
     {
         $isi = $request->validate([
             'toko' => ['required', 'array', 'min:1'],

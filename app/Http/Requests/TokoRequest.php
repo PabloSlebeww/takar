@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Support\NomorWa;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,7 +35,7 @@ class TokoRequest extends FormRequest
         return [
             'nama' => ['required', 'string', 'max:60'],
             'namaPemilik' => ['nullable', 'string', 'max:40'],
-            'tipe' => ['required', Rule::in(array_keys(GudangSesi::TIPE_TOKO))],
+            'tipe' => ['required', Rule::in(array_keys(Gudang::TIPE_TOKO))],
             'area' => ['required', 'string', 'max:40'],
             'alamat' => ['nullable', 'string', 'max:160'],
             'wa' => ['required', 'regex:/^62[1-9][0-9]{7,12}$/'],
@@ -51,14 +51,14 @@ class TokoRequest extends FormRequest
         return [function (Validator $v) {
             $id = $this->route('id');
             $nama = mb_strtolower($this->input('nama'));
-            $produk = array_column(app(GudangSesi::class)->produk(), 'id');
+            $produk = array_column(app(Gudang::class)->produk(), 'id');
             foreach (array_keys((array) $this->input('saldoAwal', [])) as $pid) {
                 if (! in_array((int) $pid, $produk, true)) {
                     $v->errors()->add('saldoAwal', 'Ada produk titipan awal yang tidak dikenal. Muat ulang halaman lalu coba lagi.');
                     break;
                 }
             }
-            foreach (app(GudangSesi::class)->toko(false) as $t) {
+            foreach (app(Gudang::class)->toko(false) as $t) {
                 if ((int) $t['id'] !== (int) $id && mb_strtolower($t['nama']) === $nama) {
                     $v->errors()->add('nama', 'Sudah ada toko dengan nama ini. Tambahkan nama jalan atau area supaya mudah dibedakan.');
                 }

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\KirimanRequest;
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,7 +16,7 @@ use Inertia\Response;
  */
 class KirimanController extends Controller
 {
-    public function __construct(private readonly GudangSesi $gudang) {}
+    public function __construct(private readonly Gudang $gudang) {}
 
     public function index(): Response
     {

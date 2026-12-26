@@ -3,18 +3,19 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\PakaiDataContoh;
+use Tests\SegarkanDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    use RefreshDatabase;
+    use PakaiDataContoh, SegarkanDatabase;
 
     /** Semua layar Takar butuh login. */
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create());
+        $this->masukDenganDataContoh();
     }
 
     public function test_halaman_utama_mengarah_ke_beranda(): void

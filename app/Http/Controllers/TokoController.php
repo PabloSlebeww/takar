@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\TokoRequest;
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Support\Performa;
 use App\Support\Ringkasan;
 use App\Support\Siklus;
@@ -14,7 +14,7 @@ use Inertia\Response;
 /** Toko mitra (layar 4 PRD, DESIGN.md §6.4). Toko tidak dihapus permanen, hanya berhenti dititipi. */
 class TokoController extends Controller
 {
-    public function __construct(private readonly GudangSesi $gudang) {}
+    public function __construct(private readonly Gudang $gudang) {}
 
     public function index(): Response
     {
@@ -47,7 +47,7 @@ class TokoController extends Controller
             'kirimanDaftar' => $kirimanToko[$t['id']] ?? [],
             'laku' => $laku[$t['id']] ?? null,
             'bayar' => $bayar[$t['id']] ?? null,
-            'bisaSaldoAwal' => GudangSesi::bisaSaldoAwal($d, $t['id']),
+            'bisaSaldoAwal' => Gudang::bisaSaldoAwal($d, $t['id']),
         ], $this->gudang->toko());
 
         return Inertia::render('Toko/Index', [
@@ -55,7 +55,7 @@ class TokoController extends Controller
             'bulan' => Siklus::namaBulan($this->gudang->periodeBerjalan()),
             'periode' => $this->gudang->periodeBerjalan(),
             'jumlahProduk' => count($this->gudang->produk(false)),
-            'tipeToko' => GudangSesi::TIPE_TOKO,
+            'tipeToko' => Gudang::TIPE_TOKO,
             // Pilihan produk untuk titipan awal toko baru.
             'produk' => array_map(fn ($p) => ['id' => $p['id'], 'nama' => $p['nama'], 'namaPendek' => $p['namaPendek'], 'ikon' => $p['ikon']], $this->gudang->produk(false)),
         ]);

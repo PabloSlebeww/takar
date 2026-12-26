@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,8 +13,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Tahap frontend: data master disimpan di sesi (lihat GudangSesi).
-        $this->app->scoped(GudangSesi::class, fn ($app) => new GudangSesi($app['session.store']));
+        // Data usaha milik akun yang sedang masuk (lihat Gudang).
+        // Data akun yang sedang masuk; cache per permintaan (lihat Gudang::akunMasuk).
+        $this->app->singleton(Gudang::class, fn () => Gudang::akunMasuk());
     }
 
     /**

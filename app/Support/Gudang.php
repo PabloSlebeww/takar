@@ -3,37 +3,749 @@
 namespace App\Support;
 
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Data siklus milik satu akun, dibaca dari tabel relasional dan disusun dalam bentuk array yang dipakai
- * rumus Siklus, Ringkasan, dan Performa. Semua query dibatasi user_id pemilik.
+ * Data siklus milik satu akun (produk, toko, kiriman, laporan sisa, tagihan, tugas agen, riwayat, pengaturan).
+ *
+ * Dibaca dari tabel relasional dan disusun dalam bentuk array yang dipakai rumus Siklus, Ringkasan, dan
+ * Performa. Setiap penulisan adalah satu transaksi atas baris yang berubah. Semua query dibatasi user_id
+ * pemilik, jadi id milik akun lain tidak pernah ditemukan (controller menjawab 404).
  */
 final class Gudang
 {
+    /** Tipe toko mitra (label di layar Toko). */
+    public const TIPE_TOKO = ['warung' => 'Warung', 'kantin' => 'Kantin', 'koperasi' => 'Koperasi', 'kedai' => 'Kedai', 'toko' => 'Toko kelontong', 'minimarket' => 'Minimarket', 'lainnya' => 'Lainnya'];
+
+    /** Ikon produk yang bisa dipilih (Lucide). `package` = bawaan untuk produk baru. */
+    public const IKON_PRODUK = ['package', 'flame', 'wheat', 'cookie', 'croissant', 'nut', 'disc-3', 'candy', 'cake-slice', 'donut', 'sandwich', 'coffee', 'cup-soda', 'egg', 'popcorn', 'citrus'];
+
+    public const NAMA_STATUS = ['draft' => 'Draf', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'sent' => 'Terkirim', 'paid' => 'Lunas'];
+
     private ?array $cache = null;
 
-    private function __construct(public readonly int $userId) {}
+    /** Penanda cache: akun dan objek permintaan saat data dimuat. */
+    private ?array $cacheUntuk = null;
 
+    /** @param  int|null  $tetap  null = akun yang sedang masuk (instance container) */
+    private function __construct(private readonly ?int $tetap) {}
+
+    /** Data satu akun tertentu (perintah, tes, isi demo). */
     public static function untuk(User|int $user): self
     {
         return new self($user instanceof User ? $user->id : $user);
     }
 
+    /**
+     * Data akun yang sedang masuk. Aman disimpan controller: akun dibaca ulang setiap dipakai, dan cache
+     * hanya berlaku untuk permintaan yang memuatnya.
+     */
+    public static function akunMasuk(): self
+    {
+        return new self(null);
+    }
+
+    public function uid(): int
+    {
+        return $this->tetap ?? (auth()->id() ?? abort(401));
+    }
+
+    // ─── Produk ────────────────────────────────────────────────────────
+
+    /** @return list<array<string,mixed>> */
+    public function produk(bool $termasukArsip = true): array
+    {
+        $semua = $this->semua()['produk'];
+
+        return array_values($termasukArsip ? $semua : array_filter($semua, fn ($p) => $p['diarsipkan'] === null));
+    }
+
+    public function cariProduk(int $id): ?array
+    {
+        return $this->semua()['produk'][$id] ?? null;
+    }
+
+    public function simpanProduk(?int $id, array $isi): array
+    {
+        $lama = $id !== null ? $this->cariProduk($id) : null;
+        $kolom = ['nama' => 'nama', 'namaPendek' => 'nama_pendek', 'ikon' => 'ikon', 'hargaModal' => 'harga_modal', 'hargaSetor' => 'harga_setor', 'hargaJualSaran' => 'harga_jual_saran', 'masaSimpanHari' => 'masa_simpan_hari'];
+        $ubah = [];
+        foreach ($kolom as $k => $c) {
+            if (array_key_exists($k, $isi)) {
+                $ubah[$c] = $isi[$k];
+            }
+        }
+
+        return $this->transaksi(function () use ($id, $lama, $ubah) {
+            if ($lama === null) {
+                $id = DB::table('products')->insertGetId([...$ubah, 'user_id' => $this->uid(), 'dibuat_at' => $this->sekarang(), 'created_at' => now(), 'updated_at' => now()]);
+            } else {
+                DB::table('products')->where('user_id', $this->uid())->where('id', $id)->update([...$ubah, 'updated_at' => now()]);
+            }
+            $this->lupakan();
+            $baru = $this->cariProduk($id);
+            $this->catat('pemilik', $lama === null ? 'produk.tambah' : 'produk.ubah', ($lama === null ? 'Menambah produk ' : 'Mengubah produk ').$baru['nama'],
+                ['jenis' => 'produk', 'id' => $id, 'label' => $baru['nama']], self::beda($lama ?? [], $baru, ['nama' => 'Nama', 'hargaModal' => 'Harga modal', 'hargaSetor' => 'Harga setor', 'hargaJualSaran' => 'Harga jual saran', 'masaSimpanHari' => 'Masa simpan (hari)']));
+
+            return $baru;
+        });
+    }
+
+    public function arsipkanProduk(int $id, bool $arsip): void
+    {
+        $p = $this->cariProduk($id);
+        $this->transaksi(function () use ($id, $arsip, $p) {
+            DB::table('products')->where('user_id', $this->uid())->where('id', $id)->update(['diarsipkan_at' => $arsip ? $this->sekarang() : null, 'updated_at' => now()]);
+            $this->catat('pemilik', $arsip ? 'produk.arsip' : 'produk.pulihkan', ($arsip ? 'Mengarsipkan ' : 'Mengaktifkan lagi ').$p['nama'], ['jenis' => 'produk', 'id' => $id, 'label' => $p['nama']]);
+        });
+    }
+
+    // ─── Toko ──────────────────────────────────────────────────────────
+
+    /** @return list<array<string,mixed>> */
+    public function toko(bool $termasukArsip = true): array
+    {
+        $semua = $this->semua()['toko'];
+
+        return array_values($termasukArsip ? $semua : array_filter($semua, fn ($t) => $t['diarsipkan'] === null));
+    }
+
+    public function cariToko(int $id): ?array
+    {
+        return $this->semua()['toko'][$id] ?? null;
+    }
+
+    public function simpanToko(?int $id, array $isi): array
+    {
+        $d = $this->semua();
+        $lama = $id !== null ? ($d['toko'][$id] ?? null) : null;
+        $kolom = ['nama' => 'nama', 'namaPemilik' => 'nama_pemilik', 'tipe' => 'tipe', 'area' => 'area', 'alamat' => 'alamat', 'wa' => 'no_whatsapp', 'lat' => 'lat', 'lng' => 'lng'];
+        $ubah = [];
+        foreach ($kolom as $k => $c) {
+            if (array_key_exists($k, $isi)) {
+                $ubah[$c] = $isi[$k];
+            }
+        }
+
+        return $this->transaksi(function () use ($id, $lama, $ubah, $isi) {
+            if ($lama === null) {
+                $id = DB::table('stores')->insertGetId([...$ubah, 'user_id' => $this->uid(), 'tipe' => $ubah['tipe'] ?? 'warung', 'bergabung' => $this->hariIni(), 'created_at' => now(), 'updated_at' => now()]);
+            } else {
+                DB::table('stores')->where('user_id', $this->uid())->where('id', $id)->update([...$ubah, 'updated_at' => now()]);
+            }
+            $this->lupakan();
+            // Titipan yang sudah ada di toko sebelum dicatat di Takar: hanya untuk toko yang belum punya riwayat (lihat bisaSaldoAwal).
+            $rincianSaldo = [];
+            if (array_key_exists('saldoAwal', $isi) && self::bisaSaldoAwal($this->semua(), $id)) {
+                $item = array_filter(array_map('intval', $isi['saldoAwal'] ?? []), fn ($q) => $q > 0);
+                ksort($item);
+                $saldoLama = $lama['saldoAwal']['item'] ?? [];
+                DB::table('store_opening_stocks')->where('store_id', $id)->delete();
+                foreach ($item as $pid => $q) {
+                    DB::table('store_opening_stocks')->insert(['store_id' => $id, 'product_id' => $this->produkMilik($pid), 'periode' => $this->periodeBerjalan(), 'qty' => $q, 'created_at' => now(), 'updated_at' => now()]);
+                }
+                if ($item != $saldoLama) {
+                    $tulis = fn ($x) => $x ? array_sum($x).' pcs' : null;
+                    $rincianSaldo[] = ['label' => 'Titipan awal di toko', 'sebelum' => $tulis($saldoLama), 'sesudah' => $tulis($item) ?? 'kosong'];
+                }
+                $this->lupakan();
+            }
+            $baru = $this->cariToko($id);
+            $rincian = [...self::beda($lama ?? [], $baru, ['nama' => 'Nama', 'namaPemilik' => 'Nama pemilik toko', 'tipe' => 'Tipe', 'area' => 'Area', 'alamat' => 'Alamat', 'wa' => 'WhatsApp']), ...$rincianSaldo];
+            $this->catat('pemilik', $lama === null ? 'toko.tambah' : 'toko.ubah', ($lama === null ? 'Menambah toko ' : 'Mengubah data ').$baru['nama'], ['jenis' => 'toko', 'id' => $id, 'label' => $baru['nama']], $rincian);
+
+            return $baru;
+        });
+    }
+
+    /**
+     * Titipan awal hanya boleh diisi atau diubah selama toko belum punya laporan sisa dan belum pernah dikirimi
+     * sebelum bulan berjalan. Setelah itu angkanya sudah dipakai menghitung terjual dan tagihan, jadi dikunci.
+     */
+    public static function bisaSaldoAwal(array $d, int $tokoId): bool
+    {
+        $bulan = now('Asia/Jakarta')->format('Y-m');
+        // Titipan awal bulan lalu yang belum dilaporkan tidak boleh pindah bulan diam-diam saat data toko diubah.
+        $saldo = $d['toko'][$tokoId]['saldoAwal'] ?? null;
+        if ($saldo !== null && $saldo['periode'] < $bulan) {
+            return false;
+        }
+        foreach ($d['laporan'] as $l) {
+            if ($l['tokoId'] === $tokoId) {
+                return false;
+            }
+        }
+        foreach ($d['kiriman'] as $k) {
+            if ($k['tokoId'] === $tokoId && $k['status'] === 'dikirim' && Siklus::periode($k['tanggal']) < $bulan) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function arsipkanToko(int $id, bool $arsip): void
+    {
+        $t = $this->cariToko($id);
+        $this->transaksi(function () use ($id, $arsip, $t) {
+            DB::table('stores')->where('user_id', $this->uid())->where('id', $id)->update(['diarsipkan_at' => $arsip ? $this->sekarang() : null, 'updated_at' => now()]);
+            $this->catat('pemilik', $arsip ? 'toko.berhenti' : 'toko.pulihkan', ($arsip ? 'Berhenti menitip di ' : 'Menitip lagi di ').$t['nama'], ['jenis' => 'toko', 'id' => $id, 'label' => $t['nama']]);
+        });
+    }
+
+    // ─── Kiriman ───────────────────────────────────────────────────────
+
+    /** @return list<array<string,mixed>> Terbaru lebih dulu. */
+    public function kiriman(): array
+    {
+        $semua = array_values($this->semua()['kiriman']);
+        usort($semua, fn ($a, $b) => [$b['tanggal'], $b['id']] <=> [$a['tanggal'], $a['id']]);
+
+        return $semua;
+    }
+
+    public function cariKiriman(int $id): ?array
+    {
+        return $this->semua()['kiriman'][$id] ?? null;
+    }
+
+    /** @param array{tokoId:int,tanggal:string,status:string,item:list<array{produkId:int,qty:int}>} $isi */
+    public function simpanKiriman(?int $id, array $isi): array
+    {
+        $lama = $id !== null ? $this->cariKiriman($id) : null;
+        $item = array_values(array_map(
+            fn ($x) => ['produkId' => (int) $x['produkId'], 'qty' => (int) $x['qty']],
+            array_filter($isi['item'], fn ($x) => (int) $x['qty'] > 0),
+        ));
+
+        return $this->transaksi(function () use ($id, $lama, $isi, $item) {
+            $id = $this->tulisKiriman($lama === null ? null : $id, (int) $isi['tokoId'], $isi['tanggal'], $isi['status'], $item);
+            $k = $this->cariKiriman($id);
+            $toko = $this->cariToko($k['tokoId'])['nama'] ?? 'toko';
+            $pcs = array_sum(array_column($k['item'], 'qty'));
+            [$aksi, $kal] = match (true) {
+                $lama === null && $k['status'] === 'dikirim' => ['kiriman.catat', "Mencatat kiriman {$k['kode']} ke {$toko}, {$pcs} pcs"],
+                $lama === null => ['kiriman.draf', "Membuat draf kiriman {$k['kode']} ke {$toko}, {$pcs} pcs"],
+                $lama['status'] === 'draf' && $k['status'] === 'dikirim' => ['kiriman.kirim', "Menandai kiriman {$k['kode']} ke {$toko} sudah dikirim"],
+                default => ['kiriman.ubah', "Mengubah draf kiriman {$k['kode']} ke {$toko}"],
+            };
+            $this->catat('pemilik', $aksi, $kal, ['jenis' => 'kiriman', 'id' => $id, 'label' => $k['kode']],
+                $lama && $aksi === 'kiriman.ubah' ? [['label' => 'Jumlah', 'sebelum' => array_sum(array_column($lama['item'], 'qty')).' pcs', 'sesudah' => $pcs.' pcs'], ['label' => 'Tanggal', 'sebelum' => $lama['tanggal'], 'sesudah' => $k['tanggal']]] : []);
+
+            return $k;
+        });
+    }
+
+    public function hapusKiriman(int $id): void
+    {
+        $k = $this->cariKiriman($id);
+        $this->transaksi(function () use ($id, $k) {
+            DB::table('shipments')->where('user_id', $this->uid())->where('id', $id)->delete();
+            $this->lupakan();
+            $this->catat('pemilik', 'kiriman.hapus', "Menghapus draf kiriman {$k['kode']} ke ".($this->cariToko($k['tokoId'])['nama'] ?? 'toko'), ['jenis' => 'kiriman', 'id' => $id, 'label' => $k['kode']]);
+        });
+    }
+
+    // ─── Waktu ─────────────────────────────────────────────────────────
+
+    public function sekarang(): string
+    {
+        return now('Asia/Jakarta')->toDateTimeString();
+    }
+
+    public function hariIni(): string
+    {
+        return substr($this->sekarang(), 0, 10);
+    }
+
+    public function periodeBerjalan(): string
+    {
+        return substr($this->hariIni(), 0, 7);
+    }
+
     /** Data mentah untuk kalkulator Siklus (baca saja). */
     public function semua(): array
     {
-        return $this->cache ??= $this->muat();
+        $untuk = [$this->uid(), $this->tetap === null ? app('request') : null];
+        if ($this->cacheUntuk === null || $this->cacheUntuk[0] !== $untuk[0] || $this->cacheUntuk[1] !== $untuk[1]) {
+            $this->cache = null;
+        }
+        if ($this->cache === null) {
+            $this->cacheUntuk = $untuk;
+            $this->cache = $this->muat();
+            if ($this->terapkanTugas($this->cache)) {
+                $this->cache = $this->muat();
+            }
+        }
+
+        return $this->cache;
     }
 
-    protected function lupakan(): void
+    // ─── Pengaturan ────────────────────────────────────────────────────
+
+    public function pengaturan(): array
+    {
+        return $this->semua()['pengaturan'];
+    }
+
+    public function simpanPengaturan(array $isi): array
+    {
+        $lama = $this->pengaturan();
+        $baru = [...$lama, ...array_intersect_key($isi, $lama)];
+
+        return $this->transaksi(function () use ($lama, $baru) {
+            DB::table('pengaturan_usaha')->updateOrInsert(['user_id' => $this->uid()], [
+                'nama' => $baru['nama'], 'usaha' => $baru['usaha'], 'wa' => $baru['wa'], 'tempo_hari' => $baru['tempoHari'], 'pesan_tagihan' => $baru['pesanTagihan'], 'updated_at' => now(),
+            ]);
+            $this->catat('pemilik', 'pengaturan.ubah', 'Mengubah pengaturan usaha', ['jenis' => 'pengaturan', 'id' => 1, 'label' => 'Pengaturan'],
+                self::beda($lama, $baru, ['nama' => 'Nama pemilik', 'usaha' => 'Nama usaha', 'wa' => 'WhatsApp pemilik', 'tempoHari' => 'Jatuh tempo (hari)', 'pesanTagihan' => 'Pesan tagihan']));
+
+            return $this->pengaturan();
+        });
+    }
+
+    // ─── Laporan sisa ──────────────────────────────────────────────────
+
+    public function cariLaporan(int $tokoId, string $periode): ?array
+    {
+        return $this->semua()['laporan'][$tokoId.'|'.$periode] ?? null;
+    }
+
+    /**
+     * Simpan (konfirmasi) laporan sisa. Jika draf tagihan periode itu sudah pernah dibuat agen, draf toko ini
+     * langsung dihitung ulang oleh PHP (bukan LLM), jadi Persetujuan ikut berubah tanpa menjalankan agen lagi.
+     *
+     * @param  array<int,array{sisa:int,retur:int}>  $item  kunci id produk
+     * @return array{laporan:array,rekap:array}
+     */
+    public function simpanLaporan(int $tokoId, string $periode, array $item, string $sumber, ?string $foto = null, string $pelaku = 'pemilik'): array
+    {
+        $lama = $this->cariLaporan($tokoId, $periode);
+        $kunci = $tokoId.'|'.$periode;
+
+        return $this->transaksi(function () use ($tokoId, $periode, $item, $sumber, $foto, $pelaku, $lama, $kunci) {
+            $toko = $this->cariToko($tokoId) ?? abort(404);
+            $ada = DB::table('stock_reports')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->lockForUpdate()->first();
+            $baris = ['sumber' => $sumber, 'foto_path' => $foto ?? ($ada->foto_path ?? null), 'dikonfirmasi_at' => $this->sekarang(), 'updated_at' => now()];
+            if ($ada) {
+                DB::table('stock_reports')->where('id', $ada->id)->update($baris);
+                $rid = $ada->id;
+                DB::table('stock_report_items')->where('stock_report_id', $rid)->delete();
+            } else {
+                $rid = DB::table('stock_reports')->insertGetId([...$baris, 'user_id' => $this->uid(), 'store_id' => $tokoId, 'periode' => $periode, 'created_at' => now()]);
+            }
+            ksort($item);
+            foreach ($item as $pid => $x) {
+                DB::table('stock_report_items')->insert(['stock_report_id' => $rid, 'product_id' => $this->produkMilik($pid), 'qty_sisa' => (int) $x['sisa'], 'qty_retur' => (int) $x['retur']]);
+            }
+            $this->lupakan();
+            $d = $this->semua();
+
+            $rincian = [];
+            foreach ($item as $pid => $x) {
+                $s0 = $lama['item'][$pid] ?? null;
+                if ($s0 === null || $s0['sisa'] !== (int) $x['sisa'] || $s0['retur'] !== (int) $x['retur']) {
+                    $rincian[] = ['label' => $d['produk'][$pid]['namaPendek'] ?? $d['produk'][$pid]['nama'], 'sebelum' => $s0 ? "sisa {$s0['sisa']}, retur {$s0['retur']}" : null, 'sesudah' => "sisa {$x['sisa']}, retur {$x['retur']}"];
+                }
+            }
+            $this->catat($pelaku, $lama ? 'laporan.ubah' : 'laporan.konfirmasi',
+                ($lama ? 'Mengoreksi laporan sisa ' : 'Mengonfirmasi laporan sisa ').$toko['nama'].' '.Siklus::namaBulan($periode).($sumber === 'foto' ? ' dari foto nota' : ''),
+                ['jenis' => 'toko', 'id' => $tokoId, 'label' => $toko['nama']], $rincian);
+
+            $adaDraf = (bool) array_filter($d['tagihan'], fn ($t) => $t['periode'] === $periode);
+            if ($adaDraf) {
+                $hasil = Siklus::buatDrafTagihan($d, $periode, null, $this->sekarang(), [$tokoId]);
+                $this->terapkanDraf($periode, $hasil);
+                if ($hasil['dibuat']) {
+                    $t = $this->cariTagihan($tokoId, $periode);
+                    $this->catat('pemilik', 'tagihan.hitung', "Draf tagihan {$toko['nama']} ".Siklus::namaBulan($periode).' dihitung ulang: '.Rupiah::tulis($t['total']),
+                        ['jenis' => 'tagihan', 'id' => $kunci, 'label' => $t['kode']]);
+                } elseif ($hasil['dihapus']) {
+                    $this->catat('pemilik', 'tagihan.tahan', "Draf tagihan {$toko['nama']} ".Siklus::namaBulan($periode).' ditahan karena selisih janggal',
+                        ['jenis' => 'tagihan', 'id' => $kunci, 'label' => $toko['nama']]);
+                }
+            }
+
+            return ['laporan' => $this->cariLaporan($tokoId, $periode), 'rekap' => Siklus::rekapToko($this->semua(), $tokoId, $periode)];
+        });
+    }
+
+    // ─── Tagihan ───────────────────────────────────────────────────────
+
+    /** @return list<array> */
+    public function tagihan(?string $periode = null): array
+    {
+        return array_values(array_filter($this->semua()['tagihan'], fn ($t) => $periode === null || $t['periode'] === $periode));
+    }
+
+    public function cariTagihan(int $tokoId, string $periode): ?array
+    {
+        return $this->semua()['tagihan'][$tokoId.'|'.$periode] ?? null;
+    }
+
+    /**
+     * Ubah status tagihan. Transisi yang sah (skema §4): draft → approved/rejected, rejected → approved,
+     * approved → sent/paid, sent → paid, paid → (sent|approved) hanya untuk membatalkan lunas.
+     *
+     * @param  list<array{0:int,1:string}>  $kunci  pasangan [tokoId, periode]
+     * @return list<array> tagihan yang berubah
+     */
+    public function ubahStatusTagihan(array $kunci, string $ke, ?string $alasan = null): array
+    {
+        $sah = ['approved' => ['draft', 'rejected'], 'rejected' => ['draft'], 'sent' => ['approved'], 'paid' => ['approved', 'sent'], 'batal_lunas' => ['paid']];
+
+        return $this->transaksi(function () use ($kunci, $ke, $alasan, $sah) {
+            $waktu = $this->sekarang();
+            $berubah = [];
+            foreach ($kunci as [$tokoId, $periode]) {
+                // Baca ulang baris dengan kunci: keputusan di tab lain tidak tertimpa status lama.
+                $r = DB::table('invoices')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->lockForUpdate()->first();
+                if ($r === null || ! in_array($r->status, $sah[$ke], true)) {
+                    continue;
+                }
+                $t = $this->cariTagihan($tokoId, $periode);
+                $toko = $this->cariToko($tokoId)['nama'];
+                $bulan = Siklus::namaBulan($periode);
+                $jumlah = Rupiah::tulis($t['total']);
+                [$status, $kal, $aksi] = match ($ke) {
+                    'approved' => ['approved', "Menyetujui tagihan {$toko} {$bulan}, {$jumlah}", 'tagihan.setujui'],
+                    'rejected' => ['rejected', "Menolak tagihan {$toko} {$bulan}".($alasan ? ": {$alasan}" : ''), 'tagihan.tolak'],
+                    'sent' => ['sent', "Mengirim tagihan {$toko} {$bulan} lewat WhatsApp", 'tagihan.kirim'],
+                    'paid' => ['paid', "Menandai lunas tagihan {$toko} {$bulan}, {$jumlah} masuk", 'tagihan.lunas'],
+                    'batal_lunas' => [$r->dikirim_at ? 'sent' : 'approved', "Membatalkan tanda lunas {$toko} {$bulan}", 'tagihan.batal_lunas'],
+                };
+                $ubah = ['status' => $status, 'updated_at' => now()] + match ($ke) {
+                    'approved' => ['diputuskan_at' => $waktu, 'alasan_tolak' => null],
+                    'rejected' => ['diputuskan_at' => $waktu, 'alasan_tolak' => $alasan],
+                    'sent' => ['dikirim_at' => $waktu],
+                    'paid' => ['lunas_at' => $waktu],
+                    'batal_lunas' => ['lunas_at' => null],
+                };
+                DB::table('invoices')->where('id', $r->id)->update($ubah);
+                $this->lupakan();
+                $berubah[] = $this->cariTagihan($tokoId, $periode);
+                $this->catat('pemilik', $aksi, $kal, ['jenis' => 'tagihan', 'id' => $tokoId.'|'.$periode, 'label' => $t['kode']],
+                    [['label' => 'Status', 'sebelum' => self::NAMA_STATUS[$r->status], 'sesudah' => self::NAMA_STATUS[$status]]]);
+            }
+
+            return $berubah;
+        });
+    }
+
+    // ─── Tugas agen ────────────────────────────────────────────────────
+
+    /** @return list<array> terbaru lebih dulu */
+    public function tugas(): array
+    {
+        $semua = array_values($this->semua()['tugas']);
+        usort($semua, fn ($a, $b) => $b['id'] <=> $a['id']);
+
+        return array_map(fn ($t) => $this->keadaanTugas($t), $semua);
+    }
+
+    public function cariTugas(int $id): ?array
+    {
+        $t = $this->semua()['tugas'][$id] ?? null;
+
+        return $t ? $this->keadaanTugas($t) : null;
+    }
+
+    public function mulaiTugas(string $instruksi): array
+    {
+        $d = $this->semua();
+        $r = AgenTakar::rencana($d, $instruksi, $this->periodeBerjalan());
+
+        $nomor = $this->transaksi(function () use ($instruksi, $r) {
+            $nomor = (int) DB::table('agent_tasks')->where('user_id', $this->uid())->lockForUpdate()->max('nomor') + 1;
+            $tid = DB::table('agent_tasks')->insertGetId([
+                'user_id' => $this->uid(), 'nomor' => $nomor, 'instruksi' => $instruksi, 'jenis' => $r['jenis'], 'periode' => $r['periode'], 'status' => $r['status'],
+                'hasil' => $r['hasil'], 'galat' => $r['galat'], 'mulai_at' => $this->sekarang(), 'mulai_ms' => (int) floor(microtime(true) * 1000), 'diterapkan' => false,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            foreach ($r['langkah'] as $l) {
+                DB::table('agent_steps')->insert([
+                    'agent_task_id' => $tid, 'urutan' => $l['urutan'], 'tool' => $l['tool'], 'judul' => $l['judul'], 'input_json' => json_encode($l['input']),
+                    'output_json' => json_encode($l['output']), 'ringkas' => $l['ringkas'], 'durasi_ms' => $l['durasiMs'],
+                ]);
+            }
+            $this->catat('pemilik', 'tugas.mulai', 'Memberi perintah ke agen: "'.$instruksi.'"', ['jenis' => 'tugas', 'id' => $nomor, 'label' => 'Tugas #'.$nomor], [], null, $nomor);
+
+            return $nomor;
+        });
+
+        return $this->cariTugas($nomor);
+    }
+
+    /** Lewati tayangan: tugas dianggap selesai sekarang (hasilnya sama). */
+    public function lewatiTugas(int $id): void
+    {
+        $t = $this->semua()['tugas'][$id] ?? null;
+        if ($t !== null) {
+            $total = array_sum(array_column($t['langkah'], 'durasiMs'));
+            DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $id)
+                ->update(['mulai_ms' => min($t['mulaiMs'], (int) floor(microtime(true) * 1000) - $total), 'updated_at' => now()]);
+            $this->lupakan();
+        }
+    }
+
+    /**
+     * Keadaan tugas dihitung dari waktu mulai (tanpa menulis saat polling):
+     * jalan = langkah belum habis; setelah itu status rencana (menunggu/selesai/gagal).
+     */
+    private function keadaanTugas(array $t): array
+    {
+        $lewat = (int) floor(microtime(true) * 1000) - $t['mulaiMs'];
+        $total = array_sum(array_column($t['langkah'], 'durasiMs'));
+        $jalan = $lewat < $total;
+        $selesai = 0;
+        $akumulasi = 0;
+        foreach ($t['langkah'] as $l) {
+            $akumulasi += $l['durasiMs'];
+            if ($akumulasi <= $lewat) {
+                $selesai++;
+            }
+        }
+        $status = $jalan ? 'jalan' : $t['status'];
+        if ($status === 'menunggu') {
+            // Menunggu persetujuan sampai semua tagihan buatan tugas ini sudah diputuskan.
+            $draf = array_filter($this->semua()['tagihan'], fn ($x) => $x['periode'] === $t['periode'] && $x['status'] === 'draft');
+            $status = $draf === [] ? 'selesai' : 'menunggu';
+        }
+
+        return [...$t, 'status' => $status, 'langkahSelesai' => $jalan ? $selesai : count($t['langkah']), 'lewatMs' => min($lewat, $total), 'totalMs' => $total];
+    }
+
+    /** Terapkan hasil tugas yang sudah lewat waktunya (tulis draf tagihan + riwayat agen). @return bool ada yang ditulis */
+    private function terapkanTugas(array $d): bool
+    {
+        $kini = (int) floor(microtime(true) * 1000);
+        $ubah = false;
+        foreach ($d['tugas'] as $nomor => $t) {
+            if ($t['diterapkan'] || $kini - $t['mulaiMs'] < array_sum(array_column($t['langkah'], 'durasiMs'))) {
+                continue;
+            }
+            $this->transaksi(function () use ($nomor, $t, $d, &$ubah) {
+                // Hanya satu permintaan yang menerapkan tugas ini (polling dari dua tab).
+                $kena = DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->where('diterapkan', false)->update(['diterapkan' => true, 'updated_at' => now()]);
+                if ($kena === 0) {
+                    return;
+                }
+                $ubah = true;
+                $waktu = Carbon::parse($t['mulai'])->addMilliseconds(array_sum(array_column($t['langkah'], 'durasiMs')))->toDateTimeString();
+                if ($t['jenis'] === 'tagih' && $t['status'] === 'menunggu') {
+                    $hasil = Siklus::buatDrafTagihan($d, $t['periode'], $nomor, $waktu);
+                    $this->terapkanDraf($t['periode'], $hasil);
+                    $this->catat('agen', 'tagihan.draf', 'Membuat '.count($hasil['dibuat']).' draf tagihan '.Siklus::namaBulan($t['periode']).', menunggu persetujuan',
+                        ['jenis' => 'tugas', 'id' => $nomor, 'label' => 'Tugas #'.$nomor], [], $waktu, $nomor);
+                } else {
+                    $this->catat('agen', $t['status'] === 'gagal' ? 'tugas.gagal' : 'tugas.selesai',
+                        $t['status'] === 'gagal' ? 'Tugas #'.$nomor.' berhenti: '.$t['galat'] : 'Menyelesaikan tugas #'.$nomor.': '.$t['hasil'],
+                        ['jenis' => 'tugas', 'id' => $nomor, 'label' => 'Tugas #'.$nomor], [], $waktu, $nomor);
+                }
+            });
+            $d = $this->muat();
+        }
+
+        return $ubah;
+    }
+
+    // ─── Kiriman berikutnya ────────────────────────────────────────────
+
+    /**
+     * Jadikan usulan sebagai draf kiriman periode berikutnya. Draf yang sudah ada untuk toko itu di periode
+     * yang sama diperbarui (tidak dibuat kembar); toko tanpa draf mendapat draf baru bertanggal $tanggal.
+     *
+     * @param  array<int,list<array{produkId:int,qty:int}>>  $perToko
+     * @return array{dibuat:int,diperbarui:int,dihapus:int,pcs:int}
+     */
+    public function jadikanDraf(string $periode, string $tanggal, array $perToko): array
+    {
+        return $this->transaksi(function () use ($periode, $tanggal, $perToko) {
+            $dibuat = $diperbarui = $dihapus = $pcs = 0;
+            foreach ($perToko as $tokoId => $item) {
+                $item = array_values(array_filter($item, fn ($x) => $x['qty'] > 0));
+                $ada = DB::table('shipments')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('status', 'draf')->where('periode', $periode)
+                    ->orderBy('id')->lockForUpdate()->first();
+                if ($item === []) {
+                    // Berhenti titip / semua 0: draf lama bulan itu ikut dihapus supaya tidak ada peti yang terkirim diam-diam.
+                    if ($ada) {
+                        DB::table('shipments')->where('id', $ada->id)->delete();
+                        $dihapus++;
+                    }
+
+                    continue;
+                }
+                $this->tulisKiriman($ada->id ?? null, $tokoId, $ada->tanggal ?? $tanggal, 'draf', $item);
+                $ada ? $diperbarui++ : $dibuat++;
+                $pcs += array_sum(array_column($item, 'qty'));
+            }
+            $this->lupakan();
+            $this->catat('pemilik', 'usulan.draf', 'Menjadikan usulan '.Siklus::namaBulan($periode).' draf kiriman: '.($dibuat + $diperbarui).' toko, '.$pcs.' pcs',
+                ['jenis' => 'kiriman', 'id' => 0, 'label' => 'Kiriman '.Siklus::namaBulan($periode)],
+                array_values(array_filter([
+                    $diperbarui ? ['label' => 'Draf yang sudah ada', 'sebelum' => null, 'sesudah' => $diperbarui.' diperbarui'] : null,
+                    $dihapus ? ['label' => 'Draf toko yang berhenti titip', 'sebelum' => $dihapus.' draf', 'sesudah' => 'dihapus'] : null,
+                ])));
+
+            return ['dibuat' => $dibuat, 'diperbarui' => $diperbarui, 'dihapus' => $dihapus, 'pcs' => $pcs];
+        });
+    }
+
+    // ─── Riwayat ───────────────────────────────────────────────────────
+
+    /** @return list<array> terbaru lebih dulu */
+    public function riwayat(): array
+    {
+        $r = $this->semua()['riwayat'];
+        usort($r, fn ($a, $b) => [$b['waktu'], $b['id']] <=> [$a['waktu'], $a['id']]);
+
+        return $r;
+    }
+
+    /** KRM-yymm-urut: urut berikutnya di bulan itu, dihitung dari kiriman yang ada (dipakai juga IsiAwal). */
+    public static function kodeBaru(array $kiriman, string $tanggal): string
+    {
+        $awalan = 'KRM-'.substr($tanggal, 2, 2).substr($tanggal, 5, 2).'-';
+        $urut = 0;
+        foreach ($kiriman as $k) {
+            if (str_starts_with($k['kode'] ?? '', $awalan)) {
+                $urut = max($urut, (int) substr($k['kode'], strlen($awalan)));
+            }
+        }
+
+        return $awalan.sprintf('%03d', $urut + 1);
+    }
+
+    // ─── Dalam ─────────────────────────────────────────────────────────
+
+    /**
+     * Satu transaksi; jika dua penulis bentrok di indeks unik (mis. kode kiriman kembar), ulangi sekali
+     * dengan data yang dibaca ulang.
+     */
+    private function transaksi(callable $kerja): mixed
+    {
+        try {
+            return DB::transaction(function () use ($kerja) {
+                $this->lupakan();
+
+                return $kerja();
+            });
+        } catch (UniqueConstraintViolationException) {
+            return DB::transaction(function () use ($kerja) {
+                $this->lupakan();
+
+                return $kerja();
+            });
+        } finally {
+            $this->lupakan();
+        }
+    }
+
+    private function lupakan(): void
     {
         $this->cache = null;
     }
 
+    /** Pastikan id produk milik akun ini (pertahanan kedua setelah validasi form). */
+    private function produkMilik(int $id): int
+    {
+        abort_unless(isset($this->semua()['produk'][$id]), 404);
+
+        return $id;
+    }
+
+    /** Tulis kiriman + itemnya; kode dibuat sekali saat pertama disimpan dari kode terbesar milik akun di bulan itu. */
+    private function tulisKiriman(?int $id, int $tokoId, string $tanggal, string $status, array $item): int
+    {
+        abort_unless($this->cariToko($tokoId) !== null, 404);
+        $baris = ['store_id' => $tokoId, 'tanggal' => $tanggal, 'periode' => Siklus::periode($tanggal), 'status' => $status, 'updated_at' => now()];
+        if ($id === null) {
+            $awalan = 'KRM-'.substr($tanggal, 2, 2).substr($tanggal, 5, 2).'-';
+            $kode = self::kodeBaru(DB::table('shipments')->where('user_id', $this->uid())->where('kode', 'like', $awalan.'%')->lockForUpdate()->get(['kode'])->map(fn ($r) => (array) $r)->all(), $tanggal);
+            $id = DB::table('shipments')->insertGetId([...$baris, 'user_id' => $this->uid(), 'kode' => $kode, 'created_at' => now()]);
+        } else {
+            DB::table('shipments')->where('user_id', $this->uid())->where('id', $id)->update($baris);
+            DB::table('shipment_items')->where('shipment_id', $id)->delete();
+        }
+        foreach (array_values($item) as $u => $x) {
+            DB::table('shipment_items')->insert(['shipment_id' => $id, 'product_id' => $this->produkMilik((int) $x['produkId']), 'urutan' => $u, 'qty_kirim' => (int) $x['qty']]);
+        }
+        $this->lupakan();
+
+        return $id;
+    }
+
+    /** Tulis hasil Siklus::buatDrafTagihan: tagihan dibuat/ditimpa, draf toko yang tidak lagi siap dihapus. */
+    private function terapkanDraf(string $periode, array $hasil): void
+    {
+        $nomorKeId = DB::table('agent_tasks')->where('user_id', $this->uid())->pluck('id', 'nomor')->all();
+        foreach ($hasil['dihapus'] as $tokoId) {
+            DB::table('invoices')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->whereIn('status', ['draft', 'rejected'])->delete();
+        }
+        foreach ($hasil['tagihan'] as $t) {
+            $ada = DB::table('invoices')->where('user_id', $this->uid())->where('store_id', $t['tokoId'])->where('periode', $periode)->lockForUpdate()->first();
+            if ($ada && in_array($ada->status, ['approved', 'sent', 'paid'], true)) {
+                continue; // sudah diputuskan di tab lain sejak data dibaca
+            }
+            $baris = [
+                'agent_task_id' => $t['tugasId'] === null ? null : ($nomorKeId[$t['tugasId']] ?? null), 'kode' => $ada->kode ?? $t['kode'], 'status' => 'draft',
+                'pcs' => $t['pcs'], 'total' => $t['total'], 'dibuat_at' => $t['dibuat'], 'diputuskan_at' => null, 'alasan_tolak' => null, 'dikirim_at' => null, 'lunas_at' => null, 'updated_at' => now(),
+            ];
+            if ($ada) {
+                DB::table('invoices')->where('id', $ada->id)->update($baris);
+                $vid = $ada->id;
+                DB::table('invoice_items')->where('invoice_id', $vid)->delete();
+            } else {
+                $vid = DB::table('invoices')->insertGetId([...$baris, 'user_id' => $this->uid(), 'store_id' => $t['tokoId'], 'periode' => $periode, 'created_at' => now()]);
+            }
+            foreach (array_values($t['item']) as $u => $i) {
+                DB::table('invoice_items')->insert([
+                    'invoice_id' => $vid, 'product_id' => $i['produkId'], 'urutan' => $u, 'stok_awal' => $i['stokAwal'], 'qty_kirim' => $i['kirim'], 'qty_sisa' => $i['sisa'],
+                    'qty_retur' => $i['retur'], 'qty_terjual' => $i['terjual'], 'harga_setor' => $i['harga'], 'harga_modal' => $i['modal'], 'subtotal' => $i['subtotal'],
+                ]);
+            }
+        }
+        $this->lupakan();
+    }
+
+    private function catat(string $pelaku, string $aksi, string $kalimat, array $subjek, array $rincian = [], ?string $waktu = null, ?int $tugasNomor = null): void
+    {
+        DB::table('audit_logs')->insert([
+            'user_id' => $this->uid(),
+            'agent_task_id' => $tugasNomor === null ? null : DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $tugasNomor)->value('id'),
+            'waktu' => $waktu ?? $this->sekarang(),
+            'pelaku' => $pelaku,
+            'aksi' => $aksi,
+            'kalimat' => $kalimat,
+            'subjek_jenis' => $subjek['jenis'],
+            'subjek_id' => (string) $subjek['id'],
+            'subjek_label' => $subjek['label'],
+            'rincian' => json_encode(array_values($rincian)),
+            'created_at' => now(),
+        ]);
+        $this->lupakan();
+    }
+
+    /** Daftar perubahan field untuk riwayat "sebelum → sesudah". */
+    private static function beda(array $lama, array $baru, array $label): array
+    {
+        $hasil = [];
+        foreach ($label as $k => $nama) {
+            $a = $lama[$k] ?? null;
+            $b = $baru[$k] ?? null;
+            if ($a !== $b) {
+                $hasil[] = ['label' => $nama, 'sebelum' => $a === null ? null : (string) $a, 'sesudah' => $b === null ? null : (string) $b];
+            }
+        }
+
+        return $hasil;
+    }
+
     private function muat(): array
     {
-        $u = $this->userId;
+        $u = $this->uid();
         $int = fn ($v) => $v === null ? null : (int) $v;
 
         $p = DB::table('pengaturan_usaha')->where('user_id', $u)->first();

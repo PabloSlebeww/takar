@@ -3,9 +3,10 @@
 namespace Tests\Feature;
 
 use App\Support\AgenTakar;
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\PakaiDataContoh;
+use Tests\SegarkanDatabase;
 use Tests\TestCase;
 
 /**
@@ -14,13 +15,13 @@ use Tests\TestCase;
  */
 class SiklusTagihanTest extends TestCase
 {
-    use RefreshDatabase;
+    use PakaiDataContoh, SegarkanDatabase;
 
     /** Semua layar Takar butuh login. */
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create());
+        $this->masukDenganDataContoh();
     }
 
     public function test_semua_halaman_siklus_terbuka(): void
@@ -236,7 +237,7 @@ class SiklusTagihanTest extends TestCase
 
     public function test_urutan_langkah_sama_dengan_rencana_agen(): void
     {
-        $d = app(GudangSesi::class)->semua();
+        $d = app(Gudang::class)->semua();
         foreach (['Rekap dan tagih semua toko bulan Desember' => 'tagih', 'Berapa yang harus dikirim ke tiap toko bulan Januari?' => 'rekomendasi'] as $k => $jenis) {
             $r = AgenTakar::rencana($d, $k, '2026-12');
             $this->assertSame(AgenTakar::URUTAN[$jenis], array_column($r['langkah'], 'tool'), $k);
@@ -248,7 +249,7 @@ class SiklusTagihanTest extends TestCase
         // Januari sudah dikirimi tapi belum ada laporan sisa: tagih Januari belum siap, bukan "sudah diputuskan".
         // Formulir menolak tanggal yang belum terjadi, jadi kiriman ditulis langsung ke gudang sesi.
         $this->get('/agen');
-        app(GudangSesi::class)->simpanKiriman(null, ['tokoId' => 1, 'tanggal' => '2027-01-05', 'status' => 'dikirim', 'item' => [['produkId' => 1, 'qty' => 10]]]);
+        app(Gudang::class)->simpanKiriman(null, ['tokoId' => 1, 'tanggal' => '2027-01-05', 'status' => 'dikirim', 'item' => [['produkId' => 1, 'qty' => 10]]]);
         $this->get('/agen')->assertInertia(fn ($page) => $page
             ->where('pilihan.tagih.0.periode', '2027-01')
             ->where('pilihan.tagih.0.kosong', 'belumSiap')

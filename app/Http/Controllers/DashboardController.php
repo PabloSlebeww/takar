@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Support\Ringkasan;
 use App\Support\Rupiah;
 use App\Support\Siklus;
@@ -19,7 +19,7 @@ class DashboardController extends Controller
     /** Toko yang sudah lapor dan tagihannya tidak ditolak: dasar angka penjualan. */
     private const SIAP = ['siap', 'ok', 'kirim', 'lunas'];
 
-    public function __invoke(GudangSesi $gudang, Ringkasan $ringkasan): Response
+    public function __invoke(Gudang $gudang, Ringkasan $ringkasan): Response
     {
         $d = $gudang->semua();
         $periode = $ringkasan->periode();
@@ -102,7 +102,7 @@ class DashboardController extends Controller
     }
 
     /** Kartu Agen: tugas tagih terakhir dan catatan singkatnya. */
-    private function agen(GudangSesi $gudang, array $toko, array $d): array
+    private function agen(Gudang $gudang, array $toko, array $d): array
     {
         $tugas = array_values(array_filter($gudang->tugas(), fn ($t) => $t['jenis'] === 'tagih'))[0] ?? null;
         $hitung = fn (array $s) => count(array_filter($toko, fn ($t) => in_array($t['status'], $s, true)));

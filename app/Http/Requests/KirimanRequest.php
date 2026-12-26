@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -20,7 +20,7 @@ class KirimanRequest extends FormRequest
 
     public function rules(): array
     {
-        $gudang = app(GudangSesi::class);
+        $gudang = app(Gudang::class);
 
         return [
             'tokoId' => ['required', 'integer', Rule::in(array_column($gudang->toko(false), 'id'))],
@@ -39,7 +39,7 @@ class KirimanRequest extends FormRequest
             if ($isi === []) {
                 $v->errors()->add('item', 'Isi jumlah minimal satu produk.');
             }
-            $hariIni = app(GudangSesi::class)->hariIni();
+            $hariIni = app(Gudang::class)->hariIni();
             if ($this->input('status') === 'dikirim' && is_string($this->input('tanggal')) && $this->input('tanggal') > $hariIni) {
                 $v->errors()->add('tanggal', 'Tanggal ini belum terjadi. Simpan sebagai draf dulu, lalu tandai dikirim saat barang berangkat.');
             }

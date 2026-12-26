@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Support\Ringkasan;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -37,8 +37,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
-            // Kerangka aplikasi (navigasi, badge, notifikasi). Fase 1: dari data contoh.
-            'aplikasi' => fn () => $this->aplikasi(),
+            // Kerangka aplikasi (navigasi, badge, notifikasi) dari data akun yang masuk; tamu tidak punya.
+            'aplikasi' => fn () => $request->user() ? $this->aplikasi() : null,
             // Pesan sesudah simpan/ubah/arsip, tampil sebagai toast di atas tengah.
             'flash' => fn () => ['toast' => $request->session()->get('toast')],
         ];
@@ -49,7 +49,7 @@ class HandleInertiaRequests extends Middleware
      */
     private function aplikasi(): array
     {
-        $gudang = app(GudangSesi::class);
+        $gudang = app(Gudang::class);
         $ringkasan = app(Ringkasan::class);
         $hari = CarbonImmutable::parse($gudang->sekarang())->locale('id');
         $k = $ringkasan->kerangka();

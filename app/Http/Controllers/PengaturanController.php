@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Support\NomorWa;
 use App\Support\Rupiah;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +19,7 @@ class PengaturanController extends Controller
 {
     public const VARIABEL = ['pemilik', 'toko', 'periode', 'usaha', 'rincian', 'total', 'jatuh_tempo'];
 
-    public function edit(GudangSesi $gudang): Response
+    public function edit(Gudang $gudang): Response
     {
         $d = $gudang->semua();
         $contoh = collect($d['tagihan'])->sortByDesc('periode')->first(fn ($t) => $t['total'] > 0);
@@ -41,7 +41,7 @@ class PengaturanController extends Controller
         ]);
     }
 
-    public function update(Request $request, GudangSesi $gudang): RedirectResponse
+    public function update(Request $request, Gudang $gudang): RedirectResponse
     {
         $request->merge([
             'nama' => trim((string) $request->input('nama')),

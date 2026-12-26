@@ -156,7 +156,7 @@ final class AgenTakar
 
         $coba = Siklus::buatDrafTagihan($d, $sumber, null, '');
         $tambah('buat_draf_invoice', 'Membuat draf tagihan', ['periode' => $sumber, 'toko' => array_keys($siap)],
-            ['dibuat' => count($coba['dibuat']), 'dilewati' => count($coba['dilewati']), 'total' => array_sum(array_map(fn ($id) => $coba['d']['tagihan'][$id.'|'.$sumber]['total'], $coba['dibuat']))],
+            ['dibuat' => count($coba['dibuat']), 'dilewati' => count($coba['dilewati']), 'total' => array_sum(array_map(fn ($id) => $coba['tagihan'][$id.'|'.$sumber]['total'], $coba['dibuat']))],
             count($coba['dibuat']).' draf tagihan dibuat'.($coba['dilewati'] ? ', '.count($coba['dilewati']).' dilewati karena sudah diputuskan.' : '.'));
 
         if ($coba['dibuat'] === []) {

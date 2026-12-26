@@ -3,12 +3,12 @@
 namespace App\Support;
 
 /**
- * Angka bersama untuk kerangka (badge, notifikasi, palet) dan Beranda, dihitung dari GudangSesi lewat Siklus.
+ * Angka bersama untuk kerangka (badge, notifikasi, palet) dan Beranda, dihitung dari Gudang lewat Siklus.
  * Satu sumber supaya menyimpan laporan, menyetujui, atau menandai lunas langsung terlihat di semua layar.
  */
 final class Ringkasan
 {
-    public function __construct(private readonly GudangSesi $gudang) {}
+    public function __construct(private readonly Gudang $gudang) {}
 
     /** Periode yang sedang direkap: bulan berjalan. */
     public function periode(): string

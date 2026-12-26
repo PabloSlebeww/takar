@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -30,7 +30,7 @@ class ProdukRequest extends FormRequest
         return [
             'nama' => ['required', 'string', 'max:60'],
             'namaPendek' => ['required', 'string', 'max:14'],
-            'ikon' => ['required', Rule::in(GudangSesi::IKON_PRODUK)],
+            'ikon' => ['required', Rule::in(Gudang::IKON_PRODUK)],
             'hargaModal' => ['nullable', 'integer', 'min:0', 'max:10000000'],
             'hargaSetor' => ['required', 'integer', 'min:100', 'max:10000000'],
             'hargaJualSaran' => ['nullable', 'integer', 'max:10000000', 'gte:hargaSetor'],
@@ -43,7 +43,7 @@ class ProdukRequest extends FormRequest
         return [function (Validator $v) {
             $id = $this->route('id');
             $nama = mb_strtolower($this->input('nama'));
-            foreach (app(GudangSesi::class)->produk(false) as $p) {
+            foreach (app(Gudang::class)->produk(false) as $p) {
                 if ((int) $p['id'] !== (int) $id && mb_strtolower($p['nama']) === $nama) {
                     $v->errors()->add('nama', 'Sudah ada produk dengan nama ini.');
                 }

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProdukRequest;
-use App\Support\GudangSesi;
+use App\Support\Gudang;
 use App\Support\Performa;
 use App\Support\Ringkasan;
 use App\Support\Siklus;
@@ -14,7 +14,7 @@ use Inertia\Response;
 /** Produk (layar 3 PRD, DESIGN.md §6.3). Produk tidak dihapus permanen, hanya diarsipkan. */
 class ProdukController extends Controller
 {
-    public function __construct(private readonly GudangSesi $gudang) {}
+    public function __construct(private readonly Gudang $gudang) {}
 
     public function index(): Response
     {
@@ -50,7 +50,7 @@ class ProdukController extends Controller
 
         return Inertia::render('Produk/Index', [
             'produk' => $produk,
-            'ikonPilihan' => GudangSesi::IKON_PRODUK,
+            'ikonPilihan' => Gudang::IKON_PRODUK,
             'bulan' => Siklus::namaBulan($bulan),
         ]);
     }
