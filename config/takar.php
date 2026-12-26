@@ -11,4 +11,7 @@ return [
         'email' => env('TAKAR_DEMO_EMAIL', 'demo@takar.test'),
         'password' => env('TAKAR_DEMO_PASSWORD', 'takar-demo'),
     ],
+
+    // Program mysqldump untuk takar:cadangkan (di Railway dari paket default-mysql-client).
+    'mysqldump' => env('MYSQLDUMP_PATH', 'mysqldump'),
 ];
