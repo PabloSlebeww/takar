@@ -6,21 +6,21 @@ import Ikon from '@/Components/Takar/Ikon';
 import AgentMascot from '@/Components/Takar/AgentMascot';
 import AvatarPemilik from '@/Components/Takar/AvatarPemilik';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
-import { BULAN, rupiah, tanggalSedang } from '@/lib/format';
+import { BULAN, rupiah, tanggalSedang, usePanggil } from '@/lib/format';
 import { IKON_ALAT, LABEL_ALAT, STATUS_TUGAS } from '@/lib/agen';
 
 const JENIS = {
     tagih: {
         ikon: 'receipt-text',
         nama: 'Rekap dan tagih',
-        akhir: 'Ibu memutuskan',
-        ket: 'Berakhir di Persetujuan. Tidak ada tagihan terkirim sebelum Ibu setuju.',
+        akhir: '{p} memutuskan',
+        ket: 'Berakhir di Persetujuan. Tidak ada tagihan terkirim sebelum {p} setuju.',
     },
     rekomendasi: {
         ikon: 'truck',
         nama: 'Hitung usulan kiriman',
-        akhir: 'Ibu memeriksa',
-        ket: 'Hasilnya jadi usulan di Kiriman. Ibu yang membuat drafnya.',
+        akhir: '{p} memeriksa',
+        ket: 'Hasilnya jadi usulan di Kiriman. {p} yang membuat drafnya.',
     },
 };
 
@@ -28,20 +28,22 @@ const tahunDari = (p) => Number(p.slice(0, 4));
 const namaBulanDari = (p) => BULAN[Number(p.slice(5, 7)) - 1];
 const namaPeriode = (p) => `${namaBulanDari(p)} ${p.slice(0, 4)}`;
 const jam = (s) => s.slice(11, 16).replace(':', '.');
-/** Huruf kecil di awal kalimat sambungan, kecuali sapaan Ibu. */
-const kecil = (s) => (s.startsWith('Ibu') ? s : s.charAt(0).toLowerCase() + s.slice(1));
+/** Huruf kecil di awal kalimat sambungan, kecuali sapaan pemilik. */
+const sapa = (s, p) => s.replaceAll('{p}', p);
+const kecil = (s) => (s.startsWith('{p}') ? s : s.charAt(0).toLowerCase() + s.slice(1));
 
 /** Pilihan awal tiap pekerjaan: bulan terbaru yang belum dikerjakan dan ada isinya. */
 const pilihAwal = (opsi) => (opsi.find((o) => !o.tugas && !o.kosong) ?? opsi.find((o) => !o.tugas) ?? opsi[0])?.periode ?? null;
 
 /**
  * Agen (§6.8): meja kerja agen.
- * 1. Kabar dari agen: yang perlu Ibu tahu sekarang (hasil yang menunggu, tugas yang berjalan, atau tawaran pekerjaan).
+ * 1. Kabar dari agen: yang perlu pemilik tahu sekarang (hasil yang menunggu, tugas yang berjalan, atau tawaran pekerjaan).
  * 2. Kerjakan: satu kartu per pekerjaan, dengan bulan, kesiapan data, dan langkah yang akan diambil. Tulis sendiri di bawahnya.
  * 3. Riwayat tugas.
  * Yang dikirim tetap satu kalimat `instruksi` (sama dengan Beranda dan palet perintah).
  */
 export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
+    const panggil = usePanggil();
     const { aplikasi } = usePage().props;
     const tahunIni = tahunDari(aplikasi.hariIni.iso);
     const [periode, setPeriode] = useState(() => ({
@@ -70,7 +72,7 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
         form.post(route('agen.store'), { preserveScroll: true });
     };
 
-    // Tawaran: pekerjaan yang datanya sudah siap dan belum pernah dikerjakan (dipakai bila tidak ada yang menunggu Ibu).
+    // Tawaran: pekerjaan yang datanya sudah siap dan belum pernah dikerjakan (dipakai bila tidak ada yang menunggu pemilik).
     const tawaran = useMemo(() => {
         for (const j of [awal.jenis, ...Object.keys(JENIS).filter((k) => k !== awal.jenis)]) {
             const o = (pilihan[j] ?? []).find((x) => !x.tugas && !x.kosong);
@@ -93,7 +95,7 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
     return (
         <TakarLayout halaman="agen" judul="Agen">
             <KepalaHalaman judul="Agen">
-                Agen mengambil data, menghitung, dan menyiapkan draf untuk {jumlahToko} toko Ibu. Keputusannya tetap di tangan Ibu.
+                Agen mengambil data, menghitung, dan menyiapkan draf untuk {jumlahToko} toko {panggil}. Keputusannya tetap di tangan {panggil}.
             </KepalaHalaman>
 
             <Kabar sorot={sorot} tawaran={tawaran} jalankan={jalankan} sibuk={form.processing} />
@@ -163,10 +165,11 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
 /* ─── 1. Kabar dari agen ─── */
 
 /**
- * Agen bicara satu kali, di atas: hasil yang menunggu Ibu, kemajuan tugas yang berjalan, atau tawaran pekerjaan.
+ * Agen bicara satu kali, di atas: hasil yang menunggu pemilik, kemajuan tugas yang berjalan, atau tawaran pekerjaan.
  * Kanan: satu tindakan untuk kabar itu.
  */
 function Kabar({ sorot, tawaran, jalankan, sibuk }) {
+    const panggil = usePanggil();
     const jalan = sorot?.status === 'jalan';
     const menunggu = sorot?.status === 'menunggu';
 
@@ -208,7 +211,7 @@ function Kabar({ sorot, tawaran, jalankan, sibuk }) {
         ucapan = sorot.hasil;
         panel = (
             <>
-                <small>{sorot.draf > 0 ? 'Total yang akan ditagih' : 'Menunggu Ibu'}</small>
+                <small>{sorot.draf > 0 ? 'Total yang akan ditagih' : `Menunggu ${panggil}`}</small>
                 {sorot.draf > 0 && <b className="num akb-rp">{rupiah(sorot.total)}</b>}
                 <Link href={route('persetujuan.index')} className="btn acc akb-go">
                     <Ikon nama="stamp" />
@@ -222,7 +225,7 @@ function Kabar({ sorot, tawaran, jalankan, sibuk }) {
     } else if (tawaran) {
         const { jenis, o } = tawaran;
         const sumber = namaBulanDari(o.sumber);
-        meta = 'Belum ada yang menunggu Ibu';
+        meta = `Belum ada yang menunggu ${panggil}`;
         ucapan =
             jenis === 'tagih'
                 ? `Laporan sisa ${sumber} sudah bisa direkap. Mau saya siapkan tagihannya sekarang? Toko yang belum lapor tidak ikut ditagih.`
@@ -236,13 +239,13 @@ function Kabar({ sorot, tawaran, jalankan, sibuk }) {
                     {sibuk ? 'Menjalankan…' : 'Ya, kerjakan'}
                 </button>
                 <span className="akb-l akb-ket">
-                    {o.alat.length} langkah, lalu {kecil(JENIS[jenis].akhir)}.
+                    {o.alat.length} langkah, lalu {sapa(kecil(JENIS[jenis].akhir), panggil)}.
                 </span>
             </>
         );
     } else {
         meta = 'Agen Takar';
-        ucapan = 'Belum ada yang perlu Ibu putuskan. Kalau ada pekerjaan, pilih di bawah dan saya kerjakan.';
+        ucapan = `Belum ada yang perlu ${panggil} putuskan. Kalau ada pekerjaan, pilih di bawah dan saya kerjakan.`;
     }
 
     return (
@@ -276,7 +279,7 @@ function catatan(o) {
     return (
         {
             jalan: { teks: `Sedang dikerjakan di tugas #${t.id}`, nada: 'up' },
-            menunggu: { teks: `Menunggu Ibu di tugas #${t.id}`, nada: 'up' },
+            menunggu: { teks: `Menunggu keputusan di tugas #${t.id}`, nada: 'up' },
             selesai: { teks: `Sudah selesai di tugas #${t.id}`, nada: 'gr' },
             gagal: {
                 teks: `Tugas #${t.id} berhenti di langkah ${t.langkah + 1}`,
@@ -287,6 +290,7 @@ function catatan(o) {
 }
 
 function KartuKerja({ jenis, opsi, periode, setPeriode, tahunIni, jalan, sibuk, jalankan }) {
+    const panggil = usePanggil();
     const J = JENIS[jenis];
     const o = opsi.find((x) => x.periode === periode) ?? opsi[0];
     const c = catatan(o);
@@ -294,12 +298,12 @@ function KartuKerja({ jenis, opsi, periode, setPeriode, tahunIni, jalan, sibuk, 
     const akhir = o.kosong === 'diputuskan' ? 'Tidak ada yang baru' : o.kosong ? 'Belum ada yang siap' : J.akhir;
     const ket =
         o.kosong === 'diputuskan'
-            ? `Semua tagihan ${namaBulanDari(o.periode)} sudah Ibu putuskan. Agen akan berhenti tanpa tagihan baru.`
+            ? `Semua tagihan ${namaBulanDari(o.periode)} sudah ${panggil} putuskan. Agen akan berhenti tanpa tagihan baru.`
             : o.kosong
               ? jenis === 'tagih'
                   ? `Belum ada toko yang melapor sisa ${sumber}, jadi belum bisa ditagih.`
                   : `Laporan sisa ${sumber} belum ada, jadi usulan belum bisa dihitung.`
-              : J.ket;
+              : sapa(J.ket, panggil);
     const ulang = o.tugas && o.tugas.status !== 'gagal';
     const label = ulang ? 'Hitung ulang' : o.tugas ? 'Jalankan lagi' : 'Jalankan';
 
@@ -394,8 +398,9 @@ function PilihBulan({ jenis, opsi, dipilih, onChange, disabled, tahunIni }) {
     );
 }
 
-/** Rencana langkah: ikon per tool dari agen sampai Ibu, nama langkahnya sebagai satu kalimat. */
+/** Rencana langkah: ikon per tool dari agen sampai pemilik, nama langkahnya sebagai satu kalimat. */
 function Langkah({ alat, akhir, berhenti }) {
+    const panggil = usePanggil();
     return (
         <div className="akk-l">
             <ol aria-label="Langkah agen">
@@ -416,7 +421,7 @@ function Langkah({ alat, akhir, berhenti }) {
                 </li>
             </ol>
             <p aria-hidden="true">
-                {alat.map((a, i) => (i ? (LABEL_ALAT[a] ?? a).toLowerCase() : (LABEL_ALAT[a] ?? a))).join(', ')}, lalu {berhenti ? 'berhenti' : kecil(akhir)}.
+                {alat.map((a, i) => (i ? (LABEL_ALAT[a] ?? a).toLowerCase() : (LABEL_ALAT[a] ?? a))).join(', ')}, lalu {berhenti ? 'berhenti' : sapa(kecil(akhir), panggil)}.
             </p>
         </div>
     );

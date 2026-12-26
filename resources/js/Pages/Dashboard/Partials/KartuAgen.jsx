@@ -1,11 +1,13 @@
 import AgentMascot from '@/Components/Takar/AgentMascot';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { Link } from '@inertiajs/react';
+import { usePanggil } from '@/lib/format';
 
 const IKON = { ok: 'check', janggal: 'triangle-alert', turun: 'trending-down' };
 
 /** Kartu Agen (§4.8, ref 7 "Your Report"): hasil tugas terakhir agen dan jalan ke persetujuan. */
 export default function KartuAgen({ agen }) {
+    const panggil = usePanggil();
     const menunggu = agen.menunggu;
     // Dua baris tetap: nama toko pertama (boleh terpotong), lalu "dan 11 toko lain" (tidak pernah terpotong).
     const pertama = agen.antre?.[0]?.nama;
@@ -33,7 +35,7 @@ export default function KartuAgen({ agen }) {
                     </li>
                 ))}
             </ul>
-            <h3>{menunggu ? 'Menunggu persetujuan Ibu' : 'Semua tagihan sudah diputuskan'}</h3>
+            <h3>{menunggu ? `Menunggu persetujuan ${panggil}` : 'Semua tagihan sudah diputuskan'}</h3>
             {menunggu > 0 && pertama && (
                 <div className="agm-q">
                     <span className="agm-tum" aria-hidden="true">

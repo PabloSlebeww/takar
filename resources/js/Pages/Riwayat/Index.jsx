@@ -6,7 +6,7 @@ import AgentMascot from '@/Components/Takar/AgentMascot';
 import AvatarPemilik from '@/Components/Takar/AvatarPemilik';
 import Segmented from '@/Components/Takar/Segmented';
 import { KepalaHalaman, KotakCari } from '@/Components/Takar/Halaman';
-import { tanggalPanjang } from '@/lib/format';
+import { tanggalPanjang, usePanggil } from '@/lib/format';
 
 const JENIS = [
     { k: 'tagihan', label: 'Tagihan', ikon: 'receipt-text', cocok: (r) => r.aksi.startsWith('tagihan.') },
@@ -57,6 +57,7 @@ function tautan(s) {
  * Dikelompokkan per hari, rel waktu di kiri: pemilik = avatar, agen = maskot kecil. Klik membuka "sebelum → sesudah".
  */
 export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
+    const panggil = usePanggil();
     const [pelaku, setPelaku] = useState('semua');
     const [jenis, setJenis] = useState(null);
     const [cari, setCari] = useState('');
@@ -116,7 +117,7 @@ export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
                                 value: 'pemilik',
                                 label: (
                                     <>
-                                        Ibu<span>{jumlah('pemilik')}</span>
+                                        {panggil}<span>{jumlah('pemilik')}</span>
                                     </>
                                 ),
                             },

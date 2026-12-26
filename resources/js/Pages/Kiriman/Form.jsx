@@ -6,7 +6,7 @@ import { Konfirmasi } from '@/Components/Takar/Lembar';
 import SuratJalan from '@/Components/Takar/SuratJalan';
 import { GagalSimpan, Kolom, PilihTanggal, PilihToko, Stepper } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Persiapan } from '@/Components/Takar/Halaman';
-import { ribuan, rupiah, tanggalPendek } from '@/lib/format';
+import { ribuan, rupiah, tanggalPendek, usePanggil } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
 
 /**
@@ -14,6 +14,7 @@ import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
  * surat jalan di kanan terisi saat angka berubah (total pcs, nilai setor). Satu tombol utama "Simpan kiriman".
  */
 export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAwal, awal }) {
+    const panggil = usePanggil();
     const { aplikasi } = usePage().props;
     const hariIni = aplikasi.hariIni.iso;
     const ubah = Boolean(kiriman);
@@ -83,7 +84,7 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
     return (
         <TakarLayout halaman="kiriman" judul={ubah ? 'Ubah draf kiriman' : 'Catat kiriman'}>
             <KepalaHalaman judul={ubah ? 'Ubah draf kiriman' : 'Catat kiriman'} atas={<KembaliKeKiriman />}>
-                {ubah ? `${kiriman.kode}. Draf bisa diubah sampai barangnya berangkat.` : 'Isi jumlah tiap produk yang dibawa ke toko. Surat jalannya terisi sambil Ibu mengisi.'}
+                {ubah ? `${kiriman.kode}. Draf bisa diubah sampai barangnya berangkat.` : `Isi jumlah tiap produk yang dibawa ke toko. Surat jalannya terisi sambil ${panggil} mengisi.`}
             </KepalaHalaman>
 
             <form className="kf" onSubmit={simpan} noValidate>
@@ -173,7 +174,7 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
                             toko={tokoDipilih}
                             tanggal={d.tanggal}
                             baris={baris}
-                            kosong="Jumlah produk yang Ibu isi muncul di sini."
+                            kosong={`Jumlah produk yang ${panggil} isi muncul di sini.`}
                         />
                     </div>
 

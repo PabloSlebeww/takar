@@ -5,7 +5,7 @@ import Ikon from '@/Components/Takar/Ikon';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Stepper } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Kosong, useKueriPeriode } from '@/Components/Takar/Halaman';
-import { ribuan } from '@/lib/format';
+import { ribuan, usePanggil } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
 import { RingkasLaporan, hitungBaris } from './Partials/Ringkas';
 
@@ -63,7 +63,7 @@ export default function LaporanIsi(props) {
 
 const CARA = [
     ['manual', 'keyboard', 'Isi manual', 'Ketik sisa dan retur tiap produk dari catatan toko.'],
-    ['foto', 'camera', 'Dari foto', 'Agen membaca angkanya dari foto nota atau rak, Ibu tinggal memeriksa.'],
+    ['foto', 'camera', 'Dari foto', 'Agen membaca angkanya dari foto nota atau rak, tinggal diperiksa.'],
 ];
 
 /** Dua cara mengisi, sebagai segmen (radiogroup): panah kiri/kanan berpindah. */
@@ -91,6 +91,7 @@ function PilihCara({ cara, setCara }) {
 }
 
 function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
+    const panggil = usePanggil();
     const kp = useKueriPeriode();
     const awal = useMemo(() => Object.fromEntries(baris.map((b) => [b.produkId, { sisa: b.sisa ?? 0, retur: b.retur ?? 0 }])), [baris]);
     const form = useForm({ item: awal, sumber: 'form' });
@@ -211,7 +212,7 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
                     l();
                 }}
             >
-                Angka yang sudah Ibu isi untuk {toko.nama} belum disimpan.
+                Angka yang sudah {panggil} isi untuk {toko.nama} belum disimpan.
             </Konfirmasi>
         </form>
     );
@@ -219,6 +220,7 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
 
 /** Unggah foto nota atau rak: seret ke area, atau pilih/ambil foto. JPG/PNG maks 5 MB. */
 function Unggah({ toko }) {
+    const panggil = usePanggil();
     const kp = useKueriPeriode();
     const masuk = useRef(null);
     const [berkas, setBerkas] = useState(null);
@@ -310,7 +312,7 @@ function Unggah({ toko }) {
                     </li>
                     <li>
                         <Ikon nama="scan-text" />
-                        <span><b>Ibu tetap memeriksa.</b> Angka yang ragu ditandai, dan semuanya bisa diubah sebelum disimpan.</span>
+                        <span><b>{panggil} tetap memeriksa.</b> Angka yang ragu ditandai, dan semuanya bisa diubah sebelum disimpan.</span>
                     </li>
                 </ul>
             </aside>

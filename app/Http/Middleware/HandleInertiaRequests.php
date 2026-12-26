@@ -39,6 +39,7 @@ class HandleInertiaRequests extends Middleware
             ],
             // Kerangka aplikasi (navigasi, badge, notifikasi) dari data akun yang masuk; tamu tidak punya.
             'aplikasi' => fn () => $request->user() ? $this->aplikasi() : null,
+            'sapaan' => fn () => $request->user() ? $this->sapaan() : null,
             // Pesan sesudah simpan/ubah/arsip, tampil sebagai toast di atas tengah.
             'flash' => fn () => ['toast' => $request->session()->get('toast')],
         ];
@@ -47,6 +48,14 @@ class HandleInertiaRequests extends Middleware
     /**
      * Data kerangka yang dipakai semua layar: pemilik, tanggal, badge navigasi, notifikasi.
      */
+    /** @return array{jenis: string, panggil: string} */
+    private function sapaan(): array
+    {
+        $p = app(Gudang::class)->pengaturan();
+
+        return ['jenis' => $p['sapaan'], 'panggil' => Ringkasan::panggil($p)];
+    }
+
     private function aplikasi(): array
     {
         $gudang = app(Gudang::class);

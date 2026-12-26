@@ -46,7 +46,7 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Isi email akun usaha Ibu.',
+            'email.required' => 'Isi email akun usaha.',
             'email.email' => 'Penulisan email belum benar, misalnya nama@contoh.com.',
             'password.required' => 'Isi kata sandinya.',
         ];

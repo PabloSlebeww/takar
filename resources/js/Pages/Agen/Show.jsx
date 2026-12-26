@@ -4,7 +4,7 @@ import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import AgentMascot from '@/Components/Takar/AgentMascot';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
-import { BULAN, geraknyaDikurangi, ribuan, rupiah } from '@/lib/format';
+import { BULAN, geraknyaDikurangi, ribuan, rupiah, usePanggil } from '@/lib/format';
 import { WARUNG, esc, mesinSiap, sudahDiputar, tandaiDiputar, tungguMesin } from '@/lib/tiga/muat';
 import { IKON_ALAT, STATUS_TUGAS } from '@/lib/agen';
 
@@ -79,6 +79,7 @@ export default function AgenShow(props) {
 }
 
 function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
+    const panggil = usePanggil();
     const tay = useTayangan(tugas, toko.length);
     const { done, running, agErr, cur, vis, iTur } = tay;
     const n = tugas.langkah.length;
@@ -110,15 +111,15 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
                     hitung_rekap: 'Menghitung terjual dan tagihan tiap toko…',
                     cek_selisih: 'Memeriksa selisih yang janggal…',
                     buat_draf_invoice: 'Membuat draf tagihan…',
-                    ajukan_persetujuan: 'Mengajukan tagihan ke Ibu…',
+                    ajukan_persetujuan: `Mengajukan tagihan ke ${panggil}…`,
                     hitung_rekomendasi: 'Menghitung usulan kiriman tiap toko…',
                     ringkas: 'Menulis ringkasan…',
                 }[l?.tool] ?? 'Bekerja…'
             );
         }
         if (!selesai) return 'Siap bekerja.';
-        if (tugas.jenis === 'rekomendasi') return `Selesai. Usulan kiriman ${namaBulanDepan(tugas.periode)} siap Ibu periksa.`;
-        return serah.draf ? `Selesai. ${serah.draf} tagihan menunggu keputusan Ibu.` : 'Selesai. Semua tagihan sudah diputuskan.';
+        if (tugas.jenis === 'rekomendasi') return `Selesai. Usulan kiriman ${namaBulanDepan(tugas.periode)} siap ${panggil} periksa.`;
+        return serah.draf ? `Selesai. ${serah.draf} tagihan menunggu keputusan ${panggil}.` : 'Selesai. Semua tagihan sudah diputuskan.';
     })();
     const keadaanBot = gagal ? 'warn' : running ? 'work' : selesai && serah.draf === 0 ? 'happy' : selesai ? 'wait' : 'idle';
     const status = gagal ? STATUS_TUGAS.gagal : running ? STATUS_TUGAS.jalan : tugas.status === 'jalan' ? STATUS_TUGAS.jalan : STATUS_TUGAS[tugas.status];
@@ -454,6 +455,7 @@ function Karya({ l }) {
 }
 
 function JejakKerja({ tugas, done, running, agErr, kalimat, buka, setBuka, serah }) {
+    const panggil = usePanggil();
     const L = tugas.langkah;
     const sisa = [];
     let ms = 0;
@@ -468,7 +470,7 @@ function JejakKerja({ tugas, done, running, agErr, kalimat, buka, setBuka, serah
                 <div key={i} className="hand">
                     <span className="tile"><Ikon nama={serah.draf ? 'stamp' : 'check'} /></span>
                     <div>
-                        <b>{serah.draf ? 'Menunggu keputusan Ibu' : 'Semua tagihan sudah diputuskan'}</b>
+                        <b>{serah.draf ? `Menunggu keputusan ${panggil}` : 'Semua tagihan sudah diputuskan'}</b>
                         <small>
                             {serah.draf} siap · {serah.ditahan} ditahan · {serah.belum} belum lapor
                         </small>

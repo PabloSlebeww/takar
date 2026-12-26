@@ -51,6 +51,6 @@ class MasukTest extends TestCase
         $this->post('/login', ['email' => 'ibu@contoh.com', 'password' => 'salah'])
             ->assertSessionHasErrors(['email' => 'Email atau kata sandi tidak cocok. Periksa lagi, atau pakai akun demo di bawah.']);
         $this->post('/login', ['email' => '', 'password' => ''])
-            ->assertSessionHasErrors(['email' => 'Isi email akun usaha Ibu.', 'password' => 'Isi kata sandinya.']);
+            ->assertSessionHasErrors(['email' => 'Isi email akun usaha.', 'password' => 'Isi kata sandinya.']);
     }
 }

@@ -53,6 +53,7 @@ class PengaturanController extends Controller
             'nama' => ['required', 'string', 'max:40'],
             'usaha' => ['required', 'string', 'max:60'],
             'wa' => ['required', 'regex:/^62[1-9][0-9]{7,12}$/'],
+            'sapaan' => ['sometimes', Rule::in(['ibu', 'bapak', 'nama'])],
             'tempoHari' => ['required', 'integer', Rule::in([3, 7, 14, 30])],
             'pesanTagihan' => ['required', 'string', 'max:1000', function ($attr, $nilai, $gagal) {
                 if (! str_contains($nilai, '{total}')) {
@@ -65,9 +66,10 @@ class PengaturanController extends Controller
                 }
             }],
         ], [
-            'nama.required' => 'Isi nama Ibu.',
+            'nama.required' => 'Isi nama pemilik usaha.',
+            'sapaan.in' => 'Pilih salah satu sapaan.',
             'usaha.required' => 'Isi nama usaha. Nama ini muncul di nota dan pesan tagihan.',
-            'wa.required' => 'Isi nomor WhatsApp Ibu.',
+            'wa.required' => 'Isi nomor WhatsApp pemilik.',
             'wa.regex' => 'Nomor WhatsApp belum benar. Tulis seperti 0812 3456 7890.',
             'tempoHari.in' => 'Pilih salah satu lama jatuh tempo.',
             'pesanTagihan.required' => 'Pesan tagihan tidak boleh kosong.',

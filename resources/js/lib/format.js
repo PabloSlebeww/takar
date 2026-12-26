@@ -1,4 +1,5 @@
 // Format angka sesuai DESIGN.md §7: uang tanpa desimal, sumbu grafik "1,2 jt" / "750 rb".
+import { usePage } from '@inertiajs/react';
 
 export const rupiah = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 
@@ -105,3 +106,11 @@ export function bacaKoordinat(teks) {
 
 /** Koordinat ditulis seperti di Google Maps (titik desimal): "-6.8862, 107.6135" */
 export const koordinat = (lat, lng) => `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`;
+
+/** Panggilan untuk pemilik (Ibu, Bapak, atau nama depannya) dari prop bersama `sapaan`. */
+export const panggil = (sapaan) => sapaan?.panggil ?? 'Ibu';
+
+/** Panggilan pemilik untuk teks komponen: `${usePanggil()} memutuskan`. */
+export function usePanggil() {
+    return panggil(usePage().props.sapaan);
+}

@@ -45,8 +45,8 @@ export function useKirimForm() {
 }
 
 export const PESAN_GAGAL = {
-    jaringan: ['Belum tersimpan', 'Koneksi terputus. Isian Ibu masih ada, coba simpan lagi.'],
-    server: ['Belum tersimpan', 'Server sedang bermasalah. Isian Ibu masih ada, coba simpan lagi sebentar lagi.'],
+    jaringan: ['Belum tersimpan', 'Koneksi terputus. Isian tadi masih ada, coba simpan lagi.'],
+    server: ['Belum tersimpan', 'Server sedang bermasalah. Isian tadi masih ada, coba simpan lagi sebentar lagi.'],
 };
 
 /**

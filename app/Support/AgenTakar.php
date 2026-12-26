@@ -95,6 +95,7 @@ final class AgenTakar
     {
         ['jenis' => $jenis, 'periode' => $periode] = self::pahami($instruksi, $periodeBerjalan);
         $nama = fn (int $id) => $d['toko'][$id]['nama'] ?? 'Toko #'.$id;
+        $panggil = Ringkasan::panggil($d['pengaturan'] ?? []);
         $langkah = [];
         $tambah = function (string $tool, string $judul, array $input, array $output, string $ringkas) use (&$langkah) {
             $n = count($langkah);
@@ -164,8 +165,8 @@ final class AgenTakar
                 'hasil' => 'Tidak ada tagihan '.$bulan.' yang perlu diputuskan lagi.', 'galat' => null];
         }
 
-        $tambah('ajukan_persetujuan', 'Meminta persetujuan Ibu', ['tagihan' => count($coba['dibuat'])], ['status' => 'menunggu persetujuan'],
-            count($coba['dibuat']).' tagihan menunggu keputusan Ibu.');
+        $tambah('ajukan_persetujuan', 'Meminta persetujuan '.$panggil, ['tagihan' => count($coba['dibuat'])], ['status' => 'menunggu persetujuan'],
+            count($coba['dibuat']).' tagihan menunggu keputusan '.$panggil.'.');
 
         $catatan = [];
         if ($janggal) {
@@ -176,7 +177,7 @@ final class AgenTakar
         }
 
         return ['jenis' => $jenis, 'periode' => $periode, 'langkah' => $langkah, 'status' => 'menunggu', 'galat' => null,
-            'hasil' => count($coba['dibuat']).' tagihan '.$bulan.' siap Ibu periksa.'.($catatan ? ' '.ucfirst(implode('. ', $catatan)).'.' : '')];
+            'hasil' => count($coba['dibuat']).' tagihan '.$bulan.' siap '.$panggil.' periksa.'.($catatan ? ' '.ucfirst(implode('. ', $catatan)).'.' : '')];
     }
 
     private static function ringkasRekomendasi(array $dihitung, array $berhenti, callable $nama, string $periode): string

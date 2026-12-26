@@ -5,7 +5,7 @@ import Ikon from '@/Components/Takar/Ikon';
 import Segmented from '@/Components/Takar/Segmented';
 import { Stepper } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Kosong } from '@/Components/Takar/Halaman';
-import { geraknyaDikurangi } from '@/lib/format';
+import { geraknyaDikurangi, usePanggil } from '@/lib/format';
 import { WARUNG, mesinSiap, sudahDiputar, tandaiDiputar, tungguMesin } from '@/lib/tiga/muat';
 
 const LV = [
@@ -24,11 +24,12 @@ const MAKS_PETI = 15;
  * Kanan: panel toko dengan stepper per produk. Dock: satu aksi utama "Jadikan draf kiriman".
  */
 export default function RekomendasiIndex({ periode, produk, toko }) {
+    const panggil = usePanggil();
     const P = useMemo(() => Object.fromEntries(produk.map((p) => [p.id, p])), [produk]);
     const bisa = useMemo(() => toko.filter((t) => t.status === 'siap' && t.baris.length), [toko]);
     const tunggu = toko.filter((t) => !(t.status === 'siap' && t.baris.length));
 
-    // Toko yang sudah punya draf bulan tujuan mulai dari angka drafnya, supaya perubahan Ibu sebelumnya tidak tertimpa usulan.
+    // Toko yang sudah punya draf bulan tujuan mulai dari angka drafnya, supaya perubahan pemilik sebelumnya tidak tertimpa usulan.
     const [pakai, setPakai] = useState(() => Object.fromEntries(toko.filter((t) => t.draf).map((t) => [t.id, true]))); // default: semua kecuali berhenti
     const [ubah, setUbah] = useState(() => {
         const o = {};
@@ -63,7 +64,7 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
         return { t, R, des, jan, q: on ? jan : des, on, base, stop: t.berhenti, diff: Math.abs(net) * 1000 + base.reduce((a, z) => a + Math.abs(z.usul - z.kirim), 0), adj: R.some((z) => z.adj) };
     };
     const semua = bisa.map(rekap);
-    // "Berubah" = usulan agen beda dari bulan ini, atau Ibu/draf sudah mengubah angkanya.
+    // "Berubah" = usulan agen beda dari bulan ini, atau pemilik/draf sudah mengubah angkanya.
     const berubah = (r) => r.base.length > 0 || r.adj;
     const ganti = semua.filter((r) => berubah(r) && !r.stop).sort((a, b) => b.diff - a.diff);
     const henti = semua.filter((r) => r.stop);
@@ -105,7 +106,7 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
         setKirim(true);
         setGagal(false);
         const data = Object.fromEntries(semua.map((r) => [r.t.id, r.R.map((z) => ({ produkId: z.produkId, qty: r.on ? z.n : z.kirim }))]));
-        // Koneksi putus atau server error: dock berubah jadi "Draf belum tersimpan", angka Ibu tetap.
+        // Koneksi putus atau server error: dock berubah jadi "Draf belum tersimpan", angka pemilik tetap.
         const lepas = [
             router.on('exception', (e) => (e.preventDefault(), setGagal(true))),
             router.on('invalid', (e) => (e.preventDefault(), setGagal(true))),
@@ -228,7 +229,7 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
                     />
                 }
             >
-                Usulan jumlah titip {periode.tujuan} dari penjualan {periode.sumber}. Ibu tetap yang memutuskan.
+                Usulan jumlah titip {periode.tujuan} dari penjualan {periode.sumber}. {panggil} tetap yang memutuskan.
             </KepalaHalaman>
 
             <div className="grid rk">
@@ -302,7 +303,7 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
                                     <p className="rwait rk-draf">
                                         <Ikon nama="file-text" />
                                         <span>
-                                            {daftarNama(punyaDraf.map((r) => r.t.nama))} sudah punya draf kiriman {periode.tujuan}. Angka drafnya dipakai di sini dan ikut diperbarui saat Ibu menjadikan draf.
+                                            {daftarNama(punyaDraf.map((r) => r.t.nama))} sudah punya draf kiriman {periode.tujuan}. Angka drafnya dipakai di sini dan ikut diperbarui saat {panggil} menjadikan draf.
                                         </span>
                                     </p>
                                 )}
@@ -320,7 +321,7 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
                                         <div className="rsec">
                                             Disarankan berhenti titip<span>{henti.length}</span>
                                         </div>
-                                        <p className="rsub">Centang jika Ibu setuju menghentikan titipan. Tanpa centang, kiriman {periode.tujuan} sama seperti {periode.sumber}.</p>
+                                        <p className="rsub">Centang jika {panggil} setuju menghentikan titipan. Tanpa centang, kiriman {periode.tujuan} sama seperti {periode.sumber}.</p>
                                         <div className="rg">
                                             {henti.map((r) => (
                                                 <BarisToko key={r.t.id} r={r} aktif={r.t.id === aktif?.t.id} onPilih={() => pilihToko(r.t.id)} onPakai={(v) => aturPakai(r.t.id, v)} sumber={periode.sumber} />
@@ -447,7 +448,7 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
                                         <div>
                                             <b>{z.p.nama}</b>
                                             <small>
-                                                {z.adj ? `${Math.round(z.laku * 100)}% laku${z.dariDraf ? '' : ' · diubah Ibu'}` : z.alasan}
+                                                {z.adj ? `${Math.round(z.laku * 100)}% laku${z.dariDraf ? '' : ` · diubah ${panggil}`}` : z.alasan}
                                             </small>
                                         </div>
                                         <div className="uxn">

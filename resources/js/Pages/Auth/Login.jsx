@@ -141,10 +141,10 @@ export default function Login({ status, demo }) {
         warung.current?.atur({ buka, mata: mata3d, masuk: form.processing, gagal });
     }, [buka, mata3d, form.processing, gagal, tiga]);
 
-    let ucapan = 'Selamat datang, Bu. Toko sudah saya siapkan, tinggal Ibu buka.';
+    let ucapan = 'Selamat datang. Toko sudah saya siapkan, tinggal dibuka.';
     if (form.processing) ucapan = 'Sebentar, saya buka tokonya…';
-    else if (salah) ucapan = 'Ada yang belum pas, Bu. Coba cek lagi.';
-    else if (fokus === 'password') ucapan = lihat ? 'Kata sandinya terlihat. Pastikan tidak ada yang mengintip.' : 'Saya tutup mata dulu, Bu.';
+    else if (salah) ucapan = 'Ada yang belum pas. Coba cek lagi.';
+    else if (fokus === 'password') ucapan = lihat ? 'Kata sandinya terlihat. Pastikan tidak ada yang mengintip.' : 'Saya tutup mata dulu.';
     else if (demoTerisi) ucapan = 'Akun demo sudah terisi. Tinggal tekan Masuk.';
     else if (siap) ucapan = 'Siap. Tekan Masuk, tokonya saya buka.';
     else if (fokus === 'email' && email) ucapan = 'Emailnya saya catat.';
@@ -177,7 +177,7 @@ export default function Login({ status, demo }) {
                     </div>
 
                     <div className="msk-isi">
-                        <h2 id="msk-kal">Takar menghitung, Ibu yang memutuskan.</h2>
+                        <h2 id="msk-kal">Takar menghitung, Anda yang memutuskan.</h2>
                         <p>Catatan titipan untuk usaha kue rumahan, dari sisa di rak toko sampai tagihan yang terkirim lewat WhatsApp.</p>
                     </div>
                 </section>
@@ -185,7 +185,7 @@ export default function Login({ status, demo }) {
                 <section className="msk-f">
                     <div className="msk-k">
                         <h1>Masuk ke Takar</h1>
-                        <p className="msk-sub">Pakai email dan kata sandi akun usaha Ibu.</p>
+                        <p className="msk-sub">Pakai email dan kata sandi akun usaha.</p>
 
                         {status && (
                             <p className="msk-st" role="status">

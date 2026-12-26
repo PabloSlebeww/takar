@@ -371,10 +371,10 @@ final class Gudang
 
         return $this->transaksi(function () use ($lama, $baru) {
             DB::table('pengaturan_usaha')->updateOrInsert(['user_id' => $this->uid()], [
-                'nama' => $baru['nama'], 'usaha' => $baru['usaha'], 'wa' => $baru['wa'], 'tempo_hari' => $baru['tempoHari'], 'pesan_tagihan' => $baru['pesanTagihan'], 'updated_at' => now(),
+                'nama' => $baru['nama'], 'sapaan' => $baru['sapaan'], 'usaha' => $baru['usaha'], 'wa' => $baru['wa'], 'tempo_hari' => $baru['tempoHari'], 'pesan_tagihan' => $baru['pesanTagihan'], 'updated_at' => now(),
             ]);
             $this->catat('pemilik', 'pengaturan.ubah', 'Mengubah pengaturan usaha', ['jenis' => 'pengaturan', 'id' => 1, 'label' => 'Pengaturan'],
-                self::beda($lama, $baru, ['nama' => 'Nama pemilik', 'usaha' => 'Nama usaha', 'wa' => 'WhatsApp pemilik', 'tempoHari' => 'Jatuh tempo (hari)', 'pesanTagihan' => 'Pesan tagihan']));
+                self::beda($lama, $baru, ['nama' => 'Nama pemilik', 'sapaan' => 'Sapaan', 'usaha' => 'Nama usaha', 'wa' => 'WhatsApp pemilik', 'tempoHari' => 'Jatuh tempo (hari)', 'pesanTagihan' => 'Pesan tagihan']));
 
             return $this->pengaturan();
         });
@@ -843,6 +843,7 @@ final class Gudang
         $p = DB::table('pengaturan_usaha')->where('user_id', $u)->first();
         $pengaturan = [
             'nama' => $p->nama ?? '',
+            'sapaan' => $p->sapaan ?? 'ibu',
             'usaha' => $p->usaha ?? '',
             'wa' => $p->wa ?? '',
             'tempoHari' => (int) ($p->tempo_hari ?? 7),

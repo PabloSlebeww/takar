@@ -1,5 +1,6 @@
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { Link } from '@inertiajs/react';
+import { usePanggil } from '@/lib/format';
 
 const FILTER = [
     { key: 'semua', label: 'Semua' },
@@ -14,6 +15,7 @@ const TITIK = { janggal: 'w', belum_lapor: 'n', telat: '' };
  * (satu-satunya kartu biru di Beranda). Kepala, tengah, dan kaki kartu sejajar lewat subgrid.
  */
 export default function KartuPerluTindakan({ tugas, filter, setFilter, sorot, setSorot }) {
+    const panggil = usePanggil();
     const jumlah = (k) => (k === 'semua' ? tugas.length : tugas.filter((t) => t.jenis === k).length);
     const tampil = tugas.filter((t) => filter === 'semua' || t.jenis === filter);
 
@@ -40,7 +42,7 @@ export default function KartuPerluTindakan({ tugas, filter, setFilter, sorot, se
             </div>
 
             <div className="tks" data-n={Math.min(tampil.length, 5)}>
-                {tampil.length === 0 && <p className="emp2">Semua beres. Tidak ada yang perlu Ibu kerjakan.</p>}
+                {tampil.length === 0 && <p className="emp2">Semua beres. Tidak ada yang perlu {panggil} kerjakan.</p>}
                 {tampil.map((t, i) => {
                     const utama = i === 0 && filter === 'semua';
                     const aksiLabel = `${t.judul}: ${t.toko.nama}`;

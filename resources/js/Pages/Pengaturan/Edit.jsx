@@ -3,10 +3,11 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import AvatarPemilik from '@/Components/Takar/AvatarPemilik';
 import Ikon from '@/Components/Takar/Ikon';
+import Segmented from '@/Components/Takar/Segmented';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Kolom, Masukan } from '@/Components/Takar/Isian';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
-import { tanggalPanjang, tanggalSedang } from '@/lib/format';
+import { tanggalPanjang, tanggalSedang, usePanggil } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
 
 const TEMPO = [3, 7, 14, 30];
@@ -19,11 +20,13 @@ const rapikanWa = (s) => {
 
 /**
  * Pengaturan usaha: identitas di nota, WA pemilik, lama jatuh tempo, dan templat pesan tagihan.
- * Kanan: pratinjau ponsel yang berubah saat Ibu mengetik, memakai tagihan nyata terakhir sebagai contoh.
+ * Kanan: pratinjau ponsel yang berubah saat pemilik mengetik, memakai tagihan nyata terakhir sebagai contoh.
  */
 export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahanTerakhir }) {
+    const panggil = usePanggil();
     const form = useForm({
         nama: pengaturan.nama,
+        sapaan: pengaturan.sapaan,
         usaha: pengaturan.usaha,
         wa: rapikanWa(pengaturan.wa),
         tempoHari: pengaturan.tempoHari,
@@ -103,7 +106,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                         <div className="pg-id">
                             <AvatarPemilik className="pg-av" />
                             <div className="pg-f2">
-                                <Kolom label="Nama Ibu" galat={e.nama}>
+                                <Kolom label="Nama pemilik" galat={e.nama}>
                                     {(a) => <Masukan {...a} value={d.nama} onChange={(x) => ubah('nama', x.target.value)} maxLength={40} autoComplete="name" />}
                                 </Kolom>
                                 <Kolom label="Nama usaha" galat={e.usaha}>
@@ -111,7 +114,21 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                                 </Kolom>
                             </div>
                         </div>
-                        <Kolom label="WhatsApp Ibu" galat={e.wa} petunjuk="Toko yang membalas pesan tagihan akan menghubungi nomor ini.">
+                        <div className="pg-sapa">
+                            <span id="pg-sapa">Sapaan di aplikasi</span>
+                            <Segmented
+                                label="Sapaan di aplikasi"
+                                value={d.sapaan}
+                                onChange={(v) => ubah('sapaan', v)}
+                                options={[
+                                    { value: 'ibu', label: 'Ibu' },
+                                    { value: 'bapak', label: 'Bapak' },
+                                    { value: 'nama', label: 'Nama saya' },
+                                ]}
+                            />
+                            {e.sapaan && <small className="err">{e.sapaan}</small>}
+                        </div>
+                        <Kolom label="WhatsApp pemilik" galat={e.wa} petunjuk="Toko yang membalas pesan tagihan akan menghubungi nomor ini.">
                             {(a) => <Masukan {...a} awal={<Ikon nama="phone" />} value={d.wa} onChange={(x) => ubah('wa', rapikanWa(x.target.value))} inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" />}
                         </Kolom>
                     </section>
@@ -146,7 +163,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                             <span className="tile"><Ikon nama="message-square-text" /></span>
                             <div>
                                 <h2 id="pg-p">Pesan tagihan</h2>
-                                <small>Teks yang terbuka di WhatsApp saat Ibu menekan Kirim tagihan.</small>
+                                <small>Teks yang terbuka di WhatsApp saat {panggil} menekan Kirim tagihan.</small>
                             </div>
                         </div>
                         <Kolom label="Isi pesan" galat={e.pesanTagihan} aksi={<span className="pg-hit">{d.pesanTagihan.length}/1000</span>}>

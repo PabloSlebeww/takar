@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-/** Nomor WhatsApp disimpan dalam format 62… (spesifikasi skema), apa pun cara Ibu menulisnya. */
+/** Nomor WhatsApp disimpan dalam format 62… (spesifikasi skema), apa pun cara pemilik menulisnya. */
 final class NomorWa
 {
     public static function rapikan(string $nomor): string

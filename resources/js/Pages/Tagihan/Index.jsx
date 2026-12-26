@@ -5,7 +5,7 @@ import Ikon from '@/Components/Takar/Ikon';
 import Lembar from '@/Components/Takar/Lembar';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
 import NotaTagihan from '@/Components/Takar/NotaTagihan';
-import { geraknyaDikurangi, rupiah, singkat, tanggalPendek } from '@/lib/format';
+import { geraknyaDikurangi, rupiah, singkat, tanggalPendek, usePanggil } from '@/lib/format';
 import { LAJUR, namaPendek, tataKaleng } from '@/lib/toples';
 import { mesinSiap, tungguMesin } from '@/lib/tiga/muat';
 
@@ -54,6 +54,7 @@ function useHitung(nilai, kunci) {
  * Aksi utama: "Tandai lunas" pada tagihan yang dipilih. Kaleng hanya gambar (aria-hidden); daftar adalah jalur papan ketik.
  */
 export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, umur, hariIni, tempoHari, awal }) {
+    const panggil = usePanggil();
     const L = tagihan.filter((v) => ['siap', 'tunggu', 'telat', 'lunas'].includes(v.keadaan));
     const draf = tagihan.filter((v) => v.keadaan === 'draf');
     const tolak = tagihan.filter((v) => v.keadaan === 'tolak');
@@ -274,7 +275,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                                     <b>{draf.length} tagihan</b> masih draf
                                 </p>
                                 <p className="tgx-sub">
-                                    {rupiah(draf.reduce((a, v) => a + v.total, 0))} menunggu persetujuan Ibu. Tagihan baru masuk kaleng setelah disetujui.
+                                    {rupiah(draf.reduce((a, v) => a + v.total, 0))} menunggu persetujuan {panggil}. Tagihan baru masuk kaleng setelah disetujui.
                                 </p>
                                 <div className="tgx-act">
                                     <Link className="btn acc" href={route('persetujuan.index')}>
@@ -386,7 +387,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                     <div className="tgl" ref={daftarRef} onPointerLeave={() => setHover(null)}>
                         {!L.length && (
                             <p className="tfoot tg-kos">
-                                Belum ada tagihan yang disetujui bulan ini. Setelah Ibu menyetujui draf, tagihannya muncul di sini untuk dikirim lewat WA.
+                                Belum ada tagihan yang disetujui bulan ini. Setelah {panggil} menyetujui draf, tagihannya muncul di sini untuk dikirim lewat WA.
                             </p>
                         )}
                         {draf.length > 0 && L.length > 0 && (
@@ -400,7 +401,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                                 </span>
                                 <div>
                                     <b>{draf.length} tagihan masih draf</b>
-                                    <small>{rupiah(draf.reduce((a, v) => a + v.total, 0))}, menunggu persetujuan Ibu</small>
+                                    <small>{rupiah(draf.reduce((a, v) => a + v.total, 0))}, menunggu persetujuan {panggil}</small>
                                 </div>
                                 <Link className="btn w sm" href={route('persetujuan.index')}>
                                     <Ikon nama="stamp" />

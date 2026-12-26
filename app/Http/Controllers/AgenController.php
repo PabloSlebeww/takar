@@ -136,18 +136,19 @@ class AgenController extends Controller
         $sumber = null;
         if ($t['jenis'] === 'tagih') {
             $sumber = $t['periode'];
+            $ditolak = 'Tagihan ditolak '.Ringkasan::panggil($d['pengaturan']);
             foreach (Siklus::rekap($d, $sumber) as $tid => $r) {
                 if ($r['status'] === 'kosong') {
                     continue;
                 }
                 $tg = $d['tagihan'][$tid.'|'.$sumber] ?? null;
                 [$lane, $nada, $teks, $alasan] = match (true) {
-                    $r['status'] === 'siap' && ($tg['status'] ?? null) === 'rejected' => [2, 'w', 'Tagihan ditolak: '.($tg['alasanTolak'] ?? 'perlu dicek'), 'Tagihan ditolak Ibu'],
+                    $r['status'] === 'siap' && ($tg['status'] ?? null) === 'rejected' => [2, 'w', 'Tagihan ditolak: '.($tg['alasanTolak'] ?? 'perlu dicek'), $ditolak],
                     $r['status'] === 'siap' => [1, 'k', 'Laku '.$r['pcs'].' pcs · '.Rupiah::tulis($r['total']), null],
                     $r['status'] === 'janggal' => [2, 'w', 'Sisa + retur '.$r['lapor'].', padahal stok awal + kirim cuma '.$r['stok'], 'Selisih janggal, tagihan ditahan'],
                     default => [3, 'n', 'Belum lapor, tidak ikut ditagih', 'Belum lapor, stok tidak dianggap 0'],
                 };
-                $toko[] = ['id' => $tid, 'nama' => $nama($tid), 'lane' => $lane, 'tolak' => $alasan === 'Tagihan ditolak Ibu', 'nada' => $nada, 'teks' => $teks,
+                $toko[] = ['id' => $tid, 'nama' => $nama($tid), 'lane' => $lane, 'tolak' => $alasan === $ditolak, 'nada' => $nada, 'teks' => $teks,
                     'alasan' => $alasan, 'pcs' => $r['pcs'], 'total' => $r['total'], 'lapor' => $r['lapor'], 'stok' => $r['stok'], 'status' => $r['status']];
             }
         } elseif ($t['jenis'] === 'rekomendasi') {

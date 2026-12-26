@@ -7,7 +7,7 @@ namespace App\Support;
  * dengan pola yang sama seperti hasil model sungguhan: teks pendek tulisan tangan, angka sisa/retur,
  * satu baris yang angkanya ragu, dan satu baris yang produknya tidak dikenali.
  *
- * Hasilnya tetap harus diperiksa dan disimpan oleh Ibu (PRD F1). Diganti panggilan LLM di tahap backend;
+ * Hasilnya tetap harus diperiksa dan disimpan oleh pemilik (PRD F1). Diganti panggilan LLM di tahap backend;
  * lihat docs/DATA-DUMMY.md.
  */
 final class PembacaNota

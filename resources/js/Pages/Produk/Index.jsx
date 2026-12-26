@@ -7,7 +7,7 @@ import { GagalSimpan, Kolom, Masukan, MasukanAngka, MasukanUang } from '@/Compon
 import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Sorotan } from '@/Components/Takar/Halaman';
 import { PetaUntung } from '@/Components/Takar/Visual';
 import { BilahLaku, SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/Laku';
-import { ribuan, rupiah } from '@/lib/format';
+import { ribuan, rupiah, usePanggil } from '@/lib/format';
 import { useKirimForm } from '@/lib/kirim';
 
 /** Nama ikon untuk pembaca layar dan tooltip. */
@@ -33,10 +33,11 @@ const NAMA_IKON = {
 const KOSONG = { nama: '', namaPendek: '', ikon: 'package', hargaModal: '', hargaSetor: '', hargaJualSaran: '', masaSimpanHari: '' };
 
 /**
- * Produk (§6.3). Daftar produk yang dititipkan beserta harga modal (untung Ibu), harga setor (dasar tagihan),
+ * Produk (§6.3). Daftar produk yang dititipkan beserta harga modal (untung pemilik), harga setor (dasar tagihan),
  * harga jual saran (untung toko) dan masa simpan. Diarsipkan, tidak pernah dihapus.
  */
 export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
+    const panggil = usePanggil();
     const { aplikasi } = usePage().props;
     const [tab, setTab] = useState('aktif');
     const [cari, setCari] = useState('');
@@ -47,7 +48,7 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
     const diarsip = produk.filter((p) => p.diarsipkan);
     const daftar = tab === 'aktif' ? aktif : diarsip;
 
-    // Produk arsip terakhir dipulihkan: kembali ke tab Aktif, jangan tinggalkan Ibu di daftar kosong.
+    // Produk arsip terakhir dipulihkan: kembali ke tab Aktif, jangan tinggalkan pemilik di daftar kosong.
     useEffect(() => {
         if (tab === 'arsip' && diarsip.length === 0) setTab('aktif');
     }, [tab, diarsip.length]);
@@ -112,7 +113,7 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                             </button>
                         }
                     >
-                        Tambahkan produk yang Ibu titipkan beserta harga setornya. Setelah itu kiriman dan tagihan bisa dicatat.
+                        Tambahkan produk yang {panggil} titipkan beserta harga setornya. Setelah itu kiriman dan tagihan bisa dicatat.
                     </Kosong>
                 ) : (
                     <>
@@ -541,6 +542,7 @@ function DetailProduk({ buka, produk, bulan, onTutup, onUbah, onArsip, onPulihka
 }
 
 function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
+    const panggil = usePanggil();
     const form = useForm(KOSONG);
     const [kirim, gagal, hapusGagal] = useKirimForm();
     const [tanya, setTanya] = useState(false);
@@ -575,7 +577,7 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
 
     const d = form.data;
     const e = form.errors;
-    // Ubah isian sekaligus hapus galat kolom itu: pesan merah hilang begitu Ibu memperbaikinya.
+    // Ubah isian sekaligus hapus galat kolom itu: pesan merah hilang begitu pemilik memperbaikinya.
     const isi = (k, v) => {
         form.setData(k, v);
         if (form.errors[k]) form.clearErrors(k);
@@ -674,7 +676,7 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
                         <Kolom label="Harga modal" opsional galat={e.hargaModal} petunjuk="Bahan dan kemasan per pcs.">
                             {(a) => <MasukanUang {...a} value={d.hargaModal} onChange={(v) => isi('hargaModal', v)} placeholder="6.000" />}
                         </Kolom>
-                        <Kolom label="Harga setor" galat={e.hargaSetor} petunjuk="Yang Ibu tagih per pcs.">
+                        <Kolom label="Harga setor" galat={e.hargaSetor} petunjuk={`Yang ${panggil} tagih per pcs.`}>
                             {(a) => <MasukanUang {...a} value={d.hargaSetor} onChange={(v) => isi('hargaSetor', v)} placeholder="9.000" />}
                         </Kolom>
                         <Kolom label="Harga jual saran" opsional galat={e.hargaJualSaran} petunjuk="Harga di rak toko.">
@@ -735,10 +737,11 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
 }
 
 /**
- * Rantai harga satu pcs: modal (abu) → untung Ibu (hitam) → untung toko (kobalt muda), selebar harga jual
+ * Rantai harga satu pcs: modal (abu) → untung pemilik (hitam) → untung toko (kobalt muda), selebar harga jual
  * (atau harga setor bila harga jual kosong). Harga modal di atas harga setor hanya diperingatkan, tidak ditolak.
  */
 function RantaiHarga({ modal, setor, jual }) {
+    const panggil = usePanggil();
     if (setor === '') return null;
     const adaModal = modal !== '';
     const adaJual = jual !== '' && jual >= setor;
@@ -767,13 +770,13 @@ function RantaiHarga({ modal, setor, jual }) {
                     !rugi && (
                         <span>
                             <i className="k1" />
-                            Untung Ibu <b>{rupiah(untungIbu)}</b> ({persenIbu}%)
+                            Untung {panggil} <b>{rupiah(untungIbu)}</b> ({persenIbu}%)
                         </span>
                     )
                 ) : (
                     <span>
                         <i className="k1" />
-                        Setor ke Ibu <b>{rupiah(setor)}</b>
+                        Setor ke {panggil} <b>{rupiah(setor)}</b>
                     </span>
                 )}
                 {adaJual && (
@@ -786,10 +789,10 @@ function RantaiHarga({ modal, setor, jual }) {
             {rugi && (
                 <p className="rh-w">
                     <Ikon nama="triangle-alert" />
-                    Harga modal lebih tinggi dari harga setor. Ibu rugi {rupiah(modal - setor)} per pcs.
+                    Harga modal lebih tinggi dari harga setor. {panggil} rugi {rupiah(modal - setor)} per pcs.
                 </p>
             )}
-            {!adaModal && <p className="rh-n">Isi harga modal supaya Takar bisa menghitung untung Ibu.</p>}
+            {!adaModal && <p className="rh-n">Isi harga modal supaya Takar bisa menghitung untung {panggil}.</p>}
             {jual === '' && <p className="rh-n">Tanpa harga jual saran, toko menentukan harga sendiri.</p>}
         </div>
     );

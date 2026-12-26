@@ -5,7 +5,7 @@ import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Kolom, Masukan, Stepper } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Sorotan } from '@/Components/Takar/Halaman';
-import { BULAN, bacaKoordinat, koordinat, nomorWa, rapikanWa, rupiah, tanggalPendek, waValid } from '@/lib/format';
+import { BULAN, bacaKoordinat, koordinat, nomorWa, rapikanWa, rupiah, tanggalPendek, waValid, usePanggil } from '@/lib/format';
 import { SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/Laku';
 import { useKirimForm } from '@/lib/kirim';
 import { NotaTelat } from '@/Components/Takar/Visual';
@@ -38,6 +38,7 @@ const namaBulanKode = (p) => `${BULAN[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4
  * Toko tidak dihapus: "berhenti dititipi", riwayat tagihannya tetap ada.
  */
 export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko, produk }) {
+    const panggil = usePanggil();
     const [tab, setTab] = useState('aktif');
     const [cari, setCari] = useState('');
     const [area, setArea] = useState(null);
@@ -133,7 +134,7 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
                             </button>
                         }
                     >
-                        Tambahkan warung, kantin, atau koperasi yang Ibu titipi. Cukup nama, area, dan nomor WhatsApp-nya.
+                        Tambahkan warung, kantin, atau koperasi yang {panggil} titipi. Cukup nama, area, dan nomor WhatsApp-nya.
                     </Kosong>
                 </section>
             ) : (
@@ -717,6 +718,7 @@ function DetailToko({ buka, toko, bulan, tipeToko, produk, onTutup, onUbah, onBe
 }
 
 function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, onBerhenti }) {
+    const panggil = usePanggil();
     const form = useForm(KOSONG);
     const [kirim, gagal, hapusGagal] = useKirimForm();
     const [tanya, setTanya] = useState(false);
@@ -748,7 +750,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
 
     const d = form.data;
     const e = form.errors;
-    // Ubah isian sekaligus hapus galat kolom itu: pesan merah hilang begitu Ibu memperbaikinya.
+    // Ubah isian sekaligus hapus galat kolom itu: pesan merah hilang begitu pemilik memperbaikinya.
     const isi = (k, v) => {
         form.setData(k, v);
         if (form.errors[k]) form.clearErrors(k);
@@ -953,7 +955,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                                 Titipan yang sudah ada di toko <span className="fl-o">Opsional</span>
                             </legend>
                             <p className="fh">
-                                Barang Ibu yang sudah di rak sebelum dicatat di Takar. Angka ini jadi stok awal {bulan} dan terkunci setelah laporan sisa
+                                Barang {panggil} yang sudah di rak sebelum dicatat di Takar. Angka ini jadi stok awal {bulan} dan terkunci setelah laporan sisa
                                 pertama.
                             </p>
                             <ul className="sa-l">

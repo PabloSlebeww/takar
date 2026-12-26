@@ -2,7 +2,7 @@
 
 export const STATUS_TUGAS = {
     jalan: { kelas: 'up', ikon: 'loader-circle', label: 'Berjalan' },
-    menunggu: { kelas: 'up', ikon: 'hand', label: 'Menunggu Ibu' },
+    menunggu: { kelas: 'up', ikon: 'hand', label: 'Menunggu keputusan' },
     selesai: { kelas: 'gr', ikon: 'check', label: 'Selesai' },
     gagal: { kelas: 'bad', ikon: 'triangle-alert', label: 'Berhenti' },
 };

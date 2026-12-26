@@ -1,10 +1,11 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import AgentMascot from '@/Components/Takar/AgentMascot';
 import Ikon from '@/Components/Takar/Ikon';
-import { rupiah, sapaan } from '@/lib/format';
+import { rupiah, sapaan, usePanggil } from '@/lib/format';
 
 /** Kepala Beranda (§6.2.1): sapaan, dua tombol, dan tiga angka utama sejajar di kanan (§4.3). */
 export default function HeroBeranda({ ringkasan, periode }) {
+    const panggil = usePanggil();
     const { aplikasi } = usePage().props;
     const r = ringkasan;
     const naik = r.perubahanPersen >= 0;
@@ -15,7 +16,7 @@ export default function HeroBeranda({ ringkasan, periode }) {
                 <h1>
                     {sapaan(aplikasi.hariIni.jam)}, {aplikasi.pemilik.nama}
                 </h1>
-                <p>{periode.nama} hampir selesai. Ini yang perlu Ibu tahu hari ini.</p>
+                <p>{periode.nama} hampir selesai. Ini yang perlu {panggil} tahu hari ini.</p>
                 <div className="act">
                     <button
                         type="button"

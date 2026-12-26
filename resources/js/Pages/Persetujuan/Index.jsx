@@ -7,13 +7,13 @@ import { KepalaHalaman, Kosong, PilihPeriode, useKueriPeriode } from '@/Componen
 import Segmented from '@/Components/Takar/Segmented';
 import NotaTagihan, { useCetakNota } from '@/Components/Takar/NotaTagihan';
 import AgentMascot from '@/Components/Takar/AgentMascot';
-import { geraknyaDikurangi, rupiah } from '@/lib/format';
+import { geraknyaDikurangi, rupiah, usePanggil } from '@/lib/format';
 
 const GRUP = { janggal: 0, belum_lapor: 0, siap: 1, ok: 2, kirim: 2, lunas: 2, tolak: 2 };
 const NAMA_GRUP = ['Perlu dicek dulu', 'Siap disetujui', 'Sudah diputuskan'];
 const STEMPEL = { ok: 'ok', kirim: 'kirim', lunas: 'lunas', tolak: 'tolak' };
 const ALASAN = [
-    { q: 'Jumlah tidak cocok dengan catatan saya', ikon: 'scale', b: 'Jumlah tidak cocok', s: 'Angka di nota beda dengan catatan Ibu' },
+    { q: 'Jumlah tidak cocok dengan catatan saya', ikon: 'scale', b: 'Jumlah tidak cocok', s: 'Angka di nota beda dengan catatan pengiriman' },
     { q: 'Ada barang retur yang belum dicatat', ikon: 'undo-2', b: 'Retur belum dicatat', s: 'Ada barang kembali yang belum masuk' },
     { q: '', ikon: 'pencil', b: 'Alasan lain', s: 'Tulis sendiri' },
 ];
@@ -24,6 +24,7 @@ const ALASAN = [
  */
 export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perintah, awal, pilihPeriode }) {
     const kp = useKueriPeriode();
+    const panggil = usePanggil();
     const siapIds = toko.filter((t) => t.status === 'siap').map((t) => t.id);
     const [tab, setTab] = useState('semua');
     const [sel, setSel] = useState(() => (toko.some((t) => t.id === awal) ? awal : (siapIds[0] ?? toko[0]?.id)));
@@ -139,11 +140,11 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
     if (!adaDraf) {
         return (
             <TakarLayout halaman="persetujuan" judul="Persetujuan">
-                <KepalaHalaman judul="Persetujuan tagihan" atas={<PilihPeriode pilih={pilihPeriode} nama="persetujuan.index" />}>Tidak ada tagihan yang terkirim sebelum Ibu menyetujuinya.</KepalaHalaman>
+                <KepalaHalaman judul="Persetujuan tagihan" atas={<PilihPeriode pilih={pilihPeriode} nama="persetujuan.index" />}>Tidak ada tagihan yang terkirim sebelum {panggil} menyetujuinya.</KepalaHalaman>
                 <div className="card ps-kos">
                     <AgentMascot size={58} state="idle" />
                     <b>Belum ada draf tagihan {periode.bulan}</b>
-                    <p>Agen membuat draf dari laporan sisa yang sudah masuk. Setelah itu tagihannya muncul di sini untuk Ibu periksa.</p>
+                    <p>Agen membuat draf dari laporan sisa yang sudah masuk. Setelah itu tagihannya muncul di sini untuk {panggil} periksa.</p>
                     <div className="kos-a">
                         <button type="button" className="btn ink" onClick={() => router.post(route('agen.store'), { instruksi: perintah })}>
                             <Ikon nama="play" />
@@ -241,7 +242,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                         />
                     }
                 >
-                    Tidak ada tagihan yang terkirim sebelum Ibu menyetujuinya. Tagihan {periode.nama}.
+                    Tidak ada tagihan yang terkirim sebelum {panggil} menyetujuinya. Tagihan {periode.nama}.
                 </KepalaHalaman>
 
                 <div className="grid ps">
@@ -483,7 +484,7 @@ function Meja({ x, toko, periode, berikutnya, geser, jatuh }) {
 
 /** Status pengiriman di bawah pratinjau chat, mengikuti keadaan tagihan. */
 const KIRIM = {
-    siap: ['clock', 'Dikirim Agen begitu Ibu setujui'],
+    siap: ['clock', 'Terkirim setelah disetujui dan diketuk Kirim lewat WA'],
     ok: ['clock', 'Disetujui, Agen segera mengirim'],
     kirim: ['check-check', 'Terkirim lewat WhatsApp'],
     lunas: ['check-check', 'Terkirim dan sudah dibayar'],

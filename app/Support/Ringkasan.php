@@ -98,6 +98,16 @@ final class Ringkasan
         return 'https://wa.me/'.$nomor.'?text='.rawurlencode($pesan);
     }
 
+    /** Panggilan untuk pemilik di semua teks: Ibu, Bapak, atau nama depannya (pengaturan sapaan). */
+    public static function panggil(array $pengaturan): string
+    {
+        return match ($pengaturan['sapaan'] ?? 'ibu') {
+            'bapak' => 'Bapak',
+            'nama' => strtok(trim($pengaturan['nama'] ?? ''), ' ') ?: 'Ibu',
+            default => 'Ibu',
+        };
+    }
+
     /** Sapaan di pesan WhatsApp: nama pemilik toko, atau nama toko bila pemiliknya belum diisi. */
     public static function sapaan(array $toko): string
     {

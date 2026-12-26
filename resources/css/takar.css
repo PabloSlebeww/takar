@@ -855,3 +855,7 @@ a.sorot-i:hover, button.sorot-i:hover { background: var(--sunk); }
 .pp a.on small { color: rgba(255,255,255,.7); }
 .pp a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .pp a { transition: none; } }
+
+/* Pengaturan: pilihan sapaan pemilik (Ibu, Bapak, nama). */
+.pg-sapa { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 16px; }
+.pg-sapa > span { font-size: 13px; color: var(--ink2); }

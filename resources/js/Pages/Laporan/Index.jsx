@@ -4,7 +4,7 @@ import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { KepalaHalaman, Kosong, PilihPeriode, useKueriPeriode } from '@/Components/Takar/Halaman';
 import { nadaLaku } from '@/Components/Takar/Laku';
-import { ribuan, tanggalPendek } from '@/lib/format';
+import { ribuan, tanggalPendek, usePanggil } from '@/lib/format';
 
 const KUNCI = { approved: 'Disetujui', sent: 'Terkirim', paid: 'Lunas' };
 const URUT = [
@@ -89,6 +89,7 @@ const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
  * Bawah: antrian toko yang belum beres, masing-masing dengan satu kalimat masalah dan aksinya.
  */
 function TutupBuku({ periode, tutup, sudah, janggal, belum, produk, lihat, persetujuan }) {
+    const panggil = usePanggil();
     const antri = [...janggal, ...belum];
     const petak = [...sudah.map((t) => [t, 'ok']), ...janggal.map((t) => [t, 'bad']), ...belum.map((t) => [t, 'nb'])];
     const n = petak.length;
@@ -131,7 +132,7 @@ function TutupBuku({ periode, tutup, sudah, janggal, belum, produk, lihat, perse
             {beres ? (
                 <div className="tb-ok">
                     <Ikon nama="check-check" />
-                    <p>{persetujuan ? `${persetujuan} tagihan menunggu persetujuan Ibu.` : 'Tagihan bulan ini sudah dibuat dari laporan ini.'}</p>
+                    <p>{persetujuan ? `${persetujuan} tagihan menunggu persetujuan ${panggil}.` : 'Tagihan bulan ini sudah dibuat dari laporan ini.'}</p>
                     <Link href={route('persetujuan.index')} className="btn ink">
                         <Ikon nama="stamp" />
                         Buka persetujuan
