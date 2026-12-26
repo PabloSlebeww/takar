@@ -8,7 +8,10 @@ use App\Support\IsiDemo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use App\Support\Siklus;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 /** Data tiap akun terpisah: id milik akun lain = 404, dan tidak bisa dipakai di form. */
@@ -64,6 +67,51 @@ class KepemilikanTest extends TestCase
 
         $this->actingAs($this->a)->get(route('laporan.berkas', 'nota-a.jpg'))->assertOk();
         $this->actingAs($this->b)->get(route('laporan.berkas', 'nota-a.jpg'))->assertNotFound();
+    }
+
+    public function test_nama_berkas_unggahan_sendiri_tidak_membuka_foto_akun_lain(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('laporan-foto/rahasia-a.jpg', 'gambar');
+        DB::table('stock_reports')->where('user_id', $this->a->id)->limit(1)->update(['foto_path' => 'rahasia-a.jpg']);
+        $tokoB = collect(Siklus::rekap(Gudang::untuk($this->b)->semua(), '2026-12'))->firstWhere('status', 'belum_lapor')['tokoId'];
+
+        // B mengunggah berkas yang nama aslinya sama dengan nama simpanan foto A.
+        $this->actingAs($this->b)->post(route('laporan.unggah', $tokoB), ['foto' => UploadedFile::fake()->image('rahasia-a.jpg')]);
+        $this->get(route('laporan.berkas', 'rahasia-a.jpg'))->assertNotFound();
+    }
+
+    public function test_tab_basi_tidak_bisa_menghapus_atau_mengubah_kiriman_yang_sudah_dikirim(): void
+    {
+        $basi = Gudang::untuk($this->a);
+        $draf = collect($basi->semua()['kiriman'])->firstWhere('status', 'draf');
+        // Tab lain menandai dikirim.
+        Gudang::untuk($this->a)->simpanKiriman($draf['id'], [...$draf, 'tanggal' => '2026-12-28', 'status' => 'dikirim']);
+
+        $this->assertConflict(fn () => $basi->hapusKiriman($draf['id']));
+        $this->assertConflict(fn () => $basi->simpanKiriman($draf['id'], [...$draf, 'status' => 'draf']));
+        $this->assertSame('dikirim', Gudang::untuk($this->a)->cariKiriman($draf['id'])['status']);
+    }
+
+    public function test_tab_basi_tidak_bisa_mengubah_laporan_yang_tagihannya_disetujui(): void
+    {
+        $basi = Gudang::untuk($this->a);
+        $t = collect($basi->semua()['tagihan'])->first(fn ($t) => $t['periode'] === '2026-12' && $t['status'] === 'draft');
+        $laporan = $basi->cariLaporan($t['tokoId'], '2026-12');
+        Gudang::untuk($this->a)->ubahStatusTagihan([[$t['tokoId'], '2026-12']], 'approved');
+
+        $this->assertConflict(fn () => $basi->simpanLaporan($t['tokoId'], '2026-12', array_map(fn ($x) => ['sisa' => 0, 'retur' => 0], $laporan['item']), 'form'));
+        $this->assertSame($laporan['item'], Gudang::untuk($this->a)->cariLaporan($t['tokoId'], '2026-12')['item']);
+    }
+
+    private function assertConflict(callable $kerja): void
+    {
+        try {
+            $kerja();
+            $this->fail('Seharusnya ditolak (409).');
+        } catch (HttpException $e) {
+            $this->assertSame(409, $e->getStatusCode());
+        }
     }
 
     public function test_form_tidak_bisa_memakai_produk_akun_lain(): void

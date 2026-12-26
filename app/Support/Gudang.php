@@ -221,6 +221,9 @@ final class Gudang
         ));
 
         return $this->transaksi(function () use ($id, $lama, $isi, $item) {
+            if ($lama !== null) {
+                $this->pastikanDraf($id);
+            }
             $id = $this->tulisKiriman($lama === null ? null : $id, (int) $isi['tokoId'], $isi['tanggal'], $isi['status'], $item);
             $k = $this->cariKiriman($id);
             $toko = $this->cariToko($k['tokoId'])['nama'] ?? 'toko';
@@ -242,6 +245,7 @@ final class Gudang
     {
         $k = $this->cariKiriman($id);
         $this->transaksi(function () use ($id, $k) {
+            $this->pastikanDraf($id);
             DB::table('shipments')->where('user_id', $this->uid())->where('id', $id)->delete();
             $this->lupakan();
             $this->catat('pemilik', 'kiriman.hapus', "Menghapus draf kiriman {$k['kode']} ke ".($this->cariToko($k['tokoId'])['nama'] ?? 'toko'), ['jenis' => 'kiriman', 'id' => $id, 'label' => $k['kode']]);
@@ -276,17 +280,14 @@ final class Gudang
         $bulan = $this->bulanKalender();
         $lalu = Siklus::geser($bulan, -1);
         $d = $this->semua();
-        $adaKirim = (bool) array_filter($d['kiriman'], fn ($k) => $k['status'] === 'dikirim' && Siklus::periode($k['tanggal']) === $lalu);
-        if (! $adaKirim) {
+        if (! in_array($lalu, $this->bulanBerisi($d), true)) {
             return $bulan;
         }
+        // Setiap toko berstok bulan lalu harus punya tagihan yang sudah diputuskan (disetujui, terkirim, lunas,
+        // atau ditolak). Belum lapor, janggal, belum dibuatkan tagihan, atau masih draf = bulan lalu belum selesai.
         foreach (Siklus::rekap($d, $lalu) as $tid => $r) {
-            if ($r['status'] !== 'kosong' && ! isset($d['laporan'][$tid.'|'.$lalu])) {
-                return $lalu;
-            }
-        }
-        foreach ($d['tagihan'] as $t) {
-            if ($t['periode'] === $lalu && $t['status'] === 'draft') {
+            $t = $d['tagihan'][$tid.'|'.$lalu] ?? null;
+            if ($r['status'] !== 'kosong' && ($t === null || $t['status'] === 'draft')) {
                 return $lalu;
             }
         }
@@ -294,10 +295,19 @@ final class Gudang
         return $bulan;
     }
 
-    /** @return list<string> bulan yang punya kiriman dikirim, terbaru dulu (pilihan bulan di Laporan sisa dan Persetujuan) */
+    /** @return list<string> bulan yang punya kiriman dikirim atau titipan awal toko */
+    private function bulanBerisi(array $d): array
+    {
+        return array_values(array_unique([
+            ...array_map(fn ($k) => Siklus::periode($k['tanggal']), array_filter($d['kiriman'], fn ($k) => $k['status'] === 'dikirim')),
+            ...array_filter(array_map(fn ($t) => $t['saldoAwal']['periode'] ?? null, $d['toko'])),
+        ]));
+    }
+
+    /** @return list<string> bulan yang bisa dipilih di Laporan sisa dan Persetujuan, terbaru dulu (termasuk bulan aktif) */
     public function periodeTersedia(): array
     {
-        $hasil = array_values(array_unique(array_map(fn ($k) => Siklus::periode($k['tanggal']), array_filter($this->semua()['kiriman'], fn ($k) => $k['status'] === 'dikirim'))));
+        $hasil = $this->bulanBerisi($this->semua());
         $hasil = array_values(array_unique([...$hasil, $this->periodeAktif()]));
         rsort($hasil);
 
@@ -336,11 +346,12 @@ final class Gudang
             $this->cache = null;
         }
         if ($this->cache === null) {
-            $this->cacheUntuk = $untuk;
-            $this->cache = $this->muat();
-            if ($this->terapkanTugas($this->cache)) {
-                $this->cache = $this->muat();
+            $data = $this->muat();
+            if ($this->terapkanTugas($data)) {
+                $data = $this->muat();
             }
+            // Disimpan sesudah terapkanTugas: transaksi di dalamnya mengosongkan cache.
+            [$this->cacheUntuk, $this->cache] = [$untuk, $data];
         }
 
         return $this->cache;
@@ -390,6 +401,8 @@ final class Gudang
 
         return $this->transaksi(function () use ($tokoId, $periode, $item, $sumber, $foto, $pelaku, $lama, $kunci) {
             $toko = $this->cariToko($tokoId) ?? abort(404);
+            $keputusan = DB::table('invoices')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->lockForUpdate()->value('status');
+            abort_if(in_array($keputusan, ['approved', 'sent', 'paid'], true), 409, 'Laporan ini sudah dikunci karena tagihannya sudah disetujui.');
             $ada = DB::table('stock_reports')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->lockForUpdate()->first();
             $baris = ['sumber' => $sumber, 'foto_path' => $foto ?? ($ada->foto_path ?? null), 'dikonfirmasi_at' => $this->sekarang(), 'updated_at' => now()];
             if ($ada) {
@@ -684,23 +697,31 @@ final class Gudang
     // ─── Dalam ─────────────────────────────────────────────────────────
 
     /**
-     * Satu transaksi; jika dua penulis bentrok di indeks unik (mis. kode kiriman kembar), ulangi sekali
-     * dengan data yang dibaca ulang.
+     * Satu transaksi tulis. Baris akun dikunci lebih dulu, jadi penulisan satu akun (dua tab, agen dan pemilik)
+     * berjalan berurutan dan selalu membaca data terbaru. Deadlock diulang Laravel sampai 3 kali; bentrok indeks
+     * unik diulang sampai 3 kali dengan data dibaca ulang. Di dalam transaksi lain: ikut transaksi itu tanpa ulang.
      */
     private function transaksi(callable $kerja): mixed
     {
+        $jalan = function () use ($kerja) {
+            DB::table('users')->where('id', $this->uid())->lockForUpdate()->value('id');
+            $this->lupakan();
+
+            return $kerja();
+        };
         try {
-            return DB::transaction(function () use ($kerja) {
-                $this->lupakan();
-
-                return $kerja();
-            });
-        } catch (UniqueConstraintViolationException) {
-            return DB::transaction(function () use ($kerja) {
-                $this->lupakan();
-
-                return $kerja();
-            });
+            if (DB::transactionLevel() > 0) {
+                return DB::transaction($jalan);
+            }
+            for ($coba = 1; ; $coba++) {
+                try {
+                    return DB::transaction($jalan, 3);
+                } catch (UniqueConstraintViolationException $e) {
+                    if ($coba >= 3) {
+                        throw $e;
+                    }
+                }
+            }
         } finally {
             $this->lupakan();
         }
@@ -709,6 +730,14 @@ final class Gudang
     private function lupakan(): void
     {
         $this->cache = null;
+    }
+
+    /** Hanya draf yang boleh diubah atau dihapus; dibaca ulang di dalam transaksi (tab lain bisa sudah menandai dikirim). */
+    private function pastikanDraf(int $id): void
+    {
+        $r = DB::table('shipments')->where('user_id', $this->uid())->where('id', $id)->lockForUpdate()->first();
+        abort_if($r === null, 404);
+        abort_if($r->status !== 'draf', 409, 'Kiriman yang sudah dikirim tidak bisa diubah atau dihapus.');
     }
 
     /** Pastikan id produk milik akun ini (pertahanan kedua setelah validasi form). */

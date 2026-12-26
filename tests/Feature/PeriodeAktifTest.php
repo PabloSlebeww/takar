@@ -29,8 +29,42 @@ class PeriodeAktifTest extends TestCase
         $this->actingAs($this->u);
     }
 
-    /** Lapor semua toko Desember yang belum lapor, lalu setujui semua draf tagihan Desember. */
-    private function selesaikanDesember(): void
+    /** Lapor semua toko Desember yang belum lapor dan perbaiki yang janggal, lalu putuskan semua draf (satu ditolak bila $tolakSatu). */
+    private function selesaikanDesember(bool $tolakSatu = false): ?int
+    {
+        $g = Gudang::untuk($this->u);
+        foreach (Siklus::rekap($g->semua(), '2026-12') as $tid => $r) {
+            if (in_array($r['status'], ['belum_lapor', 'janggal'], true)) {
+                $g->simpanLaporan($tid, '2026-12', array_map(fn ($b) => ['sisa' => 0, 'retur' => 0], $r['baris']), 'form');
+            }
+        }
+        $draf = array_values(array_filter(Gudang::untuk($this->u)->tagihan('2026-12'), fn ($t) => $t['status'] === 'draft'));
+        $tolak = null;
+        if ($tolakSatu) {
+            $tolak = array_shift($draf)['tokoId'];
+            Gudang::untuk($this->u)->ubahStatusTagihan([[$tolak, '2026-12']], 'rejected', 'Angka salah');
+        }
+        Gudang::untuk($this->u)->ubahStatusTagihan(array_map(fn ($t) => [$t['tokoId'], '2026-12'], $draf), 'approved');
+
+        return $tolak;
+    }
+
+    public function test_semua_sudah_lapor_tapi_belum_ada_tagihan_masih_bulan_lalu(): void
+    {
+        \Illuminate\Support\Facades\DB::table('invoices')->where('user_id', $this->u->id)->where('periode', '2026-12')->delete();
+        $g = Gudang::untuk($this->u);
+        foreach (Siklus::rekap($g->semua(), '2026-12') as $tid => $r) {
+            if (in_array($r['status'], ['belum_lapor', 'janggal'], true)) {
+                $g->simpanLaporan($tid, '2026-12', array_map(fn ($b) => ['sisa' => 0, 'retur' => 0], $r['baris']), 'form');
+            }
+        }
+        $this->assertSame([], Gudang::untuk($this->u)->tagihan('2026-12'));
+
+        // Tagihan yang belum dibuat juga belum diputuskan (amandemen butir 5).
+        $this->assertSame('2026-12', Gudang::untuk($this->u)->periodeAktif());
+    }
+
+    public function test_toko_janggal_menahan_bulan_lalu(): void
     {
         $g = Gudang::untuk($this->u);
         foreach (Siklus::rekap($g->semua(), '2026-12') as $tid => $r) {
@@ -38,8 +72,38 @@ class PeriodeAktifTest extends TestCase
                 $g->simpanLaporan($tid, '2026-12', array_map(fn ($b) => ['sisa' => 0, 'retur' => 0], $r['baris']), 'form');
             }
         }
-        $draf = array_filter(Gudang::untuk($this->u)->tagihan('2026-12'), fn ($t) => $t['status'] === 'draft');
-        Gudang::untuk($this->u)->ubahStatusTagihan(array_map(fn ($t) => [$t['tokoId'], '2026-12'], array_values($draf)), 'approved');
+        $draf = array_values(array_filter(Gudang::untuk($this->u)->tagihan('2026-12'), fn ($t) => $t['status'] === 'draft'));
+        Gudang::untuk($this->u)->ubahStatusTagihan(array_map(fn ($t) => [$t['tokoId'], '2026-12'], $draf), 'approved');
+
+        $this->assertSame('2026-12', Gudang::untuk($this->u)->periodeAktif());
+    }
+
+    public function test_alur_foto_bulan_pilihan_tetap_di_bulan_itu(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $toko = $this->selesaikanDesember(tolakSatu: true);
+        $this->assertSame('2027-01', Gudang::untuk($this->u)->periodeAktif());
+
+        $this->post(route('laporan.unggah', ['toko' => $toko, 'periode' => '2026-12']), ['foto' => \Illuminate\Http\UploadedFile::fake()->image('nota.jpg')])
+            ->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12']));
+        // Dibuka ulang tanpa kueri (muat ulang, tautan lama): diarahkan ke bulan foto itu diunggah.
+        $this->get(route('laporan.foto', $toko))->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12']));
+        $this->post(route('laporan.baca-ulang', ['toko' => $toko, 'periode' => '2026-12']))->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12']));
+    }
+
+    public function test_titipan_awal_tanpa_kiriman_tetap_bisa_dilaporkan(): void
+    {
+        Carbon::setTestNow('2026-12-20 10:00:00');
+        $baru = User::factory()->create();
+        $g = Gudang::untuk($baru);
+        $p = $g->simpanProduk(null, ['nama' => 'Keripik', 'hargaSetor' => 8000]);
+        $t = $g->simpanToko(null, ['nama' => 'Warung Baru', 'wa' => '6281200000001', 'saldoAwal' => [$p['id'] => 20]]);
+        $this->assertSame('2026-12', Gudang::untuk($baru)->cariToko($t['id'])['saldoAwal']['periode']);
+
+        Carbon::setTestNow('2027-01-02 09:00:00');
+        $this->assertSame('2026-12', Gudang::untuk($baru)->periodeAktif());
+        $this->assertContains('2026-12', Gudang::untuk($baru)->periodeTersedia());
+        $this->actingAs($baru)->get('/laporan?periode=2026-12')->assertOk();
     }
 
     public function test_awal_januari_bulan_aktif_masih_desember(): void

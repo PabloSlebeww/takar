@@ -141,9 +141,10 @@ class LaporanController extends Controller
         $berkas = $request->file('foto');
         $nama = Str::uuid().'.'.$berkas->extension();
         $berkas->storeAs('laporan-foto', $nama, self::DISK);
-        session()->put('takar.foto.'.$toko, ['berkas' => $nama, 'nama' => $berkas->getClientOriginalName(), 'ulang' => 0]);
+        $periode = $dasar['periode']['kode'];
+        session()->put('takar.foto.'.$toko, ['berkas' => $nama, 'nama' => $berkas->getClientOriginalName(), 'ulang' => 0, 'periode' => $periode]);
 
-        return to_route('laporan.foto', $toko);
+        return to_route('laporan.foto', $this->alamatFoto($toko, $periode));
     }
 
     public function foto(int $toko): Response|RedirectResponse
@@ -151,6 +152,10 @@ class LaporanController extends Controller
         $foto = session('takar.foto.'.$toko);
         if (! $foto) {
             return to_route('laporan.isi', ['toko' => $toko, 'cara' => 'foto']);
+        }
+        // Foto milik bulan tempat ia diunggah: dibuka tanpa kueri (muat ulang, tautan lama) diarahkan ke bulan itu.
+        if (! request()->filled('periode') && isset($foto['periode']) && $foto['periode'] !== $this->gudang->periodeAktif()) {
+            return to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode']));
         }
         $dasar = $this->dasar($toko);
         $hasil = PembacaNota::baca($this->gudang->semua(), $toko, $dasar['periode']['kode'], $foto['ulang']);
@@ -168,13 +173,20 @@ class LaporanController extends Controller
         $foto = session('takar.foto.'.$toko) ?? abort(404);
         session()->put('takar.foto.'.$toko, [...$foto, 'ulang' => $foto['ulang'] + 1]);
 
-        return to_route('laporan.foto', $toko);
+        return to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks()));
     }
 
-    /** Foto nota hanya bisa dibuka dari sesi yang mengunggahnya atau dari laporan yang menyimpannya. */
+    /** Parameter rute halaman foto; bulan aktif tanpa kueri. */
+    private function alamatFoto(int $toko, string $periode): array
+    {
+        return ['toko' => $toko, ...($periode === $this->gudang->periodeAktif() ? [] : ['periode' => $periode])];
+    }
+
+    /** Foto nota hanya bisa dibuka dari sesi yang mengunggahnya atau dari laporan akun ini yang menyimpannya. */
     public function berkas(string $berkas): StreamedResponse
     {
-        $milik = collect(session()->all())->flatten()->contains($berkas)
+        // Hanya nama simpanan yang dibuat server untuk unggahan sesi ini, bukan nilai sesi lain (nama asli berkas, input lama).
+        $milik = collect(session('takar.foto', []))->pluck('berkas')->contains($berkas)
             || collect($this->gudang->semua()['laporan'])->contains(fn ($l) => ($l['foto'] ?? null) === $berkas);
         abort_unless($milik && Storage::disk(self::DISK)->exists('laporan-foto/'.$berkas), 404);
 
