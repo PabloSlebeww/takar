@@ -92,10 +92,15 @@ final class Ringkasan
         ];
     }
 
-    /** Tautan wa.me dengan pesan terisi. */
-    public static function wa(string $nomor, string $pesan): string
+    /**
+     * Tautan wa.me. Netral (akun demo) = tanpa nomor: pemilik memilih sendiri penerimanya, jadi nomor contoh
+     * tidak pernah dihubungi. null = ikut akun yang masuk.
+     */
+    public static function wa(string $nomor, string $pesan, ?bool $netral = null): string
     {
-        return 'https://wa.me/'.$nomor.'?text='.rawurlencode($pesan);
+        $netral ??= (bool) auth()->user()?->is_demo;
+
+        return 'https://wa.me/'.($netral ? '' : $nomor).'?text='.rawurlencode($pesan);
     }
 
     /** Panggilan untuk pemilik di semua teks: Ibu, Bapak, atau nama depannya (pengaturan sapaan). */

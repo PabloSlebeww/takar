@@ -21,12 +21,6 @@ class AuthenticatedSessionController extends Controller
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => session('status'),
-            // Akun demo untuk juri (config/takar.php); tidak dikirim bila dimatikan.
-            'demo' => config('takar.demo.tampil') ? [
-                'nama' => config('takar.demo.nama'),
-                'email' => config('takar.demo.email'),
-                'password' => config('takar.demo.password'),
-            ] : null,
         ]);
     }
 

@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Menu, MenuButton, MenuItem, MenuItems, Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
+import { Konfirmasi } from '@/Components/Takar/Lembar';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import AgentMascot, { TakarLogo } from '@/Components/Takar/AgentMascot';
 import AvatarPemilik from '@/Components/Takar/AvatarPemilik';
@@ -572,13 +573,16 @@ function Notifikasi({ dibaca, setDibaca }) {
 
 /**
  * Menu akun di kanan atas (Arc user-menu). `lengkap` = pil desktop dengan nama dan peran; menunya hanya Pengaturan dan Keluar
- * karena layar lain sudah ada di sidebar. "Keluar" mengakhiri sesi, jadi data contoh kembali seperti awal.
+ * karena layar lain sudah ada di sidebar. Akun demo punya "Mulai ulang data demo" (dengan konfirmasi).
  */
 function MenuAkun({ lengkap = false }) {
-    const { aplikasi } = usePage().props;
+    const { aplikasi, auth } = usePage().props;
     const segera = useSegera();
+    const [ulang, setUlang] = useState(false);
+    const [sibuk, setSibuk] = useState(false);
     const p = aplikasi?.pemilik;
     if (!p) return null;
+    const demo = !!auth?.user?.is_demo;
 
     // Di HP dock hanya memuat 5 layar; sisanya dibuka dari sini.
     const item = [
@@ -591,6 +595,7 @@ function MenuAkun({ lengkap = false }) {
     ].filter(([, , rute]) => !lengkap || rute === 'pengaturan.edit');
 
     return (
+        <>
         <Menu>
             <MenuButton className={`t-me ${lengkap ? 'lkp' : ''}`} aria-label={`Akun ${p.nama}`}>
                 <AvatarPemilik />
@@ -629,6 +634,14 @@ function MenuAkun({ lengkap = false }) {
                     </MenuItem>
                 ))}
                 <div className="msep" />
+                {demo && (
+                    <MenuItem>
+                        <button type="button" className="mi" onClick={() => setUlang(true)}>
+                            <Ikon nama="rotate-ccw" />
+                            Mulai ulang data demo
+                        </button>
+                    </MenuItem>
+                )}
                 <MenuItem>
                     <Link href={route('logout')} method="post" as="button" className="mi">
                         <Ikon nama="log-out" />
@@ -637,5 +650,23 @@ function MenuAkun({ lengkap = false }) {
                 </MenuItem>
             </MenuItems>
         </Menu>
+        {demo && (
+            <Konfirmasi
+                buka={ulang}
+                onTutup={() => !sibuk && setUlang(false)}
+                ikon="rotate-ccw"
+                judul="Mulai ulang data demo?"
+                aksi="Mulai ulang"
+                bahaya
+                sibuk={sibuk}
+                onAksi={() => {
+                    setSibuk(true);
+                    router.post(route('demo.ulang'), {}, { onFinish: () => { setSibuk(false); setUlang(false); } });
+                }}
+            >
+                Semua perubahan di akun demo ini dihapus dan data contoh dipasang lagi seperti saat pertama dibuka.
+            </Konfirmasi>
+        )}
+        </>
     );
 }

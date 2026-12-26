@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Support\Gudang;
+use App\Support\HapusData;
+use App\Support\IsiDemo;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+/**
+ * "Coba demo": setiap pengunjung mendapat akun demo sendiri berisi data contoh (IsiDemo), tanpa kata sandi
+ * yang perlu diingat. Akun demo dihapus otomatis setelah 7 hari (takar:bersihkan-demo).
+ */
+class DemoController extends Controller
+{
+    public function mulai(Request $request): RedirectResponse
+    {
+        $user = DB::transaction(function () {
+            $user = User::create([
+                'name' => 'Naffy',
+                'email' => 'demo-'.Str::lower(Str::random(10)).'@demo.takar',
+                'password' => Hash::make(Str::random(40)),
+                'is_demo' => true,
+            ]);
+            IsiDemo::isi($user, now());
+
+            return $user;
+        });
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return to_route('dashboard');
+    }
+
+    public function ulang(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->is_demo, 403);
+
+        HapusData::akun($user);
+        IsiDemo::isi($user, now());
+        app()->forgetInstance(Gudang::class);
+
+        return to_route('dashboard')->with('toast', 'Data demo kembali seperti awal.');
+    }
+}

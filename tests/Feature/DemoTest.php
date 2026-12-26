@@ -1,0 +1,127 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Support\Gudang;
+use App\Support\IsiDemo;
+use App\Support\Ringkasan;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Tests\SegarkanDatabase;
+use Tests\TestCase;
+
+/** "Coba demo": akun demo sendiri per pengunjung, mulai ulang, dan pembersihan harian. */
+class DemoTest extends TestCase
+{
+    use SegarkanDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow('2026-12-28 14:20:00');
+    }
+
+    private function cobaDemo(): User
+    {
+        $this->post(route('demo.mulai'))->assertRedirect(route('dashboard'));
+        $u = auth()->user();
+        $this->post('/logout');
+
+        return $u;
+    }
+
+    public function test_dua_pengunjung_dapat_akun_demo_sendiri(): void
+    {
+        $a = $this->cobaDemo();
+        $b = $this->cobaDemo();
+
+        $this->assertNotSame($a->id, $b->id);
+        foreach ([$a, $b] as $u) {
+            $this->assertTrue($u->fresh()->is_demo);
+            $this->assertStringEndsWith('@demo.takar', $u->email);
+            $this->assertCount(15, Gudang::untuk($u)->toko());
+        }
+        $this->actingAs($a)->get('/beranda')->assertOk();
+    }
+
+    public function test_coba_demo_dibatasi_sepuluh_per_jam(): void
+    {
+        for ($i = 0; $i < 10; $i++) {
+            $this->post(route('demo.mulai'))->assertRedirect(route('dashboard'));
+            $this->post('/logout');
+        }
+        $this->post(route('demo.mulai'))->assertStatus(429);
+    }
+
+    public function test_batas_demo_dari_tombol_kembali_ke_masuk_dengan_pesan(): void
+    {
+        for ($i = 0; $i < 10; $i++) {
+            $this->post(route('demo.mulai'));
+            $this->post('/logout');
+        }
+        $this->from('/login')->post(route('demo.mulai'), [], ['X-Inertia' => 'true'])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['demo' => 'Sudah banyak demo dibuat dari jaringan ini. Coba lagi dalam satu jam, atau daftar akun.']);
+    }
+
+    public function test_mulai_ulang_hanya_untuk_akun_demo(): void
+    {
+        $biasa = User::factory()->create();
+        $this->actingAs($biasa)->post(route('demo.ulang'))->assertForbidden();
+    }
+
+    public function test_mulai_ulang_mengembalikan_data_demo(): void
+    {
+        $u = User::factory()->create(['is_demo' => true]);
+        IsiDemo::isi($u, now());
+        $g = Gudang::untuk($u);
+        $tid = array_key_first($g->semua()['toko']);
+        $g->arsipkanToko($tid, true);
+        $this->assertCount(14, Gudang::untuk($u)->toko(false));
+
+        $this->actingAs($u)->post(route('demo.ulang'))->assertRedirect(route('dashboard'));
+        $this->assertCount(15, Gudang::untuk($u)->toko(false));
+        $this->assertCount(15, Gudang::untuk($u)->toko());
+        $this->assertSame(1, User::count());
+    }
+
+    public function test_bersihkan_demo_lebih_dari_tujuh_hari(): void
+    {
+        Storage::fake('local');
+        $lama = User::factory()->create(['is_demo' => true, 'created_at' => now()->subDays(8)]);
+        $baru = User::factory()->create(['is_demo' => true, 'created_at' => now()->subDay()]);
+        $biasa = User::factory()->create(['created_at' => now()->subDays(30)]);
+        foreach ([$lama, $baru] as $u) {
+            IsiDemo::isi($u, now());
+            Storage::disk('local')->put('laporan-foto/foto-'.$u->id.'.jpg', 'x');
+            DB::table('stock_reports')->where('user_id', $u->id)->limit(1)->update(['foto_path' => 'foto-'.$u->id.'.jpg']);
+        }
+
+        $this->artisan('takar:bersihkan-demo')->assertSuccessful();
+
+        $this->assertNull(User::find($lama->id));
+        $this->assertSame(0, DB::table('stores')->where('user_id', $lama->id)->count());
+        $this->assertSame(0, DB::table('products')->where('user_id', $lama->id)->count());
+        Storage::disk('local')->assertMissing('laporan-foto/foto-'.$lama->id.'.jpg');
+        $this->assertNotNull(User::find($baru->id));
+        $this->assertCount(15, Gudang::untuk($baru)->toko());
+        Storage::disk('local')->assertExists('laporan-foto/foto-'.$baru->id.'.jpg');
+        $this->assertNotNull(User::find($biasa->id));
+    }
+
+    public function test_tautan_wa_netral_tanpa_nomor(): void
+    {
+        $this->assertSame('https://wa.me/?text=Halo', Ringkasan::wa('6281200000100', 'Halo', true));
+        $this->assertSame('https://wa.me/6281200000100?text=Halo', Ringkasan::wa('6281200000100', 'Halo', false));
+    }
+
+    public function test_akun_demo_mendapat_tautan_wa_tanpa_nomor_toko(): void
+    {
+        $u = User::factory()->create(['is_demo' => true]);
+        IsiDemo::isi($u, now());
+        $this->actingAs($u)->get('/persetujuan')->assertInertia(fn ($p) => $p->where('toko', fn ($toko) => collect($toko)
+            ->pluck('waMinta')->filter()->every(fn ($t) => str_starts_with($t, 'https://wa.me/?text='))));
+    }
+}

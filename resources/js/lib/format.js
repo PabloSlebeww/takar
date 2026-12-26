@@ -121,3 +121,12 @@ export const PILIHAN_SAPAAN = [
     { value: 'bapak', label: 'Bapak' },
     { value: 'nama', label: 'Nama saya' },
 ];
+
+/**
+ * Tautan wa.me untuk komponen. Akun demo = tanpa nomor (pemilik memilih sendiri penerimanya), supaya nomor
+ * toko contoh tidak pernah dihubungi; sama dengan Ringkasan::wa di server.
+ */
+export function useTautanWa() {
+    const demo = !!usePage().props.auth?.user?.is_demo;
+    return (nomor, teks) => `https://wa.me/${demo ? '' : nomor}${teks ? `?text=${encodeURIComponent(teks)}` : ''}`;
+}

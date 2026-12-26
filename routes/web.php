@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DemoController;
 use App\Http\Controllers\AgenController;
 use App\Http\Controllers\KirimanController;
 use App\Http\Controllers\LaporanController;
@@ -18,6 +19,10 @@ use Illuminate\Support\Facades\Route;
 
 // Halaman utama Takar adalah Beranda.
 Route::redirect('/', '/beranda');
+
+// Coba demo: akun demo sendiri per pengunjung (10 per jam per IP), dan mulai ulang datanya.
+Route::post('/demo', [DemoController::class, 'mulai'])->middleware(['guest', 'throttle:10,60'])->name('demo.mulai');
+Route::post('/demo/ulang', [DemoController::class, 'ulang'])->middleware('auth')->name('demo.ulang');
 
 // Orientasi akun baru: usaha, produk pertama, toko pertama, selesai.
 Route::middleware('auth')->prefix('mulai')->name('orientasi.')->controller(OrientasiController::class)->group(function () {

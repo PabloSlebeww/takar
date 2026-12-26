@@ -65,7 +65,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => 'Email atau kata sandi tidak cocok. Periksa lagi, atau pakai akun demo di bawah.',
+                'email' => 'Email atau kata sandi tidak cocok. Periksa lagi, atau coba demo di bawah.',
             ]);
         }
 

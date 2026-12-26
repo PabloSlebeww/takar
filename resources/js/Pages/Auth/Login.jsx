@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import Ikon from '@/Components/Takar/Ikon';
 import AgentMascot, { TakarLogo } from '@/Components/Takar/AgentMascot';
@@ -10,15 +10,15 @@ const batas = (n) => Math.max(-1, Math.min(1, n));
  * Login (DESIGN.md §6.1): panggung malam dengan Warung Takar 3D (lib/tiga/warung.js, layar ≥ 900px).
  * Rolling door = takaran form, maskot agen menjaga di balik etalase dan menanggapi lewat gelembung ucapan.
  * Selama 3D dimuat, di HP/tablet, atau bila WebGL tidak ada: maskot 2D besar yang isinya naik seiring form terisi.
- * Kanan: kartu "Masuk ke Takar" + akun demo untuk juri.
+ * Kanan: kartu "Masuk ke Takar", lalu "Coba demo" (akun demo sendiri per pengunjung) dan tautan daftar akun.
  */
-export default function Login({ status, demo }) {
+export default function Login({ status }) {
     const form = useForm({ email: '', password: '', remember: false });
     const [lihat, setLihat] = useState(false);
     const [fokus, setFokus] = useState(null);
     const [gagal, setGagal] = useState(0);
     const [salah, setSalah] = useState(false);
-    const [demoTerisi, setDemoTerisi] = useState(false);
+    const demo = useForm({});
     const [tiga, setTiga] = useState(false);
     const tombol = useRef(null);
     const bot = useRef(null);
@@ -107,7 +107,6 @@ export default function Login({ status, demo }) {
     const ubah = (k, v) => {
         form.setData(k, v);
         setSalah(false);
-        setDemoTerisi(false);
     };
 
     const masuk = (e) => {
@@ -119,14 +118,6 @@ export default function Login({ status, demo }) {
             },
             onFinish: () => form.reset('password'),
         });
-    };
-
-    const isiDemo = () => {
-        form.setData({ ...form.data, email: demo.email, password: demo.password });
-        form.clearErrors();
-        setSalah(false);
-        setDemoTerisi(true);
-        requestAnimationFrame(() => tombol.current?.focus());
     };
 
     // Takaran 2D: kosong 18%, email +32%, kata sandi +32%, saat masuk hampir penuh.
@@ -145,7 +136,7 @@ export default function Login({ status, demo }) {
     if (form.processing) ucapan = 'Sebentar, saya buka tokonya…';
     else if (salah) ucapan = 'Ada yang belum pas. Coba cek lagi.';
     else if (fokus === 'password') ucapan = lihat ? 'Kata sandinya terlihat. Pastikan tidak ada yang mengintip.' : 'Saya tutup mata dulu.';
-    else if (demoTerisi) ucapan = 'Akun demo sudah terisi. Tinggal tekan Masuk.';
+    else if (demo.processing) ucapan = 'Sebentar, toko contoh sedang saya siapkan…';
     else if (siap) ucapan = 'Siap. Tekan Masuk, tokonya saya buka.';
     else if (fokus === 'email' && email) ucapan = 'Emailnya saya catat.';
 
@@ -257,60 +248,32 @@ export default function Login({ status, demo }) {
                             </button>
                         </form>
 
-                        {demo && <AkunDemo demo={demo} isi={isiDemo} />}
+                        <div className="msk-atau" aria-hidden="true">
+                            <span>atau</span>
+                        </div>
+                        <form
+                            className="msk-coba"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                demo.post(route('demo.mulai'));
+                            }}
+                        >
+                            <button type="submit" className="btn acc lg" disabled={demo.processing}>
+                                {demo.processing ? <Ikon nama="loader-circle" className="pg-spin" /> : <Ikon nama="sparkles" />}
+                                {demo.processing ? 'Menyiapkan demo…' : 'Coba demo'}
+                            </button>
+                            <p>Akun contoh berisi 15 toko, khusus untuk Anda. Terhapus otomatis setelah 7 hari.</p>
+                            {demo.errors && Object.values(demo.errors)[0] && <p className="msk-gal">{Object.values(demo.errors)[0]}</p>}
+                        </form>
+                        <p className="msk-daftar">
+                            Belum punya akun?{' '}
+                            <Link href={route('register')} className="lnk">
+                                Daftar akun
+                            </Link>
+                        </p>
                     </div>
                 </section>
             </div>
         </main>
-    );
-}
-
-/** Blok akun demo untuk juri: salin tiap isian, atau isi otomatis ke form. */
-function AkunDemo({ demo, isi }) {
-    return (
-        <aside className="msk-demo" aria-labelledby="msk-demo-j">
-            <div className="msk-dh">
-                <span className="msk-di" aria-hidden="true">
-                    <Ikon nama="badge-check" />
-                </span>
-                <div>
-                    <h2 id="msk-demo-j">Akun demo untuk juri</h2>
-                    <p>Masuk sebagai {demo.nama}, pemilik Keripik &amp; Kue Naffy. Semua datanya contoh; keluar dari akun mengembalikannya seperti awal.</p>
-                </div>
-            </div>
-            <dl className="msk-dl">
-                <Salin label="Email" nilai={demo.email} />
-                <Salin label="Kata sandi" nilai={demo.password} />
-            </dl>
-            <button type="button" className="btn w msk-isi-o" onClick={isi}>
-                <Ikon nama="sparkles" />
-                Isi otomatis
-            </button>
-        </aside>
-    );
-}
-
-function Salin({ label, nilai }) {
-    const [ok, setOk] = useState(false);
-    const salin = async () => {
-        try {
-            await navigator.clipboard.writeText(nilai);
-            setOk(true);
-            setTimeout(() => setOk(false), 1600);
-        } catch {
-            setOk(false);
-        }
-    };
-    return (
-        <div>
-            <dt>{label}</dt>
-            <dd>
-                <code>{nilai}</code>
-                <button type="button" className="msk-cp" onClick={salin} aria-label={ok ? `${label} tersalin` : `Salin ${label.toLowerCase()}`}>
-                    <Ikon nama={ok ? 'copy-check' : 'copy'} />
-                    <span aria-live="polite">{ok ? 'Tersalin' : 'Salin'}</span>
-                </button>
-            </dd>
-        </div>
     );
 }

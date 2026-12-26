@@ -5,7 +5,7 @@ import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Kolom, Masukan, Stepper } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Sorotan } from '@/Components/Takar/Halaman';
-import { BULAN, bacaKoordinat, koordinat, nomorWa, rapikanWa, rupiah, tanggalPendek, waValid, usePanggil } from '@/lib/format';
+import { BULAN, bacaKoordinat, koordinat, nomorWa, rapikanWa, rupiah, tanggalPendek, waValid, usePanggil, useTautanWa } from '@/lib/format';
 import { SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/Laku';
 import { useKirimForm } from '@/lib/kirim';
 import { NotaTelat } from '@/Components/Takar/Visual';
@@ -347,6 +347,7 @@ function ChipBayar({ b }) {
 }
 
 function BarisToko({ t, tipe, lit, onSorot, onBuka, onUbah, onBerhenti, onPulihkan }) {
+    const tautanWa = useTautanWa();
     return (
         <div className={`tr ${t.diarsipkan ? 'off' : ''} ${lit ? 'lit' : ''}`} role="row" onMouseEnter={() => onSorot(t.id)} onMouseLeave={() => onSorot(null)}>
             <button
@@ -409,7 +410,7 @@ function BarisToko({ t, tipe, lit, onSorot, onBuka, onUbah, onBerhenti, onPulihk
                                   {
                                       ikon: 'message-circle',
                                       label: 'Buka WhatsApp',
-                                      onClick: () => window.open(`https://wa.me/${t.wa}`, '_blank', 'noreferrer'),
+                                      onClick: () => window.open(tautanWa(t.wa), '_blank', 'noreferrer'),
                                   },
                                   { ikon: 'motorbike', label: 'Catat kiriman', onClick: () => router.visit(route('kiriman.create', { toko: t.id })) },
                                   { ikon: 'archive', label: 'Berhenti titip', onClick: onBerhenti },
@@ -544,6 +545,7 @@ function usulan(b) {
 }
 
 function DetailToko({ buka, toko, bulan, tipeToko, produk, onTutup, onUbah, onBerhenti, onPulihkan }) {
+    const tautanWa = useTautanWa();
     const terakhir = useRef(null);
     if (toko) terakhir.current = toko;
     const t = toko ?? terakhir.current;
@@ -592,7 +594,7 @@ function DetailToko({ buka, toko, bulan, tipeToko, produk, onTutup, onUbah, onBe
             }
         >
             <div className="dt-c">
-                <a className="dt-wa" href={`https://wa.me/${t.wa}`} target="_blank" rel="noreferrer">
+                <a className="dt-wa" href={tautanWa(t.wa)} target="_blank" rel="noreferrer">
                     <span className="tile" aria-hidden="true">
                         <Ikon nama="message-circle" />
                     </span>
@@ -718,6 +720,7 @@ function DetailToko({ buka, toko, bulan, tipeToko, produk, onTutup, onUbah, onBe
 }
 
 function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, onBerhenti }) {
+    const tautanWa = useTautanWa();
     const panggil = usePanggil();
     const form = useForm(KOSONG);
     const [kirim, gagal, hapusGagal] = useKirimForm();
@@ -896,7 +899,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                                 <span className="wa-ok">
                                     <Ikon nama="check" />
                                     Tagihan dikirim ke +{wa.slice(0, 2)} {nomorWa(wa).slice(1)}.{' '}
-                                    <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="lnk">
+                                    <a href={tautanWa(wa)} target="_blank" rel="noreferrer" className="lnk">
                                         Coba buka chat
                                     </a>
                                 </span>

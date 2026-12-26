@@ -7,7 +7,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Login Takar (DESIGN.md §6.1): layar terkunci, akun demo untuk juri, keluar mengembalikan data contoh. */
+/** Login Takar (DESIGN.md §6.1): layar terkunci, tanpa kredensial demo di layar, data akun tetap setelah keluar. */
 class MasukTest extends TestCase
 {
     use RefreshDatabase;
@@ -19,29 +19,27 @@ class MasukTest extends TestCase
         }
     }
 
-    public function test_layar_login_menampilkan_akun_demo(): void
+    public function test_layar_login_tanpa_kredensial_demo(): void
     {
-        $this->get('/login')->assertOk()->assertInertia(fn ($page) => $page
-            ->component('Auth/Login')
-            ->where('demo.email', config('takar.demo.email'))
-            ->where('demo.password', config('takar.demo.password'))
-        );
-
-        config(['takar.demo.tampil' => false]);
-        $this->get('/login')->assertInertia(fn ($page) => $page->where('demo', null));
+        // Kartu email dan kata sandi demo diganti tombol Coba demo (akun sendiri per pengunjung).
+        $this->get('/login')->assertOk()->assertInertia(fn ($page) => $page->component('Auth/Login')->missing('demo'));
+        $this->assertStringNotContainsString(config('takar.demo.password'), $this->get('/login')->getContent());
     }
 
-    public function test_akun_demo_bisa_masuk_dan_keluar(): void
+    public function test_keluar_lalu_masuk_lagi_data_tetap(): void
     {
         $this->seed(DatabaseSeeder::class);
+        $masuk = fn () => $this->post('/login', ['email' => config('takar.demo.email'), 'password' => config('takar.demo.password')])->assertRedirect('/beranda');
 
-        $this->post('/login', ['email' => config('takar.demo.email'), 'password' => config('takar.demo.password')])
-            ->assertRedirect('/beranda');
+        $masuk();
         $this->assertAuthenticated();
-        $this->get('/beranda')->assertOk();
+        $tid = array_key_first(\App\Support\Gudang::untuk(auth()->user())->semua()['toko']);
+        $this->post(route('toko.arsip', $tid));
 
         $this->post('/logout')->assertRedirect('/');
         $this->assertGuest();
+        $masuk();
+        $this->assertNotNull(\App\Support\Gudang::untuk(auth()->user())->cariToko($tid)['diarsipkan']);
     }
 
     public function test_pesan_gagal_masuk_berbahasa_indonesia(): void
@@ -49,7 +47,7 @@ class MasukTest extends TestCase
         User::factory()->create(['email' => 'ibu@contoh.com']);
 
         $this->post('/login', ['email' => 'ibu@contoh.com', 'password' => 'salah'])
-            ->assertSessionHasErrors(['email' => 'Email atau kata sandi tidak cocok. Periksa lagi, atau pakai akun demo di bawah.']);
+            ->assertSessionHasErrors(['email' => 'Email atau kata sandi tidak cocok. Periksa lagi, atau coba demo di bawah.']);
         $this->post('/login', ['email' => '', 'password' => ''])
             ->assertSessionHasErrors(['email' => 'Isi email akun usaha.', 'password' => 'Isi kata sandinya.']);
     }
