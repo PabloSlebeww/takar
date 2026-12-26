@@ -27,6 +27,12 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->routeIs('demo.mulai') && $request->header('X-Inertia')) {
                 return back()->withErrors(['demo' => 'Sudah banyak demo dibuat dari jaringan ini. Coba lagi dalam satu jam, atau daftar akun.']);
             }
+            // Batas AI per menit (baca foto, perintah agen) dari layar: kembali dengan pesan di kolom yang dipakai.
+            if ($request->routeIs('laporan.unggah', 'laporan.baca-ulang', 'agen.store') && $request->header('X-Inertia')) {
+                $pesan = 'Terlalu banyak permintaan ke AI dalam semenit. Tunggu sebentar lalu coba lagi.';
+
+                return back()->withErrors([$request->routeIs('agen.store') ? 'instruksi' : 'foto' => $pesan])->with('toast', $pesan);
+            }
         });
         // Tautan nota yang diubah atau terpotong: halaman Takar yang menjelaskan, bukan galat 403 polos.
         $exceptions->render(function (\Illuminate\Routing\Exceptions\InvalidSignatureException $e, \Illuminate\Http\Request $request) {

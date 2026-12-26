@@ -6,6 +6,7 @@ use App\Agent\AlatAgen;
 use App\Agent\TugasBerjalan;
 use App\Support\AgenTakar;
 use App\Support\Gudang;
+use App\Support\KuotaAiHabis;
 use App\Support\Ringkasan;
 use App\Support\Rupiah;
 use App\Support\Siklus;
@@ -130,6 +131,8 @@ class AgenController extends Controller
         } catch (TugasBerjalan $e) {
             // Satu tugas berjalan pada satu waktu (dicek di dalam transaksi): tunjukkan tugas yang sedang berjalan.
             return to_route('agen.show', $e->nomor)->withErrors(['instruksi' => $e->getMessage()])->with('toast', $e->getMessage());
+        } catch (KuotaAiHabis $e) {
+            return back()->withErrors(['instruksi' => $e->getMessage()])->with('toast', $e->getMessage());
         }
 
         return to_route('agen.show', $t['id']);

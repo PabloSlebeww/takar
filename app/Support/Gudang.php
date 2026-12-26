@@ -564,6 +564,29 @@ final class Gudang
         return $t ? $this->keadaanTugas($t) : null;
     }
 
+    /**
+     * Catat satu pemakaian AI (satu baca foto atau satu tugas agen) untuk hari ini (Asia/Jakarta).
+     *
+     * @return bool false bila batas harian (takar.llm.kuota_harian) sudah tercapai; tidak ada yang dicatat
+     */
+    public function pakaiKuotaAi(): bool
+    {
+        return $this->transaksi(function () {
+            $tanggal = $this->hariIni();
+            $jumlah = DB::table('ai_usages')->where('user_id', $this->uid())->where('tanggal', $tanggal)->lockForUpdate()->value('jumlah');
+            if ($jumlah !== null && (int) $jumlah >= (int) config('takar.llm.kuota_harian')) {
+                return false;
+            }
+            if ($jumlah === null) {
+                DB::table('ai_usages')->insert(['user_id' => $this->uid(), 'tanggal' => $tanggal, 'jumlah' => 1, 'created_at' => now(), 'updated_at' => now()]);
+            } else {
+                DB::table('ai_usages')->where('user_id', $this->uid())->where('tanggal', $tanggal)->update(['jumlah' => (int) $jumlah + 1, 'updated_at' => now()]);
+            }
+
+            return true;
+        });
+    }
+
     /** Tugas yang masih "jalan" selama ini dianggap mati (job timeout 300 dtk + jeda antrean). */
     private const TUGAS_BASI_DETIK = 360;
 
@@ -574,6 +597,7 @@ final class Gudang
      * menentukan dipanggil), lalu job JalankanTugasAgen dikirim setelah transaksi selesai.
      *
      * @throws TugasBerjalan satu tugas berjalan pada satu waktu, supaya dua tugas tidak menulis draf yang sama
+     * @throws KuotaAiHabis satu tugas memakai satu kuota AI harian
      */
     public function mulaiTugas(string $instruksi): array
     {
@@ -582,6 +606,9 @@ final class Gudang
             $jalan = DB::table('agent_tasks')->where('user_id', $this->uid())->where('status', 'jalan')->value('nomor');
             if ($jalan !== null) {
                 throw new TugasBerjalan((int) $jalan);
+            }
+            if (! $this->pakaiKuotaAi()) {
+                throw new KuotaAiHabis;
             }
             $nomor = (int) DB::table('agent_tasks')->where('user_id', $this->uid())->lockForUpdate()->max('nomor') + 1;
             $tid = DB::table('agent_tasks')->insertGetId([

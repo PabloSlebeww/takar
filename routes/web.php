@@ -81,9 +81,9 @@ Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function (
         Route::get('/foto/{berkas}', 'berkas')->where('berkas', '[A-Za-z0-9_.-]+')->name('berkas');
         Route::get('/{toko}', 'isi')->whereNumber('toko')->name('isi');
         Route::post('/{toko}', 'simpan')->whereNumber('toko')->name('simpan');
-        Route::post('/{toko}/foto', 'unggah')->whereNumber('toko')->name('unggah');
+        Route::post('/{toko}/foto', 'unggah')->whereNumber('toko')->middleware('throttle:ai')->name('unggah');
         Route::get('/{toko}/foto', 'foto')->whereNumber('toko')->name('foto');
-        Route::post('/{toko}/foto/baca-ulang', 'bacaUlang')->whereNumber('toko')->name('baca-ulang');
+        Route::post('/{toko}/foto/baca-ulang', 'bacaUlang')->whereNumber('toko')->middleware('throttle:ai')->name('baca-ulang');
     });
 
     Route::controller(PersetujuanController::class)->prefix('persetujuan')->name('persetujuan.')->group(function () {
@@ -101,7 +101,7 @@ Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function (
 
     Route::controller(AgenController::class)->prefix('agen')->name('agen.')->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::post('/', 'store')->name('store');
+        Route::post('/', 'store')->middleware('throttle:ai')->name('store');
         Route::get('/{id}', 'show')->whereNumber('id')->name('show');
     });
 

@@ -5,12 +5,15 @@ namespace App\Providers;
 use App\Support\Gudang;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Mail;
-use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
-use Symfony\Component\Mailer\Transport\Dsn;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
+use Symfony\Component\Mailer\Transport\Dsn;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Panggilan AI (baca foto, perintah agen): 10 per menit per akun, terpisah dari batas email dan daftar.
+        RateLimiter::for('ai', fn (Request $r) => Limit::perMinute(10)->by('ai|'.($r->user()?->id ?? $r->ip())));
 
         Mail::extend('brevo', fn () => (new BrevoTransportFactory)->create(new Dsn('brevo+api', 'default', (string) config('services.brevo.key'))));
 

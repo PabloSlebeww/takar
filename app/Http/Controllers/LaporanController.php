@@ -10,10 +10,12 @@ use App\Support\Siklus;
 use App\Support\Tanggal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use League\Flysystem\FilesystemException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -23,6 +25,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class LaporanController extends Controller
 {
     public const DISK = 'laporan';
+
+    public const KUOTA_HABIS = 'Batas pemakaian AI hari ini sudah habis. Coba lagi besok, atau isi laporan manual.';
 
     public function __construct(private readonly Gudang $gudang) {}
 
@@ -143,7 +147,7 @@ class LaporanController extends Controller
         $nama = Str::uuid().'.'.$berkas->extension();
         try {
             $tersimpan = $berkas->storeAs('', $nama, self::DISK);
-        } catch (\League\Flysystem\FilesystemException $e) {
+        } catch (FilesystemException $e) {
             report($e);
             $tersimpan = false;
         }
@@ -197,6 +201,9 @@ class LaporanController extends Controller
      */
     private function bacaFoto(array $barisToko, string $isi, string $mime): array
     {
+        if (! $this->gudang->pakaiKuotaAi()) {
+            return ['baris' => [], 'galat' => self::KUOTA_HABIS];
+        }
         $produk = array_map(fn ($b) => ['id' => $b['produkId'], 'nama' => $b['nama'], 'namaPendek' => $b['namaPendek']], $barisToko);
         try {
             return app(PembacaFotoNota::class)->baca($isi, $mime, $produk);
@@ -215,7 +222,7 @@ class LaporanController extends Controller
             $disk = Storage::disk(self::DISK);
 
             return $this->bacaFoto($barisToko, $disk->get($berkas), $disk->mimeType($berkas) ?: 'image/jpeg');
-        } catch (\League\Flysystem\FilesystemException $e) {
+        } catch (FilesystemException $e) {
             report($e);
 
             return ['baris' => [], 'galat' => 'Foto belum bisa dibuka dari penyimpanan. Coba lagi.'];
@@ -245,8 +252,8 @@ class LaporanController extends Controller
         if ($periode < $this->gudang->bulanKalender()) {
             return null;
         }
-        $akhir = \Illuminate\Support\Carbon::parse($periode.'-01')->endOfMonth()->startOfDay();
-        $hari = (int) \Illuminate\Support\Carbon::parse($this->gudang->hariIni())->startOfDay()->diffInDays($akhir, false);
+        $akhir = Carbon::parse($periode.'-01')->endOfMonth()->startOfDay();
+        $hari = (int) Carbon::parse($this->gudang->hariIni())->startOfDay()->diffInDays($akhir, false);
 
         return ['tanggal' => $akhir->day.' '.substr(Siklus::namaBulan($periode), 0, 3), 'hari' => max(0, $hari)];
     }
