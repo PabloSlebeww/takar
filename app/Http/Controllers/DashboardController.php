@@ -110,7 +110,7 @@ class DashboardController extends Controller
         if ($n = $hitung(['janggal'])) {
             $catatan[] = ['jenis' => 'janggal', 'teks' => $n.' toko ditahan karena selisih janggal'];
         }
-        $berhenti = array_keys(array_filter(Siklus::rekomendasi($d, $gudang->periodeBerjalan()), fn ($u) => $u['berhenti']));
+        $berhenti = array_keys(array_filter(Siklus::rekomendasi($d, $gudang->periodeAktif()), fn ($u) => $u['berhenti']));
         if ($berhenti) {
             $catatan[] = ['jenis' => 'turun', 'teks' => $d['toko'][$berhenti[0]]['nama'].' sepi 3 bulan'];
         } elseif ($n = $hitung(['belum_lapor', 'data_kurang'])) {

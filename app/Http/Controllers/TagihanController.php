@@ -25,7 +25,7 @@ class TagihanController extends Controller
         $d = $this->gudang->semua();
         $hari = $this->gudang->hariIni();
         $tempo = (int) $d['pengaturan']['tempoHari'];
-        $berjalan = $this->gudang->periodeBerjalan();
+        $berjalan = $this->gudang->periodeAktif();
 
         $semuaPeriode = array_values(array_unique([...array_column($d['tagihan'], 'periode'), $berjalan]));
         sort($semuaPeriode);

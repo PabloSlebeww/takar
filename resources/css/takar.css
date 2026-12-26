@@ -845,3 +845,13 @@ a.sorot-i:hover, button.sorot-i:hover { background: var(--sunk); }
 .rcpt .stack .back b { color: var(--ink2); }
 /* Kiriman berikutnya: nama produk di panel boleh dua baris, jangan dipotong ("Keripik singkong bal…"). */
 .rk-p .uxr b { white-space: normal; overflow: visible; }
+
+/* Pilihan bulan rekap (Laporan sisa, Persetujuan): deret tautan kecil di atas judul. */
+.pp { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.pp a { display: inline-flex; align-items: baseline; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink2); font-size: 13px; line-height: 28px; transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease); }
+.pp a small { font-size: 11px; color: var(--ink3); }
+.pp a:hover { color: var(--ink); border-color: #D5D8DE; }
+.pp a.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pp a.on small { color: rgba(255,255,255,.7); }
+.pp a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pp a { transition: none; } }

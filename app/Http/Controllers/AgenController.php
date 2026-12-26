@@ -24,7 +24,7 @@ class AgenController extends Controller
     public function index(Gudang $gudang): Response
     {
         $d = $gudang->semua();
-        $berjalan = $gudang->periodeBerjalan();
+        $berjalan = $gudang->periodeAktif();
         $tugas = $gudang->tugas();
 
         // Pilihan kalimat hanya untuk bulan yang punya titipan terkirim: menagih atau menghitung usulan

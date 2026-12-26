@@ -28,7 +28,7 @@ class LaporanController extends Controller
     public function index(Request $request, Ringkasan $ringkasan): Response
     {
         $d = $this->gudang->semua();
-        $periode = $this->gudang->periodeBerjalan();
+        $periode = $this->gudang->periodeKonteks();
         $lalu = Siklus::geser($periode, -1);
         $toko = [];
         $adaProduk = [];
@@ -74,6 +74,7 @@ class LaporanController extends Controller
 
         return Inertia::render('Laporan/Index', [
             'periode' => ['kode' => $periode, 'nama' => Siklus::namaPeriode($periode), 'bulan' => Siklus::namaBulan($periode)],
+            'pilihPeriode' => $this->gudang->pilihPeriode($periode),
             'toko' => $toko,
             'sorot' => $request->integer('sorot') ?: null,
             // Kolom rak: produk yang ada di toko mana pun bulan ini, urut seperti daftar produk.
@@ -115,7 +116,7 @@ class LaporanController extends Controller
         $hasil = $this->gudang->simpanLaporan($toko, $dasar['periode']['kode'], $item, $isi['sumber'], $foto);
         session()->forget('takar.foto.'.$toko);
 
-        $sisa = count(array_filter(app(Ringkasan::class)->toko(), fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)));
+        $sisa = count(array_filter(app(Ringkasan::class)->toko($dasar['periode']['kode']), fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)));
         $pesan = 'Laporan '.$dasar['toko']['nama'].' tersimpan';
         $pesan .= match (true) {
             $hasil['rekap']['status'] === 'janggal' => '. Selisihnya janggal, tagihannya ditahan',
@@ -123,7 +124,7 @@ class LaporanController extends Controller
             default => ' · semua toko sudah lapor',
         };
 
-        return to_route('laporan.index', ['sorot' => $toko])->with('toast', $pesan);
+        return to_route('laporan.index', ['sorot' => $toko, ...(array) $dasar['pilihPeriode']['kueri']])->with('toast', $pesan);
     }
 
     public function unggah(Request $request, int $toko): RedirectResponse
@@ -180,9 +181,12 @@ class LaporanController extends Controller
         return Storage::disk(self::DISK)->response('laporan-foto/'.$berkas, null, ['Cache-Control' => 'private, max-age=3600']);
     }
 
-    /** Hari terakhir periode dan sisa harinya dari hari ini (demo: 28 Des, tinggal 3 hari). */
-    private function tutup(string $periode): array
+    /** Hari terakhir periode dan sisa harinya dari hari ini; null untuk bulan yang sudah lewat (tidak ada hitung mundur). */
+    private function tutup(string $periode): ?array
     {
+        if ($periode < $this->gudang->bulanKalender()) {
+            return null;
+        }
         $akhir = \Illuminate\Support\Carbon::parse($periode.'-01')->endOfMonth()->startOfDay();
         $hari = (int) \Illuminate\Support\Carbon::parse($this->gudang->hariIni())->startOfDay()->diffInDays($akhir, false);
 
@@ -194,7 +198,7 @@ class LaporanController extends Controller
     {
         $d = $this->gudang->semua();
         $toko = $d['toko'][$tokoId] ?? abort(404);
-        $periode = $this->gudang->periodeBerjalan();
+        $periode = $this->gudang->periodeKonteks();
         $r = Siklus::rekapToko($d, $tokoId, $periode);
         $tagihan = $d['tagihan'][$tokoId.'|'.$periode] ?? null;
         $lalu = $d['laporan'][$tokoId.'|'.Siklus::geser($periode, -1)] ?? null;
@@ -225,6 +229,7 @@ class LaporanController extends Controller
         return [
             'toko' => ['id' => $tokoId, 'nama' => $toko['nama'], 'area' => $toko['area']],
             'periode' => ['kode' => $periode, 'nama' => Siklus::namaPeriode($periode), 'bulan' => Siklus::namaBulan($periode), 'lalu' => Siklus::namaBulan(Siklus::geser($periode, -1))],
+            'pilihPeriode' => $this->gudang->pilihPeriode($periode),
             'status' => $r['status'],
             'baris' => $baris,
             'laporan' => $r['laporan'] ? ['sumber' => $r['laporan']['sumber'], 'dikonfirmasi' => $r['laporan']['dikonfirmasi']] : null,

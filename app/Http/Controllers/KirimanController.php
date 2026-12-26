@@ -27,7 +27,7 @@ class KirimanController extends Controller
             'kiriman' => array_map(fn ($k) => $this->bentuk($k, $toko, $produk), $this->gudang->kiriman()),
             'produk' => array_values(array_map(fn ($p) => $this->produkRingkas($p), $produk)),
             'siap' => ['toko' => count($this->gudang->toko(false)), 'produk' => count($this->gudang->produk(false))],
-            'bulanIni' => $this->gudang->periodeBerjalan(),
+            'bulanIni' => $this->gudang->bulanKalender(),
         ]);
     }
 

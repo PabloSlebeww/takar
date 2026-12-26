@@ -4,7 +4,7 @@ import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Stepper } from '@/Components/Takar/Isian';
-import { KepalaHalaman, Kosong } from '@/Components/Takar/Halaman';
+import { KepalaHalaman, Kosong, useKueriPeriode } from '@/Components/Takar/Halaman';
 import { ribuan } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
 import { RingkasLaporan, hitungBaris } from './Partials/Ringkas';
@@ -91,6 +91,7 @@ function PilihCara({ cara, setCara }) {
 }
 
 function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
+    const kp = useKueriPeriode();
     const awal = useMemo(() => Object.fromEntries(baris.map((b) => [b.produkId, { sisa: b.sisa ?? 0, retur: b.retur ?? 0 }])), [baris]);
     const form = useForm({ item: awal, sumber: 'form' });
     const [diisi, setDiisi] = useState(() => new Set(laporan ? baris.map((b) => b.produkId) : []));
@@ -109,7 +110,7 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
     const simpan = (e) => {
         e?.preventDefault();
         if (!lengkap || hanyaBaca) return;
-        kirim(form, 'post', route('laporan.simpan', toko.id), { preserveState: false });
+        kirim(form, 'post', route('laporan.simpan', { toko: toko.id, ...kp }), { preserveState: false });
     };
     const belum = baris.length - diisi.size;
 
@@ -190,7 +191,7 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
                             </button>
                             {berikut && !laporan && (
                                 <small className="lk-ber">
-                                    Berikutnya: <Link href={route('laporan.isi', berikut.id)} className="lnk">{berikut.nama}</Link>
+                                    Berikutnya: <Link href={route('laporan.isi', { toko: berikut.id, ...kp })} className="lnk">{berikut.nama}</Link>
                                 </small>
                             )}
                         </>
@@ -218,6 +219,7 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
 
 /** Unggah foto nota atau rak: seret ke area, atau pilih/ambil foto. JPG/PNG maks 5 MB. */
 function Unggah({ toko }) {
+    const kp = useKueriPeriode();
     const masuk = useRef(null);
     const [berkas, setBerkas] = useState(null);
     const [pratinjau, setPratinjau] = useState(null);
@@ -236,7 +238,7 @@ function Unggah({ toko }) {
     };
 
     const baca = () => {
-        router.post(route('laporan.unggah', toko.id), { foto: berkas }, {
+        router.post(route('laporan.unggah', { toko: toko.id, ...kp }), { foto: berkas }, {
             forceFormData: true,
             onProgress: (e) => setKemajuan(e?.percentage ?? null),
             onError: (e) => setGalat(e.foto ?? 'Foto gagal diunggah. Coba lagi.'),

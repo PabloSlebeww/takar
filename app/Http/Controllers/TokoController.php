@@ -31,7 +31,7 @@ class TokoController extends Controller
             }
         }
         $d = $this->gudang->semua();
-        $laku = Performa::toko($d, Performa::rekap($d, $this->gudang->periodeBerjalan()));
+        $laku = Performa::toko($d, Performa::rekap($d, $this->gudang->periodeAktif()));
         $bayar = Performa::bayar($d, $this->gudang->hariIni());
 
         $toko = array_map(fn (array $t) => [
@@ -52,8 +52,8 @@ class TokoController extends Controller
 
         return Inertia::render('Toko/Index', [
             'toko' => $toko,
-            'bulan' => Siklus::namaBulan($this->gudang->periodeBerjalan()),
-            'periode' => $this->gudang->periodeBerjalan(),
+            'bulan' => Siklus::namaBulan($this->gudang->periodeAktif()),
+            'periode' => $this->gudang->periodeAktif(),
             'jumlahProduk' => count($this->gudang->produk(false)),
             'tipeToko' => Gudang::TIPE_TOKO,
             // Pilihan produk untuk titipan awal toko baru.

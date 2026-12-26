@@ -18,7 +18,7 @@ class ProdukController extends Controller
 
     public function index(): Response
     {
-        $bulan = $this->gudang->periodeBerjalan();
+        $bulan = $this->gudang->periodeAktif();
         $kirimanBulanIni = array_filter($this->gudang->kiriman(), fn ($k) => $k['status'] === 'dikirim' && str_starts_with($k['tanggal'], $bulan));
 
         // Terjual bulan ini per produk, dari laporan sisa toko yang sudah lapor dan tidak janggal.

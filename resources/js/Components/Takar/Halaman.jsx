@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import Ikon from '@/Components/Takar/Ikon';
 
@@ -13,6 +13,35 @@ export function KepalaHalaman({ judul, children, aksi, atas }) {
             </div>
             {aksi && <div className="act">{aksi}</div>}
         </div>
+    );
+}
+
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+/** Kueri bulan yang dipilih (kosong bila bulan aktif) untuk dibawa tautan dan form halaman rekap. */
+export function useKueriPeriode() {
+    return usePage().props.pilihPeriode?.kueri ?? {};
+}
+
+/**
+ * Pilihan bulan rekap (Laporan sisa, Persetujuan): tautan ke ?periode=, bulan aktif tanpa kueri.
+ * Tidak tampil bila hanya ada satu bulan.
+ */
+export function PilihPeriode({ pilih, nama }) {
+    if (!pilih || pilih.tersedia.length < 2) return null;
+    const dipilih = pilih.kueri?.periode ?? pilih.aktif;
+    return (
+        <nav className="pp" aria-label="Pilih bulan">
+            {pilih.tersedia.map((p) => {
+                const [y, m] = p.split('-').map(Number);
+                return (
+                    <Link key={p} href={route(nama, p === pilih.aktif ? {} : { periode: p })} className={p === dipilih ? 'on' : undefined} aria-current={p === dipilih ? 'page' : undefined} preserveScroll>
+                        {NAMA_BULAN[m - 1]}
+                        {p === pilih.aktif ? <small>aktif</small> : y !== Number(pilih.aktif.slice(0, 4)) ? <small>{y}</small> : null}
+                    </Link>
+                );
+            })}
+        </nav>
     );
 }
 

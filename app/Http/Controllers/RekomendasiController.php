@@ -19,7 +19,7 @@ class RekomendasiController extends Controller
     public function index(Gudang $gudang): Response
     {
         $d = $gudang->semua();
-        $sumber = $gudang->periodeBerjalan();
+        $sumber = $gudang->periodeAktif();
         $tujuan = Siklus::geser($sumber, 1);
         $usul = Siklus::rekomendasi($d, $sumber);
 
@@ -96,7 +96,7 @@ class RekomendasiController extends Controller
                 fn ($i) => isset($d['produk'][$i['produkId']]),
             ));
         }
-        $tujuan = Siklus::geser($gudang->periodeBerjalan(), 1);
+        $tujuan = Siklus::geser($gudang->periodeAktif(), 1);
         $hasil = $gudang->jadikanDraf($tujuan, $tujuan.'-01', $perToko);
         $n = $hasil['dibuat'] + $hasil['diperbarui'];
         $bulan = Siklus::namaBulan($tujuan);

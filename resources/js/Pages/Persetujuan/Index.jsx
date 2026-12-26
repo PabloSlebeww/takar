@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
-import { KepalaHalaman, Kosong } from '@/Components/Takar/Halaman';
+import { KepalaHalaman, Kosong, PilihPeriode, useKueriPeriode } from '@/Components/Takar/Halaman';
 import Segmented from '@/Components/Takar/Segmented';
 import NotaTagihan, { useCetakNota } from '@/Components/Takar/NotaTagihan';
 import AgentMascot from '@/Components/Takar/AgentMascot';
@@ -22,7 +22,8 @@ const ALASAN = [
  * Persetujuan (§6.10 ★ "meja nota"). Kiri: antrean dengan kotak centang. Kanan: nota bertumpuk dengan stempel.
  * Aksi utama: dock "Setujui n tagihan". Menyetujui dari nota: stempel jatuh, kertas bergeser, nota berikutnya maju.
  */
-export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perintah, awal }) {
+export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perintah, awal, pilihPeriode }) {
+    const kp = useKueriPeriode();
     const siapIds = toko.filter((t) => t.status === 'siap').map((t) => t.id);
     const [tab, setTab] = useState('semua');
     const [sel, setSel] = useState(() => (toko.some((t) => t.id === awal) ? awal : (siapIds[0] ?? toko[0]?.id)));
@@ -75,7 +76,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
         const satu = ids.length === 1 ? toko.find((t) => t.id === ids[0]) : null;
         const nx = satu ? berikutnya(satu.id) : undefined;
         const kirim = () =>
-            new Promise((ok) => router.post(route('persetujuan.setujui'), { toko: ids }, { preserveScroll: true, preserveState: true, onFinish: ok }));
+            new Promise((ok) => router.post(route('persetujuan.setujui', kp), { toko: ids }, { preserveScroll: true, preserveState: true, onFinish: ok }));
 
         if (!dariNota || geraknyaDikurangi()) {
             setSibuk(true);
@@ -138,7 +139,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
     if (!adaDraf) {
         return (
             <TakarLayout halaman="persetujuan" judul="Persetujuan">
-                <KepalaHalaman judul="Persetujuan tagihan">Tidak ada tagihan yang terkirim sebelum Ibu menyetujuinya.</KepalaHalaman>
+                <KepalaHalaman judul="Persetujuan tagihan" atas={<PilihPeriode pilih={pilihPeriode} nama="persetujuan.index" />}>Tidak ada tagihan yang terkirim sebelum Ibu menyetujuinya.</KepalaHalaman>
                 <div className="card ps-kos">
                     <AgentMascot size={58} state="idle" />
                     <b>Belum ada draf tagihan {periode.bulan}</b>
@@ -206,7 +207,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                         </a>
                     )}
                     {t.status === 'belum_lapor' && (
-                        <Link className="ib sm rd" href={route('laporan.isi', { toko: t.id, cara: 'foto' })} aria-label={`Isi laporan ${t.nama} dari foto nota`} data-tip="Isi dari foto nota">
+                        <Link className="ib sm rd" href={route('laporan.isi', { toko: t.id, cara: 'foto', ...kp })} aria-label={`Isi laporan ${t.nama} dari foto nota`} data-tip="Isi dari foto nota">
                             <Ikon nama="scan-line" />
                         </Link>
                     )}
@@ -225,6 +226,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
             <div className={sibuk ? 'ps-sibuk' : undefined} onClickCapture={(e) => sibuk && e.target.closest('button,a') && (e.preventDefault(), e.stopPropagation())}>
                 <KepalaHalaman
                     judul="Persetujuan tagihan"
+                    atas={<PilihPeriode pilih={pilihPeriode} nama="persetujuan.index" />}
                     aksi={
                         <Segmented
                             label="Saring tagihan"
@@ -329,7 +331,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                                             <Ikon nama="message-circle" />
                                             Tanyakan ke toko lewat WA
                                         </a>
-                                        <Link className="btn w" href={route('laporan.isi', x.id)}>
+                                        <Link className="btn w" href={route('laporan.isi', { toko: x.id, ...kp })}>
                                             <Ikon nama="pencil" />
                                             Perbaiki laporan
                                         </Link>
@@ -337,7 +339,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                                 )}
                                 {x.status === 'belum_lapor' && (
                                     <>
-                                        <Link className="btn w grow" href={route('laporan.isi', { toko: x.id, cara: 'foto' })}>
+                                        <Link className="btn w grow" href={route('laporan.isi', { toko: x.id, cara: 'foto', ...kp })}>
                                             <Ikon nama="scan-line" />
                                             Isi dari foto nota
                                         </Link>
@@ -560,6 +562,7 @@ function PratinjauWa({ x }) {
 }
 
 function DialogTolak({ t, onTutup, onSelesai }) {
+    const kp = useKueriPeriode();
     const [q, setQ] = useState(null);
     const [lain, setLain] = useState('');
     const [sibuk, setSibuk] = useState(false);
@@ -576,7 +579,7 @@ function DialogTolak({ t, onTutup, onSelesai }) {
     const kirim = () => {
         if (!alasan || !t) return;
         setSibuk(true);
-        router.post(route('persetujuan.tolak', t.id), { alasan }, {
+        router.post(route('persetujuan.tolak', { toko: t.id, ...kp }), { alasan }, {
             preserveScroll: true,
             preserveState: true,
             onSuccess: () => {

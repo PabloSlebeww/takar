@@ -5,7 +5,7 @@ import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import Lembar from '@/Components/Takar/Lembar';
 import { GagalSimpan, Stepper } from '@/Components/Takar/Isian';
-import { KepalaHalaman } from '@/Components/Takar/Halaman';
+import { KepalaHalaman, useKueriPeriode } from '@/Components/Takar/Halaman';
 import Segmented from '@/Components/Takar/Segmented';
 import { geraknyaDikurangi } from '@/lib/format';
 import { useKirimForm } from '@/lib/kirim';
@@ -17,6 +17,7 @@ import { RingkasLaporan, hitungBaris } from './Partials/Ringkas';
  * Kanan: hasil baca agen per baris, stepper sisa/retur. Arahkan ke baris = baris yang sama di nota menyala.
  */
 export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut }) {
+    const kp = useKueriPeriode();
     const produk = useMemo(() => Object.fromEntries(baris.map((b) => [b.produkId, b])), [baris]);
     const [rows, setRows] = useState(() => baca.baris.map((r, i) => ({ ...r, i, fixed: false })));
     const [tampil, setTampil] = useState('baca');
@@ -57,7 +58,7 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
     const simpan = () => {
         if (!siap) return;
         form.transform(() => ({ item, sumber: 'foto' }));
-        kirim(form, 'post', route('laporan.simpan', toko.id), { preserveState: false });
+        kirim(form, 'post', route('laporan.simpan', { toko: toko.id, ...kp }), { preserveState: false });
     };
 
     const catatan = belumDikenali
@@ -72,7 +73,7 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
         <TakarLayout halaman="laporan" judul="Laporan dari foto">
             <KepalaHalaman
                 atas={
-                    <Link href={route('laporan.isi', { toko: toko.id, cara: 'foto' })} className="ph-back">
+                    <Link href={route('laporan.isi', { toko: toko.id, cara: 'foto', ...kp })} className="ph-back">
                         <Ikon nama="arrow-left" />
                         {toko.nama}
                     </Link>
@@ -165,7 +166,7 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
                                 disabled={ulang}
                                 onClick={() => {
                                     setUlang(true);
-                                    router.post(route('laporan.baca-ulang', toko.id), {}, { preserveScroll: true, onFinish: () => setUlang(false) });
+                                    router.post(route('laporan.baca-ulang', { toko: toko.id, ...kp }), {}, { preserveScroll: true, onFinish: () => setUlang(false) });
                                 }}
                             >
                                 <Ikon nama="refresh-ccw" />
@@ -245,7 +246,7 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
                     <div className="rfoot">
                         <small className="fo-note" role="status">{catatan}</small>
                         <div className="fo-act">
-                            <Link href={route('laporan.isi', toko.id)} className="btn gh">
+                            <Link href={route('laporan.isi', { toko: toko.id, ...kp })} className="btn gh">
                                 Isi manual
                             </Link>
                             <button type="button" className="btn ink" disabled={!siap || form.processing} onClick={simpan}>
@@ -261,7 +262,7 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
                 <RingkasLaporan hasil={hasil} periode={periode} lengkap={siap} />
                 {berikut && (
                     <small className="lk-ber">
-                        Setelah ini: <Link href={route('laporan.isi', berikut.id)} className="lnk">{berikut.nama}</Link>
+                        Setelah ini: <Link href={route('laporan.isi', { toko: berikut.id, ...kp })} className="lnk">{berikut.nama}</Link>
                     </small>
                 )}
             </div>

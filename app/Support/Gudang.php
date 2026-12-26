@@ -144,7 +144,7 @@ final class Gudang
                 $saldoLama = $lama['saldoAwal']['item'] ?? [];
                 DB::table('store_opening_stocks')->where('store_id', $id)->delete();
                 foreach ($item as $pid => $q) {
-                    DB::table('store_opening_stocks')->insert(['store_id' => $id, 'product_id' => $this->produkMilik($pid), 'periode' => $this->periodeBerjalan(), 'qty' => $q, 'created_at' => now(), 'updated_at' => now()]);
+                    DB::table('store_opening_stocks')->insert(['store_id' => $id, 'product_id' => $this->produkMilik($pid), 'periode' => $this->bulanKalender(), 'qty' => $q, 'created_at' => now(), 'updated_at' => now()]);
                 }
                 if ($item != $saldoLama) {
                     $tulis = fn ($x) => $x ? array_sum($x).' pcs' : null;
@@ -260,9 +260,72 @@ final class Gudang
         return substr($this->sekarang(), 0, 10);
     }
 
-    public function periodeBerjalan(): string
+    /** Bulan kalender hari ini (YYYY-MM): tujuan kiriman dan titipan awal toko baru. */
+    public function bulanKalender(): string
     {
         return substr($this->hariIni(), 0, 7);
+    }
+
+    /**
+     * Bulan yang sedang direkap: bulan lalu selama urusannya belum selesai (ada kiriman dikirim, dan ada toko
+     * berstok yang belum lapor atau tagihan yang masih draf), selain itu bulan kalender. Dipakai Laporan sisa,
+     * Persetujuan, Beranda, Toko, Produk, Agen, dan usulan kiriman.
+     */
+    public function periodeAktif(): string
+    {
+        $bulan = $this->bulanKalender();
+        $lalu = Siklus::geser($bulan, -1);
+        $d = $this->semua();
+        $adaKirim = (bool) array_filter($d['kiriman'], fn ($k) => $k['status'] === 'dikirim' && Siklus::periode($k['tanggal']) === $lalu);
+        if (! $adaKirim) {
+            return $bulan;
+        }
+        foreach (Siklus::rekap($d, $lalu) as $tid => $r) {
+            if ($r['status'] !== 'kosong' && ! isset($d['laporan'][$tid.'|'.$lalu])) {
+                return $lalu;
+            }
+        }
+        foreach ($d['tagihan'] as $t) {
+            if ($t['periode'] === $lalu && $t['status'] === 'draft') {
+                return $lalu;
+            }
+        }
+
+        return $bulan;
+    }
+
+    /** @return list<string> bulan yang punya kiriman dikirim, terbaru dulu (pilihan bulan di Laporan sisa dan Persetujuan) */
+    public function periodeTersedia(): array
+    {
+        $hasil = array_values(array_unique(array_map(fn ($k) => Siklus::periode($k['tanggal']), array_filter($this->semua()['kiriman'], fn ($k) => $k['status'] === 'dikirim'))));
+        $hasil = array_values(array_unique([...$hasil, $this->periodeAktif()]));
+        rsort($hasil);
+
+        return $hasil;
+    }
+
+    /** Bulan halaman ini: ?periode= yang ada di periodeTersedia (selain itu 404), atau periodeAktif bila tidak diisi. */
+    public function periodeKonteks(): string
+    {
+        $minta = request()->query('periode') ?? request()->input('periode');
+        if ($minta === null || $minta === '') {
+            return $this->periodeAktif();
+        }
+        abort_unless(is_string($minta) && in_array($minta, $this->periodeTersedia(), true), 404);
+
+        return $minta;
+    }
+
+    /** Prop pilihan bulan + kueri yang perlu dibawa tautan dan form halaman itu. */
+    public function pilihPeriode(string $periode): array
+    {
+        $aktif = $this->periodeAktif();
+
+        return [
+            'tersedia' => array_slice($this->periodeTersedia(), 0, 4),
+            'aktif' => $aktif,
+            'kueri' => $periode === $aktif ? (object) [] : ['periode' => $periode],
+        ];
     }
 
     /** Data mentah untuk kalkulator Siklus (baca saja). */
@@ -455,7 +518,7 @@ final class Gudang
     public function mulaiTugas(string $instruksi): array
     {
         $d = $this->semua();
-        $r = AgenTakar::rencana($d, $instruksi, $this->periodeBerjalan());
+        $r = AgenTakar::rencana($d, $instruksi, $this->periodeAktif());
 
         $nomor = $this->transaksi(function () use ($instruksi, $r) {
             $nomor = (int) DB::table('agent_tasks')->where('user_id', $this->uid())->lockForUpdate()->max('nomor') + 1;

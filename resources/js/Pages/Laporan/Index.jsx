@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
-import { KepalaHalaman, Kosong } from '@/Components/Takar/Halaman';
+import { KepalaHalaman, Kosong, PilihPeriode, useKueriPeriode } from '@/Components/Takar/Halaman';
 import { nadaLaku } from '@/Components/Takar/Laku';
 import { ribuan, tanggalPendek } from '@/lib/format';
 
@@ -18,7 +18,7 @@ const URUT = [
  * Atas: kartu Tutup buku (berapa toko beres, hari tersisa, antrian toko yang belum beres).
  * Bawah: rak sisa, satu baris satu toko dan satu kolom satu produk, supaya terlihat barang apa yang tertinggal di mana.
  */
-export default function LaporanIndex({ periode, toko, produk = [], tutup, sorot }) {
+export default function LaporanIndex({ periode, toko, produk = [], tutup, sorot, pilihPeriode }) {
     const { aplikasi } = usePage().props;
     const belum = toko.filter((t) => t.status === 'belum_lapor' || t.status === 'data_kurang');
     const janggal = toko.filter((t) => t.status === 'janggal');
@@ -63,7 +63,7 @@ export default function LaporanIndex({ periode, toko, produk = [], tutup, sorot 
 
     return (
         <TakarLayout halaman="laporan" judul="Laporan sisa">
-            <KepalaHalaman judul="Laporan sisa">Sisa titipan {periode.nama} di tiap toko. Dari angka ini tagihan bulan ini dihitung.</KepalaHalaman>
+            <KepalaHalaman judul="Laporan sisa" atas={<PilihPeriode pilih={pilihPeriode} nama="laporan.index" />}>Sisa titipan {periode.nama} di tiap toko. Dari angka ini tagihan bulan ini dihitung.</KepalaHalaman>
 
             {toko.length === 0 ? (
                 <div className="card">
@@ -180,6 +180,7 @@ function Kalender({ periode, tutup }) {
 
 /** Satu toko di antrian: siapa, apa masalahnya dalam satu kalimat, lalu aksinya. */
 function Antrian({ t, produk, utama, lit }) {
+    const kp = useKueriPeriode();
     const janggal = t.status === 'janggal';
     const nama = Object.fromEntries(produk.map((p) => [p.id, p.namaPendek]));
     const salah = t.item.filter((i) => i.terjual != null && i.terjual < 0).map((i) => nama[i.produkId]);
@@ -205,7 +206,7 @@ function Antrian({ t, produk, utama, lit }) {
             </p>
             <div className="tb-x">
                 {janggal ? (
-                    <Link href={route('laporan.isi', t.id)} className={`btn sm ${utama ? 'ink' : 'w'}`}>
+                    <Link href={route('laporan.isi', { toko: t.id, ...kp })} className={`btn sm ${utama ? 'ink' : 'w'}`}>
                         <Ikon nama="pencil" />
                         Perbaiki
                     </Link>
@@ -216,10 +217,10 @@ function Antrian({ t, produk, utama, lit }) {
                                 <Ikon nama="message-circle" />
                             </a>
                         )}
-                        <Link href={route('laporan.isi', { toko: t.id, cara: 'foto' })} className="ib sm" aria-label={`Isi laporan ${t.nama} dari foto`} data-tip="Dari foto">
+                        <Link href={route('laporan.isi', { toko: t.id, cara: 'foto', ...kp })} className="ib sm" aria-label={`Isi laporan ${t.nama} dari foto`} data-tip="Dari foto">
                             <Ikon nama="camera" />
                         </Link>
-                        <Link href={route('laporan.isi', t.id)} className={`btn sm ${utama ? 'ink' : 'w'}`}>
+                        <Link href={route('laporan.isi', { toko: t.id, ...kp })} className={`btn sm ${utama ? 'ink' : 'w'}`}>
                             <Ikon nama="keyboard" />
                             Isi laporan
                         </Link>
@@ -348,12 +349,13 @@ function Rak({ rak, produk, total, persen, periode, urut, setUrut, lihat }) {
 }
 
 function BarisRak({ t, produk, lit }) {
+    const kp = useKueriPeriode();
     const janggal = t.status === 'janggal';
     const isi = Object.fromEntries(t.item.map((i) => [i.produkId, i]));
     const kunci = KUNCI[t.tagihan];
     return (
         <div className={`lr-r ${janggal ? 'bad' : ''} ${lit ? 'lit' : ''}`} role="row" id={`lapor-${t.id}`}>
-            <Link href={route('laporan.isi', t.id)} className="lr-hit" aria-label={`${kunci ? 'Lihat' : 'Buka'} laporan ${t.nama}`} />
+            <Link href={route('laporan.isi', { toko: t.id, ...kp })} className="lr-hit" aria-label={`${kunci ? 'Lihat' : 'Buka'} laporan ${t.nama}`} />
             <span role="rowheader" className="lr-w">
                 <b>{t.nama}</b>
                 <small>{t.area}</small>

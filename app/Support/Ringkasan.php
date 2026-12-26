@@ -13,7 +13,7 @@ final class Ringkasan
     /** Periode yang sedang direkap: bulan berjalan. */
     public function periode(): string
     {
-        return $this->gudang->periodeBerjalan();
+        return $this->gudang->periodeAktif();
     }
 
     /** @return array<int,array{rekap:array,tagihan:?array,status:string}> kunci id toko */

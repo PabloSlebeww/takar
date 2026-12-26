@@ -21,7 +21,7 @@ class PersetujuanController extends Controller
     public function index(Request $request): Response
     {
         $d = $this->gudang->semua();
-        $periode = $this->gudang->periodeBerjalan();
+        $periode = $this->gudang->periodeKonteks();
         $usaha = $d['pengaturan']['usaha'];
         $bulan = Siklus::namaBulan($periode);
         $toko = [];
@@ -57,6 +57,7 @@ class PersetujuanController extends Controller
 
         return Inertia::render('Persetujuan/Index', [
             'periode' => ['kode' => $periode, 'nama' => Siklus::namaPeriode($periode), 'bulan' => $bulan],
+            'pilihPeriode' => $this->gudang->pilihPeriode($periode),
             'toko' => $toko,
             'adaDraf' => $adaDraf,
             'tugas' => $tugas ? ['id' => $tugas['id'], 'status' => $tugas['status']] : null,
@@ -69,7 +70,7 @@ class PersetujuanController extends Controller
     public function setujui(Request $request): RedirectResponse
     {
         $isi = $request->validate(['toko' => ['required', 'array', 'min:1'], 'toko.*' => ['integer']]);
-        $periode = $this->gudang->periodeBerjalan();
+        $periode = $this->gudang->periodeKonteks();
         $ubah = $this->gudang->ubahStatusTagihan(array_map(fn ($t) => [(int) $t, $periode], $isi['toko']), 'approved');
         $d = $this->gudang->semua();
         $pesan = count($ubah) === 1
@@ -82,7 +83,7 @@ class PersetujuanController extends Controller
     public function tolak(Request $request, int $toko): RedirectResponse
     {
         $isi = $request->validate(['alasan' => ['required', 'string', 'max:200']], ['alasan.required' => 'Pilih atau tulis alasannya.']);
-        $ubah = $this->gudang->ubahStatusTagihan([[$toko, $this->gudang->periodeBerjalan()]], 'rejected', trim($isi['alasan']));
+        $ubah = $this->gudang->ubahStatusTagihan([[$toko, $this->gudang->periodeKonteks()]], 'rejected', trim($isi['alasan']));
 
         return back()->with('toast', $ubah ? 'Tagihan '.$this->gudang->cariToko($toko)['nama'].' ditolak, tercatat di riwayat' : 'Tagihan ini sudah diputuskan.');
     }
