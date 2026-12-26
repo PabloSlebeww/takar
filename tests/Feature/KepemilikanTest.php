@@ -61,8 +61,8 @@ class KepemilikanTest extends TestCase
 
     public function test_foto_nota_akun_lain_404(): void
     {
-        Storage::fake('local');
-        Storage::disk('local')->put('laporan-foto/nota-a.jpg', 'gambar');
+        Storage::fake('laporan');
+        Storage::disk('laporan')->put('nota-a.jpg', 'gambar');
         DB::table('stock_reports')->where('user_id', $this->a->id)->limit(1)->update(['foto_path' => 'nota-a.jpg']);
 
         $this->actingAs($this->a)->get(route('laporan.berkas', 'nota-a.jpg'))->assertOk();
@@ -71,8 +71,8 @@ class KepemilikanTest extends TestCase
 
     public function test_nama_berkas_unggahan_sendiri_tidak_membuka_foto_akun_lain(): void
     {
-        Storage::fake('local');
-        Storage::disk('local')->put('laporan-foto/rahasia-a.jpg', 'gambar');
+        Storage::fake('laporan');
+        Storage::disk('laporan')->put('rahasia-a.jpg', 'gambar');
         DB::table('stock_reports')->where('user_id', $this->a->id)->limit(1)->update(['foto_path' => 'rahasia-a.jpg']);
         $tokoB = collect(Siklus::rekap(Gudang::untuk($this->b)->semua(), '2026-12'))->firstWhere('status', 'belum_lapor')['tokoId'];
 

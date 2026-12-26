@@ -47,6 +47,28 @@ return [
             'report' => false,
         ],
 
+        // Foto nota laporan sisa: privat, dibuka hanya lewat rute laporan.berkas setelah cek pemilik.
+        // Dev: folder lokal. Production (FILESYSTEM_LAPORAN=s3): bucket Cloudflare R2 tanpa URL publik.
+        'laporan' => env('FILESYSTEM_LAPORAN', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION', 'auto'),
+            'bucket' => env('AWS_BUCKET'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', true),
+            'root' => 'laporan-foto',
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => true,
+        ] : [
+            'driver' => 'local',
+            'root' => storage_path('app/private/laporan-foto'),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

@@ -1,0 +1,81 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Support\Gudang;
+use App\Support\Siklus;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use League\Flysystem\UnableToWriteFile;
+use Mockery;
+use Tests\PakaiDataContoh;
+use Tests\SegarkanDatabase;
+use Tests\TestCase;
+
+/** Foto nota di disk `laporan` (lokal di dev, R2 privat di production), dibuka hanya oleh pemiliknya. */
+class FotoPrivatTest extends TestCase
+{
+    use PakaiDataContoh, SegarkanDatabase;
+
+    private User $u;
+
+    private int $toko;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->u = $this->masukDenganDataContoh();
+        $this->toko = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2026-12'))->firstWhere('status', 'belum_lapor')['tokoId'];
+    }
+
+    public function test_disk_laporan_privat_dan_terpisah(): void
+    {
+        $this->assertSame('local', config('filesystems.disks.laporan.driver'));
+        $this->assertSame(storage_path('app/private/laporan-foto'), config('filesystems.disks.laporan.root'));
+        $this->assertSame('private', config('filesystems.disks.laporan.visibility'));
+        $this->assertTrue(config('filesystems.disks.laporan.throw'));
+    }
+
+    public function test_unggah_menyimpan_di_disk_laporan_lalu_foto_path_di_laporan(): void
+    {
+        Storage::fake('laporan');
+        $this->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect();
+        $nama = session('takar.foto.'.$this->toko)['berkas'];
+        Storage::disk('laporan')->assertExists($nama);
+        $this->get(route('laporan.berkas', $nama))->assertOk();
+
+        $belum = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2026-12'))->firstWhere('tokoId', $this->toko);
+        $isi = collect($belum['baris'])->mapWithKeys(fn ($b) => [$b['produkId'] => ['sisa' => 0, 'retur' => 0]])->all();
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $isi, 'sumber' => 'foto'])->assertRedirect();
+
+        $this->assertSame($nama, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->value('foto_path'));
+    }
+
+    public function test_akun_lain_tidak_bisa_membuka_foto(): void
+    {
+        Storage::fake('laporan');
+        Storage::disk('laporan')->put('nota-u.jpg', 'gambar');
+        DB::table('stock_reports')->where('user_id', $this->u->id)->limit(1)->update(['foto_path' => 'nota-u.jpg']);
+        $this->get(route('laporan.berkas', 'nota-u.jpg'))->assertOk();
+
+        $this->actingAs(User::factory()->create(['is_demo' => true]))->get(route('laporan.berkas', 'nota-u.jpg'))->assertNotFound();
+    }
+
+    public function test_bucket_tidak_bisa_dihubungi_saat_unggah(): void
+    {
+        $rusak = Mockery::mock(FilesystemAdapter::class);
+        $rusak->shouldReceive('putFileAs')->andThrow(UnableToWriteFile::atLocation('x.jpg', 'koneksi terputus'));
+        Storage::set('laporan', $rusak);
+        $sebelum = DB::table('stock_reports')->count();
+
+        $this->from(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
+            ->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])
+            ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
+            ->assertSessionHasErrors(['foto' => 'Foto belum bisa disimpan. Coba lagi.']);
+        $this->assertNull(session('takar.foto.'.$this->toko));
+        $this->assertSame($sebelum, DB::table('stock_reports')->count());
+    }
+}

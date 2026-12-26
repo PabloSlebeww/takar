@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
  */
 final class HapusData
 {
-    public const DISK_FOTO = 'local';
+    public const DISK_FOTO = \App\Http\Controllers\LaporanController::DISK;
 
     public static function akun(User $user): void
     {
@@ -33,7 +33,7 @@ final class HapusData
         });
 
         foreach ($foto as $berkas) {
-            Storage::disk(self::DISK_FOTO)->delete('laporan-foto/'.$berkas);
+            Storage::disk(self::DISK_FOTO)->delete($berkas);
         }
     }
 }

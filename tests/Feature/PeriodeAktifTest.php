@@ -80,7 +80,7 @@ class PeriodeAktifTest extends TestCase
 
     public function test_alur_foto_bulan_pilihan_tetap_di_bulan_itu(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('laporan');
         $toko = $this->selesaikanDesember(tolakSatu: true);
         $this->assertSame('2027-01', Gudang::untuk($this->u)->periodeAktif());
 

@@ -97,13 +97,13 @@ class DemoTest extends TestCase
 
     public function test_bersihkan_demo_lebih_dari_tujuh_hari(): void
     {
-        Storage::fake('local');
+        Storage::fake('laporan');
         $lama = User::factory()->create(['is_demo' => true, 'created_at' => now()->subDays(8)]);
         $baru = User::factory()->create(['is_demo' => true, 'created_at' => now()->subDay()]);
         $biasa = User::factory()->create(['created_at' => now()->subDays(30)]);
         foreach ([$lama, $baru] as $u) {
             IsiDemo::isi($u, now());
-            Storage::disk('local')->put('laporan-foto/foto-'.$u->id.'.jpg', 'x');
+            Storage::disk('laporan')->put('foto-'.$u->id.'.jpg', 'x');
             DB::table('stock_reports')->where('user_id', $u->id)->limit(1)->update(['foto_path' => 'foto-'.$u->id.'.jpg']);
         }
 
@@ -112,10 +112,10 @@ class DemoTest extends TestCase
         $this->assertNull(User::find($lama->id));
         $this->assertSame(0, DB::table('stores')->where('user_id', $lama->id)->count());
         $this->assertSame(0, DB::table('products')->where('user_id', $lama->id)->count());
-        Storage::disk('local')->assertMissing('laporan-foto/foto-'.$lama->id.'.jpg');
+        Storage::disk('laporan')->assertMissing('foto-'.$lama->id.'.jpg');
         $this->assertNotNull(User::find($baru->id));
         $this->assertCount(15, Gudang::untuk($baru)->toko());
-        Storage::disk('local')->assertExists('laporan-foto/foto-'.$baru->id.'.jpg');
+        Storage::disk('laporan')->assertExists('foto-'.$baru->id.'.jpg');
         $this->assertNotNull(User::find($biasa->id));
     }
 

@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class LaporanController extends Controller
 {
-    private const DISK = 'local';
+    public const DISK = 'laporan';
 
     public function __construct(private readonly Gudang $gudang) {}
 
@@ -140,7 +140,15 @@ class LaporanController extends Controller
         ]);
         $berkas = $request->file('foto');
         $nama = Str::uuid().'.'.$berkas->extension();
-        $berkas->storeAs('laporan-foto', $nama, self::DISK);
+        try {
+            $tersimpan = $berkas->storeAs('', $nama, self::DISK);
+        } catch (\League\Flysystem\FilesystemException $e) {
+            report($e);
+            $tersimpan = false;
+        }
+        if ($tersimpan === false) {
+            return back()->withErrors(['foto' => 'Foto belum bisa disimpan. Coba lagi.']);
+        }
         $periode = $dasar['periode']['kode'];
         session()->put('takar.foto.'.$toko, ['berkas' => $nama, 'nama' => $berkas->getClientOriginalName(), 'ulang' => 0, 'periode' => $periode]);
 
@@ -188,9 +196,9 @@ class LaporanController extends Controller
         // Hanya nama simpanan yang dibuat server untuk unggahan sesi ini, bukan nilai sesi lain (nama asli berkas, input lama).
         $milik = collect(session('takar.foto', []))->pluck('berkas')->contains($berkas)
             || collect($this->gudang->semua()['laporan'])->contains(fn ($l) => ($l['foto'] ?? null) === $berkas);
-        abort_unless($milik && Storage::disk(self::DISK)->exists('laporan-foto/'.$berkas), 404);
+        abort_unless($milik && Storage::disk(self::DISK)->exists($berkas), 404);
 
-        return Storage::disk(self::DISK)->response('laporan-foto/'.$berkas, null, ['Cache-Control' => 'private, max-age=3600']);
+        return Storage::disk(self::DISK)->response($berkas, null, ['Cache-Control' => 'private, max-age=3600']);
     }
 
     /** Hari terakhir periode dan sisa harinya dari hari ini; null untuk bulan yang sudah lewat (tidak ada hitung mundur). */
