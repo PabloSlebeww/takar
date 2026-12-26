@@ -15,7 +15,8 @@ export default function KartuPenjualanProduk({ produk }) {
     // Mode untung: tinggi batang = besar untung atau rugi; modal kosong digambar batang putus-putus (bukan dianggap 0 atau untung penuh).
     const nilai = (p) => (mode === 'rupiah' ? p.rupiah : mode === 'untung' ? Math.abs(p.untung ?? 0) : p.terjual);
     const kelasBar = (p) => (mode !== 'untung' ? '' : p.untung == null ? 'kos' : p.untung < 0 ? 'rugi' : '');
-    const [pilih, setPilih] = useState(() => produk.reduce((a, p) => (p.rupiah > a.rupiah ? p : a), produk[0]).id);
+    const terlaris = () => produk.reduce((a, p) => (p.rupiah > a.rupiah ? p : a), produk[0]);
+    const [pilih, setPilih] = useState(() => terlaris().id);
     const [tipOn, setTipOn] = useState(false);
     const colsRef = useRef(null);
     const tipRef = useRef(null);
@@ -25,7 +26,8 @@ export default function KartuPenjualanProduk({ produk }) {
     const tertinggi = Math.max(...persen);
     const terendah = Math.min(...persen);
     const posisi = (f) => `calc(${f} * (100% - 28px) + 28px)`;
-    const aktif = produk.find((p) => p.id === pilih);
+    // Produk terpilih bisa hilang bila data diganti tanpa memasang ulang kartu; kembali ke yang terlaris.
+    const aktif = produk.find((p) => p.id === pilih) ?? terlaris();
 
     // Tooltip mengikuti batang terpilih dan tidak keluar dari tepi kartu.
     useLayoutEffect(() => {

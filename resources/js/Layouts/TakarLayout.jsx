@@ -661,7 +661,8 @@ function MenuAkun({ lengkap = false }) {
                 sibuk={sibuk}
                 onAksi={() => {
                     setSibuk(true);
-                    router.post(route('demo.ulang'), {}, { onFinish: () => { setSibuk(false); setUlang(false); } });
+                    // Semua data diganti (ID baru): jangan pertahankan state halaman, atau komponen memegang ID yang sudah hilang.
+                    router.post(route('demo.ulang'), {}, { preserveState: false, onFinish: () => { setSibuk(false); setUlang(false); } });
                 }}
             >
                 Semua perubahan di akun demo ini dihapus dan data contoh dipasang lagi seperti saat pertama dibuka.
