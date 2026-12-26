@@ -1,5 +1,5 @@
 import AgentMascot from '@/Components/Takar/AgentMascot';
-import Ikon from '@/Components/Takar/Ikon';
+import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { Link } from '@inertiajs/react';
 
 const IKON = { ok: 'check', janggal: 'triangle-alert', turun: 'trending-down' };
@@ -7,6 +7,9 @@ const IKON = { ok: 'check', janggal: 'triangle-alert', turun: 'trending-down' };
 /** Kartu Agen (§4.8, ref 7 "Your Report"): hasil tugas terakhir agen dan jalan ke persetujuan. */
 export default function KartuAgen({ agen }) {
     const menunggu = agen.menunggu;
+    // Dua baris tetap: nama toko pertama (boleh terpotong), lalu "dan 11 toko lain" (tidak pernah terpotong).
+    const pertama = agen.antre?.[0]?.nama;
+    const sisa = menunggu - 1;
 
     return (
         <section className="card dark col agm b-ag" aria-labelledby="judul-agen">
@@ -26,11 +29,24 @@ export default function KartuAgen({ agen }) {
                 {agen.catatan.map((c) => (
                     <li key={c.teks} className={c.jenis === 'janggal' ? 'w' : undefined}>
                         <Ikon nama={IKON[c.jenis]} aria-hidden="true" />
-                        {c.teks}
+                        <span>{c.teks}</span>
                     </li>
                 ))}
             </ul>
-            <h3>{menunggu ? `${menunggu} tagihan menunggu Ibu` : 'Semua tagihan sudah diputuskan'}</h3>
+            <h3>{menunggu ? 'Menunggu persetujuan Ibu' : 'Semua tagihan sudah diputuskan'}</h3>
+            {menunggu > 0 && pertama && (
+                <div className="agm-q">
+                    <span className="agm-tum" aria-hidden="true">
+                        {agen.antre.map((t) => (
+                            <AvatarToko key={t.id} />
+                        ))}
+                    </span>
+                    <p>
+                        <b>{pertama}</b>
+                        {sisa > 0 && <span>dan {sisa} toko lain</span>}
+                    </p>
+                </div>
+            )}
             <div className="agm-m">
                 <small>
                     Tugas #{agen.tugasId} · {agen.langkahTerpakai} dari {agen.batasLangkah} langkah

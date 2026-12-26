@@ -937,7 +937,7 @@ button.jw{cursor:pointer}button.jw svg.lucide:last-child{width:14px;height:14px;
 .stage.k3.kn .kp{width:22px;height:22px;font-size:9px;margin:-31px 0 0 -11px}
 .stage.k3.kn~* .k3hint,.stage.k3.kn .k3hint{display:none}
 @media (min-width:640px){.stage.k3.kn .lanes{display:flex;justify-content:space-between}.stage.k3.kn .ln[data-ln="1"]{grid-column:auto}}
-/* ═══ Kiriman: meja packing di Dapur Bu Rina. Satu peti per toko; tumpukan pak di peti mengikuti jumlah Januari (1 pak = 5 pcs).
+/* ═══ Kiriman: meja packing di Dapur Naffy. Satu peti per toko; tumpukan pak di peti mengikuti jumlah Januari (1 pak = 5 pcs).
    Adegan dapur sendiri, sengaja beda dari pulau Agen: lantai dan dinding melewati tepi, label peti berbentuk tanda gantung, bukan pin bulat.
    Tanpa WebGL, gagal memuat three.js, atau di luar jaringan → kisi peti 2D dari data yang sama. ═══ */
 .kcol{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -1137,7 +1137,7 @@ main[data-screen=agen]{container-type:inline-size}@container (max-width:899.98px
   <header class="top">
     <div class="brand">
       <span class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="3" y="13" width="4.4" height="8" rx="2.2" fill="#fff"/><rect x="9.8" y="8.5" width="4.4" height="12.5" rx="2.2" fill="#fff"/><rect x="16.6" y="3" width="4.4" height="18" rx="2.2" fill="#8FA9FF"/></svg></span>
-      <div><b>Takar</b><small>Keripik &amp; Kue Rina</small></div>
+      <div><b>Takar</b><small>Keripik &amp; Kue Naffy</small></div>
     </div>
     <nav class="tnav" aria-label="Menu utama">
       <a href="#beranda" data-nav="beranda">Beranda</a>
@@ -1151,13 +1151,13 @@ main[data-screen=agen]{container-type:inline-size}@container (max-width:899.98px
       <div class="date"><b>28</b>Senin, Des 2026</div>
       <button class="ib" aria-label="Cari toko atau tagihan" data-cmdk data-tip="Cari (Ctrl K)"><i data-lucide="search"></i></button>
       <button class="ib dot bell" aria-label="Notifikasi, 3 baru" data-pop="notif" aria-haspopup="dialog" aria-expanded="false" data-tip="Notifikasi"><i data-lucide="bell"></i></button>
-      <button class="me" aria-label="Akun Bu Rina" data-pop="umenu" aria-haspopup="menu" aria-expanded="false"><span class="av a">BR</span><div><b>Bu Rina</b><small>Pemilik</small></div><i data-lucide="chevron-down" style="width:16px;height:16px;color:var(--ink3)"></i></button>
+      <button class="me" aria-label="Akun Naffy" data-pop="umenu" aria-haspopup="menu" aria-expanded="false"><span class="av a">N</span><div><b>Naffy</b><small>Pemilik</small></div><i data-lucide="chevron-down" style="width:16px;height:16px;color:var(--ink3)"></i></button>
     </div>
   </header>
   <header class="mtop">
     <span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="13" width="4.4" height="8" rx="2.2" fill="#fff"/><rect x="9.8" y="8.5" width="4.4" height="12.5" rx="2.2" fill="#fff"/><rect x="16.6" y="3" width="4.4" height="18" rx="2.2" fill="#8FA9FF"/></svg></span>
     <div><b>Takar</b><small id="mcrumb">Beranda</small></div>
-    <div class="r"><button class="ib" aria-label="Cari toko atau tagihan" data-cmdk><i data-lucide="search"></i></button><button class="ib dot bell" aria-label="Notifikasi, 3 baru" data-pop="notif" aria-haspopup="dialog" aria-expanded="false"><i data-lucide="bell"></i></button><button class="me" aria-label="Akun Bu Rina" data-pop="umenu" aria-haspopup="menu" aria-expanded="false" style="padding:4px"><span class="av a">BR</span></button></div>
+    <div class="r"><button class="ib" aria-label="Cari toko atau tagihan" data-cmdk><i data-lucide="search"></i></button><button class="ib dot bell" aria-label="Notifikasi, 3 baru" data-pop="notif" aria-haspopup="dialog" aria-expanded="false"><i data-lucide="bell"></i></button><button class="me" aria-label="Akun Naffy" data-pop="umenu" aria-haspopup="menu" aria-expanded="false" style="padding:4px"><span class="av a">N</span></button></div>
   </header>
 
   <div class="main">
@@ -1165,7 +1165,7 @@ main[data-screen=agen]{container-type:inline-size}@container (max-width:899.98px
     <main data-screen="beranda">
       <div class="hero">
         <div>
-          <h1>Selamat siang, Bu Rina</h1>
+          <h1>Selamat siang, Naffy</h1>
           <p>Desember hampir selesai. Ini yang perlu Ibu tahu hari ini.</p>
           <div class="act"><a class="btn ink" href="#agen" data-run><span data-bot="20"></span>Rekap dan tagih</a><a class="btn w" href="#foto"><i data-lucide="scan-line"></i>Isi laporan sisa</a></div>
         </div>
@@ -1358,7 +1358,7 @@ main[data-screen=agen]{container-type:inline-size}@container (max-width:899.98px
   <div class="cft"><span><kbd>↑</kbd><kbd>↓</kbd>pilih</span><span><kbd>Enter</kbd>buka</span><span class="h-m"><kbd>Ctrl</kbd><kbd>K</kbd>buka dan tutup</span></div>
 </dialog>
 <div class="pop" id="umenu" role="menu" aria-label="Akun" hidden>
-  <div class="mhd"><span class="av a">BR</span><div><b>Bu Rina</b><small>Keripik &amp; Kue Rina · Pemilik</small></div></div>
+  <div class="mhd"><span class="av a">N</span><div><b>Naffy</b><small>Keripik &amp; Kue Naffy · Pemilik</small></div></div>
   <div class="msep"></div>
   <a class="mi" role="menuitem" href="#tagihan"><i data-lucide="receipt-text"></i>Tagihan</a>
   <a class="mi" role="menuitem" href="#rekomendasi"><i data-lucide="motorbike"></i>Kiriman berikutnya</a>
@@ -1440,9 +1440,9 @@ function tasks(){const t=[];
   S.forEach((x,i)=>{
     if(x.st=='tahan')t.push({k:'janggal',x,ic:'scale',h:'Periksa selisih',m:'Sisa + retur 62, kiriman 55',mi:'triangle-alert',s:'Ditahan',d:'w',href:'#persetujuan',pick:i});
     if(x.st=='belum')t.push(i==2?{k:'belum',x,ic:'scan-line',h:'Cek foto nota',m:'Foto masuk hari ini, 09.12',mi:'calendar',s:'Belum lapor',d:'n',href:'#foto'}
-      :{k:'belum',x,ic:'message-circle',h:'Minta laporan sisa',m:'Terakhir lapor 28 Nov',mi:'calendar',s:'Belum lapor',d:'n',href:waLink(i,`Halo ${x.n}, boleh minta laporan sisa titipan Desember? Terima kasih. Bu Rina`),ext:1})});
+      :{k:'belum',x,ic:'message-circle',h:'Minta laporan sisa',m:'Terakhir lapor 28 Nov',mi:'calendar',s:'Belum lapor',d:'n',href:waLink(i,`Halo ${x.n}, boleh minta laporan sisa titipan Desember? Terima kasih. Naffy`),ext:1})});
   /* Beranda cukup satu tugas telat (yang paling lama); sisanya ada di Tagihan */
-  tgOpen().filter(v=>v.st=='telat').sort((a,b)=>b.late-a.late).slice(0,1).forEach(v=>{const p=perOf(v.per);t.push({k:'telat',x:{n:S[v.i].n,a:S[v.i].a,st:'siap'},ic:'hourglass',h:`Tagih ulang ${p.n}`,m:`${rp(v.amt)} · telat ${v.late} hari`,mi:'clock',s:'Telat bayar',d:'',href:waLink(v.i,`Halo, mengingatkan tagihan titipan ${p.n} dari Bu Rina sebesar ${rp(v.amt)}. Terima kasih.`),ext:1})});
+  tgOpen().filter(v=>v.st=='telat').sort((a,b)=>b.late-a.late).slice(0,1).forEach(v=>{const p=perOf(v.per);t.push({k:'telat',x:{n:S[v.i].n,a:S[v.i].a,st:'siap'},ic:'hourglass',h:`Tagih ulang ${p.n}`,m:`${rp(v.amt)} · telat ${v.late} hari`,mi:'clock',s:'Telat bayar',d:'',href:waLink(v.i,`Halo, mengingatkan tagihan titipan ${p.n} dari Naffy sebesar ${rp(v.amt)}. Terima kasih.`),ext:1})});
   const O={janggal:0,belum:1,telat:2};return t.sort((a,b)=>O[a.k]-O[b.k])}
 function renderTasks(){
   const all=tasks(),cntK=k=>k=='semua'?all.length:all.filter(o=>o.k==k).length;if(!cntK(tf))tf='semua';
@@ -1742,9 +1742,9 @@ function renderFind(){const f=$('find');
   const out=S.map((x,i)=>({x,i})).filter(({x,i})=>(x.st=='tahan'||x.st=='belum')&&(done>=4||vis.has(i)));fN=out.length;if(!running&&!out.length&&done<1)fSeen.clear();
   if(agErr>=0&&!out.length){f.innerHTML=`<div class="emp sm">${bot(28,'warn')}<span>Belum ada temuan. Agen berhenti sebelum selesai memeriksa selisih.</span></div>`;return}
   if(!out.length&&done<4){fSeen.clear();f.innerHTML=`<div class="emp sm">${bot(28,'work')}<span>Agen sedang memeriksa toko satu per satu.<br>Temuan muncul di sini.</span></div>`;shown=done;return}
-  const act=(x,i)=>x.st=='tahan'?`<a class="ib sm rd" target="_blank" rel="noopener" href="${waLink(i,`Halo ${x.n}, laporan sisa Desember sepertinya belum cocok (sisa + retur 62, kiriman 55). Boleh dicek lagi? Terima kasih. Bu Rina`)}" aria-label="Tanyakan ke ${x.n} lewat WA" data-tip="Tanyakan lewat WA">${ico('message-circle')}</a>`
+  const act=(x,i)=>x.st=='tahan'?`<a class="ib sm rd" target="_blank" rel="noopener" href="${waLink(i,`Halo ${x.n}, laporan sisa Desember sepertinya belum cocok (sisa + retur 62, kiriman 55). Boleh dicek lagi? Terima kasih. Naffy`)}" aria-label="Tanyakan ke ${x.n} lewat WA" data-tip="Tanyakan lewat WA">${ico('message-circle')}</a>`
     :i==2?`<a class="ib sm rd" href="#foto" aria-label="Isi laporan ${x.n} dari foto nota" data-tip="Isi dari foto nota">${ico('scan-line')}</a>`
-    :`<a class="ib sm rd" target="_blank" rel="noopener" href="${waLink(i,`Halo ${x.n}, boleh minta laporan sisa titipan Desember? Terima kasih. Bu Rina`)}" aria-label="Minta laporan ${x.n} lewat WA" data-tip="Minta laporan lewat WA">${ico('message-circle')}</a>`;
+    :`<a class="ib sm rd" target="_blank" rel="noopener" href="${waLink(i,`Halo ${x.n}, boleh minta laporan sisa titipan Desember? Terima kasih. Naffy`)}" aria-label="Minta laporan ${x.n} lewat WA" data-tip="Minta laporan lewat WA">${ico('message-circle')}</a>`;
   f.innerHTML=`${done>=6?`<div class="note ${shown<6?'fade':''}">${bot(28,'idle',{fill:1})}<div class="bub2"><b>Catatan agen</b>Sebagian besar toko laku seperti biasa. Toko Sumber Rejeki sepi tiga bulan berturut-turut, mungkin kiriman Januari perlu dikurangi. <a href="#rekomendasi">Lihat usulan kiriman</a></div></div>`:''}
     ${out.length?`<div class="xh ${fSeen.size?'':'fade'}">Tidak ikut ditagih<span class="pl bad">${out.length} toko</span></div><div class="xl">${out.map(({x,i})=>`<div class="xr ${fSeen.has(i)?'':'fade'}"><span class="av ${avc(x)}" style="width:30px;height:30px;font-size:11px">${SHOP}</span><div><b>${x.n}</b><small>${x.st=='tahan'?'Selisih janggal, tagihan ditahan':'Belum lapor, stok tidak dianggap 0'}</small></div>${act(x,i)}</div>`).join('')}</div>`:''}`;out.forEach(({i})=>fSeen.add(i));shown=done}
 /* tur per toko: maskot mengunjungi toko satu per satu (tayangan ulang hasil pemeriksaan; agen sungguhan memeriksa serentak).
@@ -1783,7 +1783,7 @@ let ckJust=null,apBusy=false,apIn=false,apFt=0;
 const inTab=x=>tab=='semua'||(tab=='siap'&&['siap','ok','kirim','tolak'].includes(x.st))||(tab=='tahan'&&x.st=='tahan')||(tab=='belum'&&x.st=='belum');
 const dockOn=()=>S.some(x=>x.st=='siap');
 const nextSiap=i=>{const s=S.map((x,k)=>k).filter(k=>S[k].st=='siap'&&k!=i);return s.find(k=>k>i)??s[0]};
-const waTag=i=>`https://wa.me/6281200000${100+i}?text=${encodeURIComponent(`Halo ${S[i].n}, tagihan titipan Desember 2026 dari Bu Rina: ${rp(tot(S[i]))} (${pcs(S[i])} pcs). Terima kasih.`)}`;
+const waTag=i=>`https://wa.me/6281200000${100+i}?text=${encodeURIComponent(`Halo ${S[i].n}, tagihan titipan Desember 2026 dari Naffy: ${rp(tot(S[i]))} (${pcs(S[i])} pcs). Terima kasih.`)}`;
 const busy=(el,on)=>on?el.setAttribute('aria-busy','true'):el.removeAttribute('aria-busy');
 const sk=(w,h,r)=>`<i class="sk" style="width:${w};height:${h}px${r?`;border-radius:${r}`:''}"></i>`;
 const alertBox=(t,d,k)=>`<div class="alert" role="alert">${ico('triangle-alert')}<div><b>${t}</b>${d}</div><button class="btn w sm" data-retry="${k}">${ico('rotate-ccw')}Coba lagi</button></div>`;
@@ -1802,7 +1802,7 @@ function renderAp(){
   const row=({x,i})=>{let ak='';
     if(x.st=='siap')ak=`<button class="ib sm rd no q" data-rej="${i}" aria-label="Tolak ${x.n}">${ico('x')}</button><button class="ib sm rd ink q" data-ok="${i}" aria-label="Setujui ${x.n}">${ico('check')}</button>`;
     else if(x.st=='ok')ak=`<a class="ib sm rd" data-wa="${i}" target="_blank" rel="noopener" href="${waTag(i)}" aria-label="Kirim tagihan ${x.n} lewat WA" data-tip="Kirim lewat WA">${ico('message-circle')}</a>`;
-    else if(x.st=='belum')ak=i==2?`<a class="ib sm rd" href="#foto" aria-label="Isi laporan ${x.n} dari foto nota" data-tip="Isi dari foto nota">${ico('scan-line')}</a>`:`<a class="ib sm rd" target="_blank" rel="noopener" href="${waLink(i,`Halo ${x.n}, boleh minta laporan sisa titipan Desember? Terima kasih. Bu Rina`)}" aria-label="Minta laporan ${x.n} lewat WA" data-tip="Minta laporan lewat WA">${ico('message-circle')}</a>`;
+    else if(x.st=='belum')ak=i==2?`<a class="ib sm rd" href="#foto" aria-label="Isi laporan ${x.n} dari foto nota" data-tip="Isi dari foto nota">${ico('scan-line')}</a>`:`<a class="ib sm rd" target="_blank" rel="noopener" href="${waLink(i,`Halo ${x.n}, boleh minta laporan sisa titipan Desember? Terima kasih. Naffy`)}" aria-label="Minta laporan ${x.n} lewat WA" data-tip="Minta laporan lewat WA">${ico('message-circle')}</a>`;
     else if(x.st=='tahan')ak=`<button class="ib sm rd" data-sel="${i}" aria-label="Periksa ${x.n}" data-tip="Periksa">${ico('search')}</button>`;
     const sub=x.st=='tahan'?'Selisih janggal':x.st=='belum'?'Belum lapor':x.st=='tolak'?'Ditolak: '+(x.reason||''):x.st=='ok'?'Disetujui, belum dikirim':x.st=='kirim'?'Terkirim lewat WA':x.a;
     return `<div class="tr ${i==sel?'pick':''} ${x.st=='tolak'?'rejd':''}" data-sel="${i}"><button class="ck ${x.st=='siap'&&checked.has(i)?'on':''} ${i===ckJust?'just':''}" data-ck="${i}" role="checkbox" aria-checked="${x.st=='siap'&&checked.has(i)}" aria-label="Pilih ${x.n}" ${x.st!='siap'?'disabled':''}>${CKS}</button>
@@ -1822,13 +1822,13 @@ function renderAp(){
   icons()}
 function renderRcpt(){const x=S[sel],w=$('rcpt'),prim=!dockOn();
   const head=notaHead(x.n,x.a,`DES-2026-${String(sel+1).padStart(2,'0')}`,'Desember 2026');
-  if(!x.s){const act=x.st=='tahan'?`<a class="btn w grow" target="_blank" rel="noopener" href="${waLink(sel,`Halo ${x.n}, laporan sisa Desember sepertinya belum cocok (sisa + retur 62, kiriman 55). Boleh dicek lagi? Terima kasih. Bu Rina`)}">${ico('message-circle')}Tanyakan ke toko lewat WA</a>`
-      :sel==2?`<a class="btn w grow" href="#foto">${ico('scan-line')}Isi dari foto nota</a>`:`<a class="btn w grow" target="_blank" rel="noopener" href="${waLink(sel,`Halo ${x.n}, boleh minta laporan sisa titipan Desember? Terima kasih. Bu Rina`)}">${ico('message-circle')}Minta laporan sisa</a>`;
+  if(!x.s){const act=x.st=='tahan'?`<a class="btn w grow" target="_blank" rel="noopener" href="${waLink(sel,`Halo ${x.n}, laporan sisa Desember sepertinya belum cocok (sisa + retur 62, kiriman 55). Boleh dicek lagi? Terima kasih. Naffy`)}">${ico('message-circle')}Tanyakan ke toko lewat WA</a>`
+      :sel==2?`<a class="btn w grow" href="#foto">${ico('scan-line')}Isi dari foto nota</a>`:`<a class="btn w grow" target="_blank" rel="noopener" href="${waLink(sel,`Halo ${x.n}, boleh minta laporan sisa titipan Desember? Terima kasih. Naffy`)}">${ico('message-circle')}Minta laporan sisa</a>`;
     w.innerHTML=`<div class="rcpt"><div class="stack"><div class="paper">${head}<div class="nota-x">${ico(x.st=='tahan'?'triangle-alert':'clock')}<span>${x.st=='tahan'?x.why+'<br>Perbaiki laporannya, lalu jalankan agen lagi.':'Belum ada tagihan.<br>Isi laporan sisa dulu.'}</span></div></div></div></div><div class="racts" style="margin-top:12px">${act}</div>`;icons();return}
   const nx=x.st=='siap'?nextSiap(sel):undefined;
   const stamp=x.st=='ok'?`<div class="stamp">${ico('check')}Disetujui</div>`:x.st=='kirim'?`<div class="stamp sent">${ico('send')}Terkirim</div>`:x.st=='tolak'?`<div class="stamp rej">${ico('x')}Ditolak</div>`:'';
   w.innerHTML=`<div class="rcpt"><div class="stack ${apIn?'in':''}" id="stack">${nx!=null?`<div class="back" aria-hidden="true">Berikutnya<b>${S[nx].n}</b></div>`:''}<div class="paper" id="paper">${head}${stamp}${notaLines(x.s)}</div></div>
-    <div class="wa"><span class="av a">BR</span><div class="bub">Halo ${x.n}, tagihan titipan Desember dari Bu Rina: <b style="color:var(--ink)">${rp(tot(x))}</b>. Terima kasih 🙏<small>pratinjau pesan WA</small></div></div></div>
+    <div class="wa"><span class="av a">N</span><div class="bub">Halo ${x.n}, tagihan titipan Desember dari Naffy: <b style="color:var(--ink)">${rp(tot(x))}</b>. Terima kasih 🙏<small>pratinjau pesan WA</small></div></div></div>
     <div class="racts" style="margin-top:12px">${x.st=='siap'?`<button class="btn gh" data-rej="${sel}">${ico('x')}Tolak</button><button class="btn w grow" data-ok="${sel}" data-from="rcpt">${ico('check')}Setujui tagihan ini</button>`
       :x.st=='ok'?`<a class="btn ${prim?'acc':'w'} grow" data-wa="${sel}" target="_blank" rel="noopener" href="${waTag(sel)}">${ico('message-circle')}Kirim lewat WA</a>`
       :stPill(x)}</div>${x.st=='tolak'?`<p class="rnote">Alasan: ${x.reason||'-'}</p>`:x.st=='kirim'?'<p class="rnote">Pesan WA sudah dibuka. Tagihan menunggu dibayar, pantau di <a href="#tagihan" data-tdes style="text-decoration:underline;font-weight:600">Tagihan</a>.</p>':''}`}
@@ -2033,7 +2033,7 @@ function tgJourney(v){const d=x=>tday(x,tgPer);
 function tgActs(v){const x=S[v.i],p=perOf(tgPer),nota=`<button class="btn gh" data-tnota="${v.i}">${ico('file-text')}Lihat nota</button>`;
   if(v.st=='siap')return`<a class="btn acc" data-tsend="${v.i}" target="_blank" rel="noopener" href="${waTag(v.i)}">${ico('message-circle')}Kirim lewat WA</a>${nota}`;
   if(v.st=='lunas')return`<button class="btn w" data-tnota="${v.i}">${ico('file-text')}Lihat nota</button>${TMARK.has(tgPer+v.i)?`<button class="btn gh" data-tunpay="${v.i}">${ico('undo-2')}Batalkan lunas</button>`:''}`;
-  const msg=v.st=='telat'?`Halo ${x.n}, mengingatkan tagihan titipan ${p.n} sebesar ${rp(v.amt)} yang jatuh tempo ${tday(v.due,tgPer)}. Terima kasih. Bu Rina`:`Halo ${x.n}, tagihan titipan ${p.n} sebesar ${rp(v.amt)} jatuh tempo ${tday(v.due,tgPer)}. Terima kasih. Bu Rina`;
+  const msg=v.st=='telat'?`Halo ${x.n}, mengingatkan tagihan titipan ${p.n} sebesar ${rp(v.amt)} yang jatuh tempo ${tday(v.due,tgPer)}. Terima kasih. Naffy`:`Halo ${x.n}, tagihan titipan ${p.n} sebesar ${rp(v.amt)} jatuh tempo ${tday(v.due,tgPer)}. Terima kasih. Naffy`;
   return`<button class="btn acc" data-tpay="${v.i}">${ico('check')}Tandai lunas</button><a class="btn w" target="_blank" rel="noopener" href="${waLink(v.i,msg)}">${ico('message-circle')}${v.st=='telat'?'Ingatkan':'Kirim pengingat'} lewat WA</a>${nota}`}
 function tgRow(v){const x=S[v.i],on=tgSel==v.i,d=n=>tday(n,tgPer);
   const sub={telat:`<small class="t">Telat ${v.late} hari<span class="tdt"> · jatuh tempo ${d(v.due)}</span></small>`,tunggu:`<small><span class="tdt">Jatuh tempo ${d(v.due)}, </span>${v.left?v.left+' hari lagi':'hari ini'}</small>`,
@@ -2245,7 +2245,7 @@ const sh=document.createElement('canvas');sh.width=sh.height=64;{const x=sh.getC
 const shadow=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sh),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.42;scene.add(shadow);
 const ringG=new THREE.RingGeometry(3.4,3.85,48);ringG.rotateX(-Math.PI/2);
 shadow.visible=false;
-/* ═══ Kiriman: dapur Bu Rina. Adegan sendiri (bukan pulau Agen), memakai renderer dan kanvas yang sama.
+/* ═══ Kiriman: dapur Naffy. Adegan sendiri (bukan pulau Agen), memakai renderer dan kanvas yang sama.
    Meja packing hitam di tengah, 12 peti di atasnya, motor parkir di ujung meja. Dinding dan lantai melewati tepi kanvas. ═══ */
 const KS=new THREE.Scene(),KC=new THREE.OrthographicCamera(-1,1,1,-1,-400,400);
 KS.add(new THREE.HemisphereLight(0xffffff,0xb3b8c5,1.5));

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import AgentMascot from '@/Components/Takar/AgentMascot';
+import AvatarPemilik from '@/Components/Takar/AvatarPemilik';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
 import { BULAN, rupiah, tanggalSedang } from '@/lib/format';
 import { IKON_ALAT, LABEL_ALAT, STATUS_TUGAS } from '@/lib/agen';
@@ -113,7 +114,6 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
                                 periode={periode[j]}
                                 setPeriode={(p) => (setPeriode((x) => ({ ...x, [j]: p })), form.clearErrors())}
                                 tahunIni={tahunIni}
-                                inisial={aplikasi.pemilik.inisial}
                                 jalan={jalan}
                                 sibuk={form.processing && dari === j}
                                 jalankan={(k) => jalankan(k, j)}
@@ -286,7 +286,7 @@ function catatan(o) {
     );
 }
 
-function KartuKerja({ jenis, opsi, periode, setPeriode, tahunIni, inisial, jalan, sibuk, jalankan }) {
+function KartuKerja({ jenis, opsi, periode, setPeriode, tahunIni, jalan, sibuk, jalankan }) {
     const J = JENIS[jenis];
     const o = opsi.find((x) => x.periode === periode) ?? opsi[0];
     const c = catatan(o);
@@ -342,7 +342,7 @@ function KartuKerja({ jenis, opsi, periode, setPeriode, tahunIni, inisial, jalan
                 )}
             </div>
 
-            <Langkah key={`${jenis}-${o.periode}`} alat={o.alat} akhir={akhir} inisial={inisial} berhenti={Boolean(o.kosong)} />
+            <Langkah key={`${jenis}-${o.periode}`} alat={o.alat} akhir={akhir} berhenti={Boolean(o.kosong)} />
 
             <div className="akk-f">
                 <p>{ket}</p>
@@ -395,7 +395,7 @@ function PilihBulan({ jenis, opsi, dipilih, onChange, disabled, tahunIni }) {
 }
 
 /** Rencana langkah: ikon per tool dari agen sampai Ibu, nama langkahnya sebagai satu kalimat. */
-function Langkah({ alat, akhir, inisial, berhenti }) {
+function Langkah({ alat, akhir, berhenti }) {
     return (
         <div className="akk-l">
             <ol aria-label="Langkah agen">
@@ -411,7 +411,7 @@ function Langkah({ alat, akhir, inisial, berhenti }) {
                     </li>
                 ))}
                 <li className="z" style={{ '--i': alat.length }} title={akhir}>
-                    {inisial}
+                    <AvatarPemilik />
                     <span className="sr-only">{akhir}</span>
                 </li>
             </ol>

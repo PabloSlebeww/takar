@@ -21,12 +21,12 @@ Boleh kosong atau diisi belakangan: nama pendek produk (otomatis dari nama), iko
 | Bagian | Sumber sekarang | Nanti diganti dengan |
 |---|---|---|
 | Semua angka dan nama | `app/Support/ContohData.php` (ditulis tangan) | Tabel database (Eloquent) per akun pemilik |
-| Simpanan semua layar | `app/Support/GudangSesi.php` (sesi browser, kunci `takar.gudang.v3`), diisi sekali oleh `IsiAwal::buat()` | Tabel `products`, `stores`, `shipments`, `shipment_items`, `stock_reports`, `invoices`, `invoice_items`, `agent_tasks`, `agent_steps`, `audit_logs`, `settings` |
+| Simpanan semua layar | `app/Support/GudangSesi.php` (sesi browser, kunci `takar.gudang.v5`), diisi sekali oleh `IsiAwal::buat()` | Tabel `products`, `stores`, `shipments`, `shipment_items`, `stock_reports`, `invoices`, `invoice_items`, `agent_tasks`, `agent_steps`, `audit_logs`, `settings` |
 | Baca foto nota | `app/Support/PembacaNota.php` (**tiruan**: hasil dibuat dari stok toko, satu baris ragu dan satu tak dikenali) | Panggilan model visi (PRD F1) |
 | Agen | `app/Support/AgenTakar.php` (**tiruan**: urutan tool dari kata kunci, durasi langkah disimulasikan; tool-nya asli dari `Siklus`) | Agent loop + LLM, batas 8 langkah |
 | Foto nota yang diunggah | Disk `local`, folder `laporan-foto/`, nama berkas disimpan di sesi | Disk privat (S3/R2) + kolom `stock_reports.foto_path` |
 | Tanggal "hari ini" | `GudangSesi::sekarang()` / `hariIni()` = **28 Des 2026 14.20 WIB + detik berjalan sejak sesi dibuka** (`JAM_AWAL`) | `now('Asia/Jakarta')` |
-| Akun pemilik | `ContohData::pemilik()` = Bu Rina, "Keripik & Kue Rina" | Akun login + pengaturan usaha (login dipasang terakhir) |
+| Akun pemilik | `ContohData::pemilik()` = Naffy, "Keripik & Kue Naffy" | Akun login + pengaturan usaha (login dipasang terakhir) |
 
 `GudangSesi` hanya menyimpan perubahan selama sesi browser berjalan. Hapus cookie atau pakai browser lain, dan data kembali ke contoh awal.
 Ini disengaja untuk fase frontend, jangan dipakai untuk data sungguhan.
@@ -173,5 +173,5 @@ Angka kontrol siklus (dipakai `tests/Feature/SiklusTagihanTest.php`): 12 draf De
 3. Ganti `GudangSesi::sekarang()`/`hariIni()` (jam dibekukan) dengan `now('Asia/Jakarta')`. Controller lain sudah membaca lewat `GudangSesi`, `Siklus`, dan `Ringkasan`; `ContohData` tinggal dipakai `IsiAwal` sebagai isian awal.
 4. Hapus `ContohData` bersama `IsiAwal` (`grep -rn "ContohData::" app` harus kosong).
 5. Ganti `PembacaNota` dengan model visi dan `AgenTakar::rencana()` dengan agent loop; bentuk keluaran (baris baca, langkah tugas) dipertahankan supaya layar tidak berubah.
-6. Hapus `IsiAwal` dan kunci sesi `takar.gudang.v3`.
+6. Hapus `IsiAwal` dan kunci sesi `takar.gudang.v5`.
 7. Perbarui `tests/Feature/DataMasterTest.php` dan `SiklusTagihanTest.php`: angka kontrol diganti factory.

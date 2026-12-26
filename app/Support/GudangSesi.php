@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  */
 final class GudangSesi
 {
-    private const KUNCI = 'takar.gudang.v4';
+    private const KUNCI = 'takar.gudang.v5';
 
     /** Jam dibekukan di data contoh; waktu baru berjalan maju dari sini sejak sesi dimulai. */
     private const JAM_AWAL = '2026-12-28 14:20:00';

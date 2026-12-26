@@ -156,7 +156,7 @@ export default function Login({ status, demo }) {
             <div ref={panggung} className={`msk-p ${tiga ? 'tiga' : ''} ${tiga && form.processing ? 'pergi' : ''}`}>
                 <section className="msk-a" aria-labelledby="msk-kal">
                     <div className="msk-merk">
-                        <TakarLogo size={20} />
+                        <TakarLogo />
                         <b>Takar</b>
                     </div>
 
@@ -275,7 +275,7 @@ function AkunDemo({ demo, isi }) {
                 </span>
                 <div>
                     <h2 id="msk-demo-j">Akun demo untuk juri</h2>
-                    <p>Masuk sebagai {demo.nama}, pemilik Keripik &amp; Kue Rina. Semua datanya contoh; keluar dari akun mengembalikannya seperti awal.</p>
+                    <p>Masuk sebagai {demo.nama}, pemilik Keripik &amp; Kue Naffy. Semua datanya contoh; keluar dari akun mengembalikannya seperti awal.</p>
                 </div>
             </div>
             <dl className="msk-dl">

@@ -3,6 +3,7 @@ import { Fragment, useMemo, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import AgentMascot from '@/Components/Takar/AgentMascot';
+import AvatarPemilik from '@/Components/Takar/AvatarPemilik';
 import Segmented from '@/Components/Takar/Segmented';
 import { KepalaHalaman, KotakCari } from '@/Components/Takar/Halaman';
 import { tanggalPanjang } from '@/lib/format';
@@ -15,11 +16,25 @@ const JENIS = [
     { k: 'data', label: 'Toko, produk, pengaturan', ikon: 'store', cocok: (r) => /^(toko|produk|pengaturan)\./.test(r.aksi) },
 ];
 const IKON_AKSI = {
-    'tagihan.setujui': 'stamp', 'tagihan.tolak': 'circle-x', 'tagihan.kirim': 'send', 'tagihan.lunas': 'hand-coins', 'tagihan.batal_lunas': 'undo-2',
-    'tagihan.draf': 'file-text', 'tagihan.hitung': 'file-text', 'tagihan.tahan': 'triangle-alert',
-    'laporan.konfirmasi': 'clipboard-check', 'laporan.ubah': 'pencil',
-    'kiriman.catat': 'motorbike', 'kiriman.draf': 'motorbike', 'kiriman.kirim': 'send', 'kiriman.ubah': 'pencil', 'kiriman.hapus': 'trash-2', 'usulan.draf': 'truck',
-    'tugas.mulai': 'play', 'tugas.selesai': 'circle-check', 'tugas.gagal': 'circle-alert',
+    'tagihan.setujui': 'stamp',
+    'tagihan.tolak': 'circle-x',
+    'tagihan.kirim': 'send',
+    'tagihan.lunas': 'hand-coins',
+    'tagihan.batal_lunas': 'undo-2',
+    'tagihan.draf': 'file-text',
+    'tagihan.hitung': 'file-text',
+    'tagihan.tahan': 'triangle-alert',
+    'laporan.konfirmasi': 'clipboard-check',
+    'laporan.ubah': 'pencil',
+    'kiriman.catat': 'motorbike',
+    'kiriman.draf': 'motorbike',
+    'kiriman.kirim': 'send',
+    'kiriman.ubah': 'pencil',
+    'kiriman.hapus': 'trash-2',
+    'usulan.draf': 'truck',
+    'tugas.mulai': 'play',
+    'tugas.selesai': 'circle-check',
+    'tugas.gagal': 'circle-alert',
 };
 const PER_HALAMAN = 40;
 
@@ -47,12 +62,16 @@ export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
     const [cari, setCari] = useState('');
     const [buka, setBuka] = useState(null);
     const [batas, setBatas] = useState(PER_HALAMAN);
-    const inisial = pemilik.split(/\s+/).slice(0, 2).map((k) => k[0]).join('').toUpperCase();
 
     const saring = useMemo(() => {
         const q = cari.trim().toLowerCase();
         const j = JENIS.find((x) => x.k === jenis);
-        return riwayat.filter((r) => (pelaku === 'semua' || r.pelaku === pelaku) && (!j || j.cocok(r)) && (!q || r.kalimat.toLowerCase().includes(q) || r.subjek?.label?.toLowerCase().includes(q)));
+        return riwayat.filter(
+            (r) =>
+                (pelaku === 'semua' || r.pelaku === pelaku) &&
+                (!j || j.cocok(r)) &&
+                (!q || r.kalimat.toLowerCase().includes(q) || r.subjek?.label?.toLowerCase().includes(q)),
+        );
     }, [riwayat, pelaku, jenis, cari]);
     const tampil = saring.slice(0, batas);
     const hari = useMemo(() => {
@@ -77,9 +96,30 @@ export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
                         value={pelaku}
                         onChange={(v) => (setPelaku(v), setBatas(PER_HALAMAN))}
                         options={[
-                            { value: 'semua', label: <>Semua<span>{jumlah('semua')}</span></> },
-                            { value: 'agen', label: <>Agen<span>{jumlah('agen')}</span></> },
-                            { value: 'pemilik', label: <>Ibu<span>{jumlah('pemilik')}</span></> },
+                            {
+                                value: 'semua',
+                                label: (
+                                    <>
+                                        Semua<span>{jumlah('semua')}</span>
+                                    </>
+                                ),
+                            },
+                            {
+                                value: 'agen',
+                                label: (
+                                    <>
+                                        Agen<span>{jumlah('agen')}</span>
+                                    </>
+                                ),
+                            },
+                            {
+                                value: 'pemilik',
+                                label: (
+                                    <>
+                                        Ibu<span>{jumlah('pemilik')}</span>
+                                    </>
+                                ),
+                            },
                         ]}
                     />
                 }
@@ -90,10 +130,21 @@ export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
             <div className="grid rv">
                 <aside className="c3 rv-sisi sticky">
                     <div className="card">
-                        <KotakCari value={cari} onChange={(v) => (setCari(v), setBatas(PER_HALAMAN))} placeholder="Cari toko, nomor, atau aksi" label="Cari di riwayat" />
+                        <KotakCari
+                            value={cari}
+                            onChange={(v) => (setCari(v), setBatas(PER_HALAMAN))}
+                            placeholder="Cari toko, nomor, atau aksi"
+                            label="Cari di riwayat"
+                        />
                         <div className="rv-j" role="group" aria-label="Jenis kejadian">
                             {JENIS.filter((j) => jenis === j.k || riwayat.some(j.cocok)).map((j) => (
-                                <button key={j.k} type="button" className={`rv-jb ${jenis === j.k ? 'on' : ''}`} aria-pressed={jenis === j.k} onClick={() => (setJenis(jenis === j.k ? null : j.k), setBatas(PER_HALAMAN))}>
+                                <button
+                                    key={j.k}
+                                    type="button"
+                                    className={`rv-jb ${jenis === j.k ? 'on' : ''}`}
+                                    aria-pressed={jenis === j.k}
+                                    onClick={() => (setJenis(jenis === j.k ? null : j.k), setBatas(PER_HALAMAN))}
+                                >
                                     <Ikon nama={j.ikon} />
                                     {j.label}
                                     <span>{riwayat.filter(j.cocok).length}</span>
@@ -106,7 +157,9 @@ export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
                 <section className="card c9 rv-log" aria-label="Catatan kejadian">
                     {hari.length === 0 ? (
                         <div className="kos">
-                            <span className="kos-i"><Ikon nama="history" /></span>
+                            <span className="kos-i">
+                                <Ikon nama="history" />
+                            </span>
                             <div>
                                 <b>Tidak ada catatan yang cocok</b>
                                 <p>Coba kata lain, atau hapus saringan jenis.</p>
@@ -132,7 +185,11 @@ export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
                                             <li key={r.id} className={`rv-i ${r.pelaku} ${terbuka ? 'on' : ''}`}>
                                                 <time dateTime={r.waktu.replace(' ', 'T')}>{r.waktu.slice(11, 16).replace(':', '.')}</time>
                                                 <span className="rv-n" aria-hidden="true">
-                                                    {r.pelaku === 'agen' ? <AgentMascot size={26} state={r.aksi === 'tugas.gagal' ? 'warn' : 'idle'} /> : <span className="av k">{inisial}</span>}
+                                                    {r.pelaku === 'agen' ? (
+                                                        <AgentMascot size={26} state={r.aksi === 'tugas.gagal' ? 'warn' : 'idle'} />
+                                                    ) : (
+                                                        <AvatarPemilik />
+                                                    )}
                                                 </span>
                                                 <div className="rv-b">
                                                     <p>
@@ -141,14 +198,26 @@ export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
                                                         {r.kalimat}
                                                     </p>
                                                     <div className="rv-m">
-                                                        {r.subjek?.label && (href ? <Link href={href} className="rv-s">{r.subjek.label}</Link> : <span className="rv-s">{r.subjek.label}</span>)}
+                                                        {r.subjek?.label &&
+                                                            (href ? (
+                                                                <Link href={href} className="rv-s">
+                                                                    {r.subjek.label}
+                                                                </Link>
+                                                            ) : (
+                                                                <span className="rv-s">{r.subjek.label}</span>
+                                                            ))}
                                                         {r.tugasId && r.subjek?.jenis !== 'tugas' && (
                                                             <Link href={route('agen.show', r.tugasId)} className="rv-s">
                                                                 Tugas #{r.tugasId}
                                                             </Link>
                                                         )}
                                                         {adaRinci && (
-                                                            <button type="button" className="rv-x" aria-expanded={terbuka} onClick={() => setBuka(terbuka ? null : r.id)}>
+                                                            <button
+                                                                type="button"
+                                                                className="rv-x"
+                                                                aria-expanded={terbuka}
+                                                                onClick={() => setBuka(terbuka ? null : r.id)}
+                                                            >
                                                                 {terbuka ? 'Tutup' : `Sebelum → sesudah (${r.rincian.length})`}
                                                                 <Ikon nama="chevron-down" />
                                                             </button>

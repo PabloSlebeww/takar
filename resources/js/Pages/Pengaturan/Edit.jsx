@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
+import AvatarPemilik from '@/Components/Takar/AvatarPemilik';
 import Ikon from '@/Components/Takar/Ikon';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Kolom, Masukan } from '@/Components/Takar/Isian';
@@ -79,7 +80,6 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
             }),
         [d.pesanTagihan, nilai, variabel],
     );
-    const inisial = (d.nama || '?').trim().split(/\s+/).slice(0, 2).map((k) => k[0]).join('').toUpperCase();
 
     return (
         <TakarLayout halaman="pengaturan" judul="Pengaturan">
@@ -101,7 +101,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                             </div>
                         </div>
                         <div className="pg-id">
-                            <span className="av k pg-av" aria-hidden="true">{inisial}</span>
+                            <AvatarPemilik className="pg-av" />
                             <div className="pg-f2">
                                 <Kolom label="Nama Ibu" galat={e.nama}>
                                     {(a) => <Masukan {...a} value={d.nama} onChange={(x) => ubah('nama', x.target.value)} maxLength={40} autoComplete="name" />}

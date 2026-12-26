@@ -4,6 +4,7 @@
 // supaya login tidak ikut memuat pulau dan meja packing. Digambar hanya saat ada yang bergerak.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { LOGO_T, SLOGAN } from '@/lib/logo';
 
 const damp = (a, b, l, dt) => a + (b - a) * (1 - Math.exp(-l * dt));
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -305,29 +306,31 @@ export function buatWarung({ panggung, pusat, gelembung, hemat = false, gerakKur
     rumbai.position.set(0, ATAS + 0.02, 1.66);
     scene.add(rumbai);
 
-    /* ── papan nama: logo tiga batang + "Takar", menyala ── */
+    /* ── papan nama: logo T + "Takar", menyala ── */
     let tekPapan;
     const gambarPapan = (g, w, h) => {
         g.fillStyle = '#16181e';
         g.fillRect(0, 0, w, h);
         const s = h / 192;
-        const bar = (x, y, bw, bh, c) => {
-            g.fillStyle = c;
-            g.beginPath();
-            g.roundRect(x, y, bw, bh, bw / 2);
-            g.fill();
-        };
         const lx = w / 2 - 300 * s;
-        bar(lx, 96 * s, 26 * s, 50 * s, '#ffffff');
-        bar(lx + 40 * s, 68 * s, 26 * s, 78 * s, '#ffffff');
-        bar(lx + 80 * s, 36 * s, 26 * s, 110 * s, '#8fa9ff');
+        /* Lencana dibalik (putih, huruf gelap) supaya menyala di papan gelap. */
+        g.save();
+        g.translate(lx - 10 * s, 34 * s);
+        g.scale(1.24 * s, 1.24 * s);
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(50, 50, 50, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#16181e';
+        g.fill(new Path2D(LOGO_T));
+        g.restore();
         g.fillStyle = '#ffffff';
         g.font = `600 ${100 * s}px "Plus Jakarta Sans", system-ui, sans-serif`;
         g.textBaseline = 'alphabetic';
         g.fillText('Takar', lx + 140 * s, 132 * s);
         g.fillStyle = 'rgba(200,212,255,.75)';
         g.font = `500 ${30 * s}px "Plus Jakarta Sans", system-ui, sans-serif`;
-        g.fillText('Titipan kue Bu Rina', lx + 146 * s, 172 * s);
+        g.fillText(SLOGAN, lx + 146 * s, 172 * s);
     };
     tekPapan = kanvas(1024, 192, gambarPapan);
     const papanM = mat(0xffffff, { map: tekPapan, emissive: 0xffffff, emissiveMap: tekPapan, emissiveIntensity: 0, roughness: 0.5 });

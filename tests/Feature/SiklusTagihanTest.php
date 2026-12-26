@@ -30,6 +30,29 @@ class SiklusTagihanTest extends TestCase
         }
     }
 
+    public function test_kartu_agen_beranda_menyebut_toko_yang_menunggu(): void
+    {
+        // Urutan sama dengan daftar Persetujuan: toko pertama yang menunggu = yang dibuka pertama.
+        $daftar = fn () => $this->get('/persetujuan')->viewData('page')['props']['toko'];
+        $antre = array_values(array_filter($daftar(), fn ($t) => $t['status'] === 'siap'));
+        $this->get('/beranda')->assertInertia(fn ($page) => $page
+            ->where('agen.menunggu', 12)
+            ->where('ringkasan.tokoMenunggu', 12)
+            ->where('ringkasan.menungguRupiah', 5038000)
+            ->where('ringkasan.telatRupiah', 823000)
+            ->where('agen.antre', fn ($a) => count($a) === 3 && $a[0]['id'] === $antre[0]['id'] && $a[0]['nama'] === $antre[0]['nama']));
+
+        // Sesudah toko pertama disetujui, kartu menyebut toko berikutnya.
+        $this->post('/persetujuan/setujui', ['toko' => [$antre[0]['id']]])->assertRedirect();
+        $this->get('/beranda')->assertInertia(fn ($page) => $page
+            ->where('agen.menunggu', 11)
+            ->where('agen.antre.0.id', $antre[1]['id'])
+            // Kepala Beranda hanya menghitung yang masih menunggu persetujuan; total tagihan bulan ini tidak berubah.
+            ->where('ringkasan.tokoMenunggu', 11)
+            ->where('ringkasan.menungguRupiah', 5038000 - $antre[0]['tagihan']['total'])
+            ->where('ringkasan.siapDitagih', 5038000));
+    }
+
     public function test_laporan_sisa_dua_toko_belum_lapor(): void
     {
         $this->get('/laporan')->assertInertia(fn ($page) => $page
@@ -140,11 +163,11 @@ class SiklusTagihanTest extends TestCase
 
     public function test_pengaturan_validasi_dan_simpan(): void
     {
-        $this->put('/pengaturan', ['nama' => 'Bu Rina', 'usaha' => 'Keripik & Kue Rina', 'wa' => '0812 0000 0999', 'tempoHari' => 14, 'pesanTagihan' => 'Halo {toko}, tagihan {periode}.'])
+        $this->put('/pengaturan', ['nama' => 'Naffy', 'usaha' => 'Keripik & Kue Naffy', 'wa' => '0812 0000 0999', 'tempoHari' => 14, 'pesanTagihan' => 'Halo {toko}, tagihan {periode}.'])
             ->assertSessionHasErrors('pesanTagihan');
-        $this->put('/pengaturan', ['nama' => 'Bu Rina', 'usaha' => 'Keripik & Kue Rina', 'wa' => '0812 0000 0999', 'tempoHari' => 14, 'pesanTagihan' => 'Halo {toko}, total {total} {asal}.'])
+        $this->put('/pengaturan', ['nama' => 'Naffy', 'usaha' => 'Keripik & Kue Naffy', 'wa' => '0812 0000 0999', 'tempoHari' => 14, 'pesanTagihan' => 'Halo {toko}, total {total} {asal}.'])
             ->assertSessionHasErrors('pesanTagihan');
-        $this->put('/pengaturan', ['nama' => 'Bu Rina', 'usaha' => 'Keripik & Kue Rina', 'wa' => '0812 0000 0999', 'tempoHari' => 14, 'pesanTagihan' => 'Halo {toko}, total {total}, jatuh tempo {jatuh_tempo}.'])
+        $this->put('/pengaturan', ['nama' => 'Naffy', 'usaha' => 'Keripik & Kue Naffy', 'wa' => '0812 0000 0999', 'tempoHari' => 14, 'pesanTagihan' => 'Halo {toko}, total {total}, jatuh tempo {jatuh_tempo}.'])
             ->assertSessionHasNoErrors()->assertSessionHas('toast', 'Pengaturan tersimpan');
         $this->get('/pengaturan')->assertInertia(fn ($page) => $page->where('pengaturan.tempoHari', 14)->where('pengaturan.wa', '6281200000999'));
         $this->get('/riwayat')->assertInertia(fn ($page) => $page

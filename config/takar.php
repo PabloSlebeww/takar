@@ -7,7 +7,7 @@ return [
      */
     'demo' => [
         'tampil' => env('TAKAR_DEMO_TAMPIL', true),
-        'nama' => 'Bu Rina',
+        'nama' => 'Naffy',
         'email' => env('TAKAR_DEMO_EMAIL', 'demo@takar.test'),
         'password' => env('TAKAR_DEMO_PASSWORD', 'takar-demo'),
     ],

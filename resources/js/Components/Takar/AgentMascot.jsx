@@ -1,3 +1,5 @@
+import { LOGO_T } from '@/lib/logo';
+
 /**
  * Maskot agen Takar (DESIGN.md §4.15): squircle gelas takar dengan dua mata bercahaya.
  * state: idle | work | wait | warn | happy. fill: 0–1 (isi cairan = kemajuan tugas).
@@ -19,14 +21,12 @@ export default function AgentMascot({ size = 40, state = 'idle', fill = 0.28, gl
     );
 }
 
-/** Logo sementara Takar: tiga batang naik di ubin hitam timbul (§14: logo final menyusul). */
-export function TakarLogo({ size = 20 }) {
+/** Logo Takar: huruf T putih di lencana bulat hitam timbul. Ukurannya mengikuti .t-logo. */
+export function TakarLogo() {
     return (
         <span className="t-logo" aria-hidden="true">
-            <svg width={size} height={size} viewBox="0 0 24 24">
-                <rect x="3" y="13" width="4.4" height="8" rx="2.2" fill="#fff" />
-                <rect x="9.8" y="8.5" width="4.4" height="12.5" rx="2.2" fill="#fff" />
-                <rect x="16.6" y="3" width="4.4" height="18" rx="2.2" fill="#8FA9FF" />
+            <svg viewBox="0 0 100 100">
+                <path d={LOGO_T} fill="#fff" />
             </svg>
         </span>
     );

@@ -18,7 +18,7 @@ export default function SuratJalan({ kode, toko, tanggal, baris, status, kosong,
         <article className={`paper sj ${className}`} aria-label="Surat jalan">
             <div className="hdr">
                 <b>
-                    <TakarLogo size={14} className="sj-logo" />
+                    <TakarLogo />
                     {aplikasi?.pemilik.usaha}
                 </b>
                 <span>{kode ?? 'No. dibuat otomatis'}</span>

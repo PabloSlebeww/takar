@@ -24,7 +24,7 @@ export default function NotaTagihan({ toko, nota, periode, stempel, jatuh = fals
         <article className={`paper nt-k ${className}`} id={id} aria-label={`Nota tagihan ${toko.nama}`}>
             <div className="hdr">
                 <b>
-                    <TakarLogo size={12} />
+                    <TakarLogo />
                     {aplikasi?.pemilik.usaha ?? 'Takar'}
                 </b>
                 <span>{nota.kode}</span>
