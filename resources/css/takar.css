@@ -859,3 +859,61 @@ a.sorot-i:hover, button.sorot-i:hover { background: var(--sunk); }
 /* Pengaturan: pilihan sapaan pemilik (Ibu, Bapak, nama). */
 .pg-sapa { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 16px; }
 .pg-sapa > span { font-size: 13px; color: var(--ink2); }
+
+/* Orientasi akun baru (/mulai): halaman putih satu kolom, progres 1-4, satu kartu per langkah. */
+.ori { min-height: 100vh; background: #fff; color: var(--ink); }
+.ori-h { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; }
+.ori-m { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; }
+.ori-w { max-width: 600px; margin: 0 auto; padding: 8px 20px 64px; }
+.ori-pr { display: flex; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+.ori-pr li { flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--ink3); }
+.ori-pr li::before { content: ''; height: 4px; border-radius: 4px; background: var(--line2); }
+.ori-pr li span { display: none; }
+.ori-pr li.ok { color: var(--ink2); }
+.ori-pr li.ok::before { background: var(--ink); }
+.ori-pr li.on { color: var(--ink); font-weight: 500; }
+.ori-pr li.on::before { background: var(--acc); }
+.ori-k { border: 1px solid var(--line); padding: 28px; border-radius: 24px; box-shadow: 0 1px 2px rgba(17,18,20,.04), 0 24px 48px -32px rgba(17,18,20,.25); }
+.ori-k h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 6px; }
+.ori-ket { color: var(--ink2); margin: 0 0 22px; max-width: 52ch; }
+.ori-isi { display: flex; flex-direction: column; gap: 16px; }
+.ori-f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ori-sapa { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); }
+.ori-aksi { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 24px; }
+.ori fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ori legend { font-size: 13px; font-weight: 500; margin-bottom: 8px; padding: 0; }
+.ori-ikon [role=radiogroup] { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.ori-ikon button { aspect-ratio: 1; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink2); transition: background .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease); }
+.ori-ikon button svg { width: 20px; height: 20px; }
+.ori-ikon button:hover { border-color: var(--line2); color: var(--ink); }
+.ori-ikon button.on, .ori-tipe button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ori-tipe [role=radiogroup] { display: flex; flex-wrap: wrap; gap: 6px; }
+.ori-tipe button { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink2); font-size: 13px; transition: background .15s var(--ease), color .15s var(--ease); }
+.ori-ikon button:focus-visible, .ori-tipe button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.ori-titip { border-top: 1px solid var(--line); padding-top: 16px; }
+.ori-titip-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ori-titip h2 { font-size: 15px; margin: 0 0 2px; }
+.ori-titip p { font-size: 13px; color: var(--ink2); margin: 0; }
+.ori-titip ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ori-titip li { display: grid; grid-template-columns: 20px 1fr 120px; align-items: center; gap: 12px; }
+.ori-titip li > svg { width: 18px; height: 18px; color: var(--ink2); }
+.ori-titip li span { display: flex; flex-direction: column; font-size: 14px; }
+.ori-titip li small { color: var(--ink3); font-size: 12px; }
+.ori-gal { color: var(--warn-t); font-size: 13px; margin: 8px 0 0; }
+.ori-sum { margin: 0; display: flex; flex-direction: column; gap: 0; }
+.ori-sum div { display: grid; grid-template-columns: 90px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ori-sum div:last-child { border-bottom: 0; }
+.ori-sum dt { color: var(--ink3); font-size: 13px; }
+.ori-sum dd { margin: 0; }
+@media (max-width: 560px) {
+    .ori-k { padding: 20px; border-radius: 20px; }
+    .ori-k h1 { font-size: 22px; }
+    .ori-f2 { grid-template-columns: 1fr; }
+    .ori-pr li { font-size: 0; }
+    .ori-pr li.on { font-size: 12px; }
+    .ori-ikon [role=radiogroup] { grid-template-columns: repeat(6, 1fr); }
+    .ori-aksi .btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .ori-ikon button, .ori-tipe button { transition: none; } }
+.msk-pt { font-size: 12px; color: var(--ink3); margin: -8px 0 4px; }
+.agm-k { color: rgba(255,255,255,.72); font-size: 13px; margin: 8px 0 0; }

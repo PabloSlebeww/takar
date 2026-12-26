@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import Ikon from '@/Components/Takar/Ikon';
 import Segmented from '@/Components/Takar/Segmented';
+import { Kosong } from '@/Components/Takar/Halaman';
+import { Link } from '@inertiajs/react';
 import { rupiah, singkat, skalaBulat } from '@/lib/format';
 
 /**
@@ -57,6 +59,32 @@ export default function KartuPenjualanProduk({ produk }) {
         setPilih(id);
         setTipOn(true);
     };
+
+    // Belum ada yang terjual (akun baru, atau laporan sisa belum masuk): grafik kosong tidak berarti apa-apa.
+    if (!produk.some((p) => p.terjual > 0)) {
+        return (
+            <section className="card col cq b-ch" aria-labelledby="judul-produk">
+                <div className="ch">
+                    <span className="tile" aria-hidden="true">
+                        <Ikon nama="chart-column" />
+                    </span>
+                    <h2 id="judul-produk">Penjualan per produk</h2>
+                </div>
+                <Kosong
+                    ikon="chart-column"
+                    judul="Belum ada penjualan"
+                    kecil
+                    aksi={
+                        <Link href={route('laporan.index')} className="btn w sm">
+                            Buka laporan sisa
+                        </Link>
+                    }
+                >
+                    Penjualan tiap produk muncul di sini setelah laporan sisa toko masuk.
+                </Kosong>
+            </section>
+        );
+    }
 
     return (
         <section className="card col cq b-ch" aria-labelledby="judul-produk">

@@ -22,6 +22,9 @@ final class Gudang
     /** Ikon produk yang bisa dipilih (Lucide). `package` = bawaan untuk produk baru. */
     public const IKON_PRODUK = ['package', 'flame', 'wheat', 'cookie', 'croissant', 'nut', 'disc-3', 'candy', 'cake-slice', 'donut', 'sandwich', 'coffee', 'cup-soda', 'egg', 'popcorn', 'citrus'];
 
+    /** Templat pesan tagihan bawaan untuk akun baru dan data contoh. */
+    public const PESAN_BAWAAN = "Halo {pemilik}, berikut tagihan titipan {toko} untuk {periode} dari {usaha}:\n{rincian}\nTotal {total}, mohon dibayar paling lambat {jatuh_tempo}. Terima kasih.";
+
     public const NAMA_STATUS = ['draft' => 'Draf', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'sent' => 'Terkirim', 'paid' => 'Lunas'];
 
     private ?array $cache = null;
@@ -362,6 +365,16 @@ final class Gudang
     public function pengaturan(): array
     {
         return $this->semua()['pengaturan'];
+    }
+
+    public function orientasiSelesai(): bool
+    {
+        return DB::table('pengaturan_usaha')->where('user_id', $this->uid())->whereNotNull('orientasi_selesai_at')->exists();
+    }
+
+    public function selesaikanOrientasi(): void
+    {
+        DB::table('pengaturan_usaha')->where('user_id', $this->uid())->update(['orientasi_selesai_at' => now(), 'updated_at' => now()]);
     }
 
     public function simpanPengaturan(array $isi): array

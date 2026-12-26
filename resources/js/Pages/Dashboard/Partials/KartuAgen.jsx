@@ -12,6 +12,8 @@ export default function KartuAgen({ agen }) {
     // Dua baris tetap: nama toko pertama (boleh terpotong), lalu "dan 11 toko lain" (tidak pernah terpotong).
     const pertama = agen.antre?.[0]?.nama;
     const sisa = menunggu - 1;
+    // Akun baru: belum pernah ada tugas tagih.
+    const kosong = !agen.tugasId && !menunggu;
 
     return (
         <section className="card dark col agm b-ag" aria-labelledby="judul-agen">
@@ -35,7 +37,7 @@ export default function KartuAgen({ agen }) {
                     </li>
                 ))}
             </ul>
-            <h3>{menunggu ? `Menunggu persetujuan ${panggil}` : 'Semua tagihan sudah diputuskan'}</h3>
+            <h3>{menunggu ? `Menunggu persetujuan ${panggil}` : kosong ? 'Belum ada tugas' : 'Semua tagihan sudah diputuskan'}</h3>
             {menunggu > 0 && pertama && (
                 <div className="agm-q">
                     <span className="agm-tum" aria-hidden="true">
@@ -49,21 +51,27 @@ export default function KartuAgen({ agen }) {
                     </p>
                 </div>
             )}
-            <div className="agm-m">
-                <small>
-                    Tugas #{agen.tugasId} · {agen.langkahTerpakai} dari {agen.batasLangkah} langkah
-                </small>
-                <div className="bud" role="img" aria-label={`${agen.langkahTerpakai} dari ${agen.batasLangkah} langkah terpakai`}>
-                    {Array.from({ length: agen.batasLangkah }, (_, i) => (
-                        <i key={i} className={i < agen.langkahTerpakai ? 'on' : undefined} />
-                    ))}
+            {kosong ? (
+                <p className="agm-k">Setelah laporan sisa masuk, minta agen merekap dan menyiapkan draf tagihan.</p>
+            ) : (
+                <div className="agm-m">
+                    <small>
+                        Tugas #{agen.tugasId} · {agen.langkahTerpakai} dari {agen.batasLangkah} langkah
+                    </small>
+                    <div className="bud" role="img" aria-label={`${agen.langkahTerpakai} dari ${agen.batasLangkah} langkah terpakai`}>
+                        {Array.from({ length: agen.batasLangkah }, (_, i) => (
+                            <i key={i} className={i < agen.langkahTerpakai ? 'on' : undefined} />
+                        ))}
+                    </div>
                 </div>
-            </div>
+            )}
             <div className="rb">
-                <Link className="btn acc agm-go" href={menunggu ? route('persetujuan.index') : agen.href}>
-                    {menunggu ? 'Buka persetujuan' : `Lihat tugas #${agen.tugasId}`}
-                </Link>
-                <Link className="btn agm-baru" href={route('agen.index')}>
+                {!kosong && (
+                    <Link className="btn acc agm-go" href={menunggu ? route('persetujuan.index') : agen.href}>
+                        {menunggu ? 'Buka persetujuan' : `Lihat tugas #${agen.tugasId}`}
+                    </Link>
+                )}
+                <Link className={kosong ? 'btn acc agm-go' : 'btn agm-baru'} href={route('agen.index')}>
                     <Ikon nama="plus" />
                     Perintah baru
                 </Link>

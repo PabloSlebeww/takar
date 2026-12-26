@@ -4,6 +4,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AgenController;
 use App\Http\Controllers\KirimanController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\OrientasiController;
+use App\Http\Middleware\PerluOrientasi;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PersetujuanController;
 use App\Http\Controllers\ProdukController;
@@ -17,10 +19,18 @@ use Illuminate\Support\Facades\Route;
 // Halaman utama Takar adalah Beranda.
 Route::redirect('/', '/beranda');
 
-// Semua layar Takar butuh login (DESIGN.md §6.1). Data usaha tetap di sesi (Gudang);
-// keluar mengosongkan sesi sehingga data contoh kembali seperti awal.
+// Orientasi akun baru: usaha, produk pertama, toko pertama, selesai.
+Route::middleware('auth')->prefix('mulai')->name('orientasi.')->controller(OrientasiController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/usaha', 'usaha')->name('usaha');
+    Route::post('/produk', 'produk')->name('produk');
+    Route::post('/toko', 'toko')->name('toko');
+    Route::post('/selesai', 'selesai')->name('selesai');
+});
+
+// Semua layar Takar butuh login (DESIGN.md §6.1) dan orientasi yang selesai. Data usaha per akun di database (Gudang).
 // Nama route `dashboard` dipertahankan karena dipakai alur login Breeze dan test-nya.
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', PerluOrientasi::class])->group(function () {
     Route::get('/beranda', DashboardController::class)->name('dashboard');
 
     // Data master (PRD F0). Tahap frontend: disimpan di sesi lewat Gudang.

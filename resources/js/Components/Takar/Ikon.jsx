@@ -11,6 +11,7 @@ import {
     ArrowUp,
     Mail, EyeOff, KeyRound, LogIn, Lock,
     PanelLeftClose, PanelLeftOpen,
+    UserRoundPlus,
 } from 'lucide-react';
 
 // Nama ikon mengikuti nama Lucide (kebab-case) seperti di DESIGN.md §3.5, supaya data dari
@@ -90,7 +91,7 @@ const PETA = {
     'square-pen': SquarePen,
     'keyboard': Keyboard,
     'hand-coins': HandCoins,
-    'user-round': UserRound,
+    'user-round': UserRound, 'user-round-plus': UserRoundPlus,
     'truck': Truck,
     'loader-circle': LoaderCircle,
     'clipboard-list': ClipboardList,

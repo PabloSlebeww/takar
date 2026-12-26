@@ -99,6 +99,7 @@ final class IsiDemo
         $p = $d['pengaturan'];
         PengaturanUsaha::updateOrCreate(['user_id' => $uid], [
             'nama' => $p['nama'], 'usaha' => $p['usaha'], 'wa' => $p['wa'], 'tempo_hari' => $p['tempoHari'], 'pesan_tagihan' => $p['pesanTagihan'],
+            'orientasi_selesai_at' => now(),
         ]);
 
         $produk = [];

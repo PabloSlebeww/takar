@@ -32,7 +32,7 @@ final class IsiAwal
                 'wa' => '6281200000999',
                 'sapaan' => 'ibu',
                 'tempoHari' => 7,
-                'pesanTagihan' => "Halo {pemilik}, berikut tagihan titipan {toko} untuk {periode} dari {usaha}:\n{rincian}\nTotal {total}, mohon dibayar paling lambat {jatuh_tempo}. Terima kasih.",
+                'pesanTagihan' => Gudang::PESAN_BAWAAN,
             ],
             'jamMulai' => time(),
         ];

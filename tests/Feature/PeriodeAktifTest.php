@@ -96,6 +96,8 @@ class PeriodeAktifTest extends TestCase
         Carbon::setTestNow('2026-12-20 10:00:00');
         $baru = User::factory()->create();
         $g = Gudang::untuk($baru);
+        $g->simpanPengaturan(['usaha' => 'Kue Baru', 'wa' => '6281200000002']);
+        $g->selesaikanOrientasi();
         $p = $g->simpanProduk(null, ['nama' => 'Keripik', 'hargaSetor' => 8000]);
         $t = $g->simpanToko(null, ['nama' => 'Warung Baru', 'wa' => '6281200000001', 'saldoAwal' => [$p['id'] => 20]]);
         $this->assertSame('2026-12', Gudang::untuk($baru)->cariToko($t['id'])['saldoAwal']['periode']);
