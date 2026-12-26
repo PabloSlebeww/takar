@@ -18,12 +18,18 @@ class PasswordController extends Controller
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
             'password' => ['required', Password::defaults(), 'confirmed'],
+        ], [
+            'current_password.required' => 'Tulis kata sandi sekarang.',
+            'current_password.current_password' => 'Kata sandi sekarang tidak cocok.',
+            'password.required' => 'Tulis kata sandi baru.',
+            'password.min' => 'Kata sandi paling sedikit 8 huruf.',
+            'password.confirmed' => 'Kata sandi dan ulangannya belum sama.',
         ]);
 
         $request->user()->update([
             'password' => Hash::make($validated['password']),
         ]);
 
-        return back();
+        return back()->with('toast', 'Kata sandi sudah diganti.');
     }
 }

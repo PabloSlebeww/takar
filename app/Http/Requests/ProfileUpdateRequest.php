@@ -17,7 +17,6 @@ class ProfileUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
                 'string',
@@ -27,5 +26,22 @@ class ProfileUpdateRequest extends FormRequest
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Tulis alamat email.',
+            'email.email' => 'Tulis alamat email yang benar, misalnya nama@gmail.com.',
+            'email.max' => 'Alamat email terlalu panjang.',
+            'email.unique' => 'Email ini sudah dipakai akun lain.',
+        ];
+    }
+
+    /** Email disimpan huruf kecil (sama seperti saat daftar). */
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['email' => strtolower(trim((string) $this->input('email')))]);
     }
 }

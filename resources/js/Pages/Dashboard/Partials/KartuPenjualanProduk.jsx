@@ -16,7 +16,7 @@ export default function KartuPenjualanProduk({ produk }) {
     const nilai = (p) => (mode === 'rupiah' ? p.rupiah : mode === 'untung' ? Math.abs(p.untung ?? 0) : p.terjual);
     const kelasBar = (p) => (mode !== 'untung' ? '' : p.untung == null ? 'kos' : p.untung < 0 ? 'rugi' : '');
     const terlaris = () => produk.reduce((a, p) => (p.rupiah > a.rupiah ? p : a), produk[0]);
-    const [pilih, setPilih] = useState(() => terlaris().id);
+    const [pilih, setPilih] = useState(() => terlaris()?.id);
     const [tipOn, setTipOn] = useState(false);
     const colsRef = useRef(null);
     const tipRef = useRef(null);

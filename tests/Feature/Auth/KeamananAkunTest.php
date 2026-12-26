@@ -97,7 +97,7 @@ class KeamananAkunTest extends TestCase
         $g->simpanPengaturan(['usaha' => 'Kue Sari', 'wa' => '6281234567890']);
         $g->selesaikanOrientasi();
 
-        $this->actingAs($u)->patch('/profile', ['name' => $u->name, 'email' => 'baru@contoh.id'])->assertSessionHasNoErrors();
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'baru@contoh.id'])->assertSessionHasNoErrors();
 
         $this->assertNull($u->fresh()->email_verified_at);
         Notification::assertSentTo($u->fresh(), EmailVerifikasi::class);

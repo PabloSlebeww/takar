@@ -1,0 +1,128 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\LaporanController;
+use App\Models\User;
+use App\Notifications\EmailVerifikasi;
+use App\Support\Gudang;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Tests\PakaiDataContoh;
+use Tests\TestCase;
+
+/** Halaman Akun (/akun): email masuk, kata sandi, hapus akun. Menggantikan halaman profil bawaan Breeze. */
+class AkunTest extends TestCase
+{
+    use PakaiDataContoh, RefreshDatabase;
+
+    private function akunSiap(array $atribut = []): User
+    {
+        $u = User::factory()->create($atribut);
+        $g = Gudang::untuk($u);
+        $g->simpanPengaturan(['usaha' => 'Kue Sari', 'wa' => '6281234567890']);
+        $g->selesaikanOrientasi();
+
+        return $u;
+    }
+
+    public function test_halaman_akun_tampil(): void
+    {
+        $u = $this->akunSiap(['email' => 'sari@contoh.id']);
+
+        $this->actingAs($u)->get(route('akun.edit'))->assertOk()
+            ->assertInertia(fn ($p) => $p->component('Akun/Edit')->where('akun.email', 'sari@contoh.id')->where('akun.demo', false));
+    }
+
+    public function test_alamat_profil_lama_dialihkan_ke_akun(): void
+    {
+        $this->actingAs($this->akunSiap())->get('/profile')->assertRedirect('/akun');
+    }
+
+    public function test_ganti_email_meminta_verifikasi_alamat_baru(): void
+    {
+        Notification::fake();
+        $u = $this->akunSiap(['email' => 'lama@contoh.id']);
+
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'Baru@Contoh.id'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('akun.edit'));
+
+        $this->assertSame(['baru@contoh.id', null], [$u->fresh()->email, $u->fresh()->email_verified_at]);
+        Notification::assertSentTo($u->fresh(), EmailVerifikasi::class);
+    }
+
+    public function test_email_sama_tidak_mengubah_verifikasi(): void
+    {
+        Notification::fake();
+        $u = $this->akunSiap(['email' => 'sari@contoh.id']);
+
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'sari@contoh.id'])->assertSessionHasNoErrors();
+
+        $this->assertNotNull($u->fresh()->email_verified_at);
+        Notification::assertNothingSent();
+    }
+
+    public function test_email_terpakai_atau_salah_ditolak_dengan_pesan_indonesia(): void
+    {
+        User::factory()->create(['email' => 'dipakai@contoh.id']);
+        $u = $this->akunSiap();
+
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'dipakai@contoh.id'])
+            ->assertSessionHasErrors(['email' => 'Email ini sudah dipakai akun lain.']);
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'bukan-email'])
+            ->assertSessionHasErrors(['email' => 'Tulis alamat email yang benar, misalnya nama@gmail.com.']);
+    }
+
+    public function test_ganti_kata_sandi(): void
+    {
+        $u = $this->akunSiap();
+
+        $this->actingAs($u)->from(route('akun.edit'))->put(route('password.update'), [
+            'current_password' => 'password', 'password' => 'sandi-baru-123', 'password_confirmation' => 'sandi-baru-123',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('akun.edit'))->assertSessionHas('toast', 'Kata sandi sudah diganti.');
+
+        $this->assertTrue(Hash::check('sandi-baru-123', $u->fresh()->password));
+    }
+
+    public function test_kata_sandi_salah_atau_pendek_ditolak_dengan_pesan_indonesia(): void
+    {
+        $u = $this->akunSiap();
+
+        $this->actingAs($u)->put(route('password.update'), ['current_password' => 'salah', 'password' => 'sandi-baru-123', 'password_confirmation' => 'sandi-baru-123'])
+            ->assertSessionHasErrors(['current_password' => 'Kata sandi sekarang tidak cocok.']);
+        $this->actingAs($u)->put(route('password.update'), ['current_password' => 'password', 'password' => 'pendek', 'password_confirmation' => 'pendek'])
+            ->assertSessionHasErrors(['password' => 'Kata sandi paling sedikit 8 huruf.']);
+        $this->actingAs($u)->put(route('password.update'), ['current_password' => 'password', 'password' => 'sandi-baru-123', 'password_confirmation' => 'lain-lagi-123'])
+            ->assertSessionHasErrors(['password' => 'Kata sandi dan ulangannya belum sama.']);
+    }
+
+    public function test_hapus_akun_menghapus_semua_data_dan_foto_nota(): void
+    {
+        Storage::fake(LaporanController::DISK);
+        $u = $this->masukDenganDataContoh();
+        Storage::disk(LaporanController::DISK)->put('laporan-foto/nota-a.jpg', 'x');
+        DB::table('stock_reports')->where('user_id', $u->id)->limit(1)->update(['foto_path' => 'laporan-foto/nota-a.jpg']);
+
+        $this->delete(route('akun.destroy'), ['password' => 'password'])->assertSessionHasNoErrors()->assertRedirect('/');
+
+        $this->assertGuest();
+        $this->assertNull(User::find($u->id));
+        foreach (['stores', 'products', 'shipments', 'stock_reports', 'invoices', 'agent_tasks', 'audit_logs', 'pengaturan_usaha'] as $tabel) {
+            $this->assertSame(0, DB::table($tabel)->where('user_id', $u->id)->count(), $tabel);
+        }
+        Storage::disk(LaporanController::DISK)->assertMissing('laporan-foto/nota-a.jpg');
+    }
+
+    public function test_hapus_akun_butuh_kata_sandi_yang_benar(): void
+    {
+        $u = $this->akunSiap();
+
+        $this->actingAs($u)->from(route('akun.edit'))->delete(route('akun.destroy'), ['password' => 'salah'])
+            ->assertSessionHasErrors(['password' => 'Kata sandi tidak cocok.'])->assertRedirect(route('akun.edit'));
+
+        $this->assertNotNull($u->fresh());
+    }
+}

@@ -1,13 +1,12 @@
 <?php
 
+use App\Http\Controllers\AgenController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DemoController;
-use App\Http\Controllers\AgenController;
 use App\Http\Controllers\KirimanController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\NotaPublikController;
 use App\Http\Controllers\OrientasiController;
-use App\Http\Middleware\PerluOrientasi;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PersetujuanController;
 use App\Http\Controllers\ProdukController;
@@ -16,6 +15,7 @@ use App\Http\Controllers\RekomendasiController;
 use App\Http\Controllers\RiwayatController;
 use App\Http\Controllers\TagihanController;
 use App\Http\Controllers\TokoController;
+use App\Http\Middleware\PerluOrientasi;
 use Illuminate\Support\Facades\Route;
 
 // Halaman utama Takar adalah Beranda.
@@ -108,12 +108,12 @@ Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function (
     Route::get('/riwayat', RiwayatController::class)->name('riwayat.index');
     Route::get('/pengaturan', [PengaturanController::class, 'edit'])->name('pengaturan.edit');
     Route::put('/pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
+    Route::get('/akun', [ProfileController::class, 'edit'])->name('akun.edit');
+    Route::patch('/akun', [ProfileController::class, 'update'])->name('akun.update');
+    Route::delete('/akun', [ProfileController::class, 'destroy'])->name('akun.destroy');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
+// Alamat halaman profil bawaan Breeze yang lama.
+Route::redirect('/profile', '/akun');
 
 require __DIR__.'/auth.php';

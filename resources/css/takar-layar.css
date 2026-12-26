@@ -470,3 +470,15 @@ a.rv-s:hover { border-color: var(--line2); color: var(--ink); background: #fff; 
     .ags .jl-c { display: none; }
     .ags .jl-a .bot { --bs: 26px !important; }
 }
+
+/* ═══ Akun: email dan kata sandi di kiri, hapus akun di kanan ═══ */
+.ak { align-items: start; }
+.ak-kiri { display: grid; gap: 16px; min-width: 0; }
+.ak .card { display: grid; gap: 16px; }
+.ak-a { display: flex; justify-content: flex-end; gap: 8px; }
+.ak .pg-f2 { align-items: start; }
+.ak .tile.ak-bh { background: var(--warn-s); color: var(--warn-t); }
+.ak-hb { color: var(--warn-t); }
+.ak-mata { display: grid; place-items: center; width: 32px; height: 32px; margin-right: -6px; border-radius: 10px; color: var(--ink3); }
+.ak-mata:hover { color: var(--ink); background: var(--bg2, #f4f4f5); }
+.ak-mata svg { width: 18px; height: 18px; }

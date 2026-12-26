@@ -820,6 +820,12 @@ dengan tahun kecil bila beda tahun. Tidak tampil bila hanya ada satu bulan. Deng
 Isi: "Tandai terkirim bila pesannya sudah terkirim di WhatsApp. Jatuh tempo dihitung mulai hari ini. Bila batal mengirim, pilih Belum: tagihan tetap Disetujui."
 Takar tidak bisa melihat WhatsApp, jadi status Terkirim (dan jatuh tempo) hanya berubah lewat konfirmasi ini.
 
+### 6.18 Akun (`/akun`)
+`Akun/Edit.jsx`, dibuka dari menu akun (Pengaturan, **Akun**, Keluar). Kiri: kartu **Email** (alamat, "Simpan email"; mengganti email meminta verifikasi ulang) dan kartu **Kata sandi**
+(sekarang, baru, ulangi; tombol mata di tiap kotak; "Ganti kata sandi" → toast "Kata sandi sudah diganti."). Kanan: kartu **Hapus akun** dengan ubin merah; lembar konfirmasi bahaya meminta kata sandi,
+lalu semua data usaha dan foto nota dihapus (`HapusData::akun`). Akun demo: email terkunci dengan keterangan, kartu kata sandi diganti keterangan akun demo, dan tidak ada hapus akun.
+`/profile` (halaman bawaan Breeze yang lama) dialihkan ke sini.
+
 ---
 
 ## 7. Tulisan dan angka
@@ -964,7 +970,7 @@ Ikon `lucide-react`. Adegan 3D: `npm i three@0.188`, dipisah ke chunk sendiri (`
 - Sorot baris di foto asli bergantung pada apakah model mengembalikan koordinat. Jika tidak, sorot hanya di daftar hasil baca.
 - Jika survei P9 memilih model persentase, kolom harga setor di nota diganti "harga jual × (1 − persen toko)".
 - Ikon Lucide dimuat dari CDN. Jika gagal dimuat, halaman tetap jalan tanpa ikon. Di aplikasi pakai `lucide-react` agar tidak bergantung jaringan.
-- Layar 6.6, 6.8, 6.13, 6.14 sampai 6.17 dan Pengaturan tidak ada di sampel; di React dibangun dari komponen §4. Daftar, lupa dan atur ulang kata sandi, dan verifikasi email memakai gaya layar masuk; hanya konfirmasi kata sandi (`ConfirmPassword.jsx`) yang masih tampilan bawaan Breeze.
+- Layar 6.6, 6.8, 6.13, 6.14 sampai 6.18 dan Pengaturan tidak ada di sampel; di React dibangun dari komponen §4. Daftar, lupa dan atur ulang kata sandi, dan verifikasi email memakai gaya layar masuk; hanya konfirmasi kata sandi (`ConfirmPassword.jsx`) yang masih tampilan bawaan Breeze.
 - Adegan 3D (pulau agen §6.9, meja packing §6.12) di React: `resources/js/lib/tiga/mesin.js` adalah port langsung dari sampel, satu renderer dan satu canvas yang dipindah antar halaman, dimuat lewat `import()` (chunk `mesin`, ±600 KB). Jika mesin tidak siap dalam 3,5 detik atau WebGL tidak ada, halaman memakai tampilan 2D.
 - Aturan yang belum diatur PRD: kiriman yang sudah **dikirim tidak bisa diubah atau dihapus** (jumlahnya dasar stok dan tagihan). Koreksi memakai kiriman baru atau fitur koreksi yang perlu diputuskan.
 - Komponen §4.13 di sampel adalah port tanpa React. Saat membangun versi React, salin sumber aslinya lewat MCP Arc/BeUI dan sesuaikan ke Tailwind 3 (atau naikkan ke Tailwind 4 lebih dulu).

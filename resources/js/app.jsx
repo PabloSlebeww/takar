@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { KerangkaTakar } from './Layouts/TakarLayout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
-const LAYAR_TAKAR = /^(Dashboard|Laporan|Agen|Persetujuan|Tagihan|Kiriman|Rekomendasi|Toko|Produk|Riwayat|Pengaturan)\//;
+const LAYAR_TAKAR = /^(Dashboard|Laporan|Agen|Persetujuan|Tagihan|Kiriman|Rekomendasi|Toko|Produk|Riwayat|Pengaturan|Akun)\//;
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,

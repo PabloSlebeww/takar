@@ -572,7 +572,7 @@ function Notifikasi({ dibaca, setDibaca }) {
 }
 
 /**
- * Menu akun di kanan atas (Arc user-menu). `lengkap` = pil desktop dengan nama dan peran; menunya hanya Pengaturan dan Keluar
+ * Menu akun di kanan atas (Arc user-menu). `lengkap` = pil desktop dengan nama dan peran; menunya hanya Pengaturan, Akun, dan Keluar
  * karena layar lain sudah ada di sidebar. Akun demo punya "Mulai ulang data demo" (dengan konfirmasi).
  */
 function MenuAkun({ lengkap = false }) {
@@ -592,7 +592,8 @@ function MenuAkun({ lengkap = false }) {
         ['truck', 'Kiriman berikutnya', 'rekomendasi.index'],
         ['history', 'Riwayat', 'riwayat.index'],
         ['settings', 'Pengaturan', 'pengaturan.edit'],
-    ].filter(([, , rute]) => !lengkap || rute === 'pengaturan.edit');
+        ['user-round', 'Akun', 'akun.edit'],
+    ].filter(([, , rute]) => !lengkap || rute === 'pengaturan.edit' || rute === 'akun.edit');
 
     return (
         <>

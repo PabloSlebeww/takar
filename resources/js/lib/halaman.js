@@ -16,6 +16,8 @@ export const HALAMAN = [
     { key: 'rekomendasi', label: 'Kiriman berikutnya', ikon: 'truck', route: 'rekomendasi.index', grup: 'kerja' },
     { key: 'riwayat', label: 'Riwayat', ikon: 'history', route: 'riwayat.index', grup: 'lain' },
     { key: 'pengaturan', label: 'Pengaturan', ikon: 'settings', route: 'pengaturan.edit', grup: 'lain' },
+    // Tanpa grup: tidak di sidebar, dibuka dari menu akun.
+    { key: 'akun', label: 'Akun', ikon: 'user-round', route: 'akun.edit' },
 ];
 
 export const HALAMAN_HP = HALAMAN.filter((h) => h.hp);

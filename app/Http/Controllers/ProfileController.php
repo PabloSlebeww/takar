@@ -3,67 +3,56 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\HapusData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/** Halaman Akun (/akun): email untuk masuk, kata sandi (Auth\PasswordController), dan hapus akun. */
 class ProfileController extends Controller
 {
-    /**
-     * Display the user's profile form.
-     */
     public function edit(Request $request): Response
     {
-        return Inertia::render('Profile/Edit', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
-            'status' => session('status'),
+        return Inertia::render('Akun/Edit', [
+            'akun' => ['email' => $request->user()->email, 'demo' => (bool) $request->user()->is_demo],
         ]);
     }
 
-    /**
-     * Update the user's profile information.
-     */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
+        $user = $request->user();
         // Akun demo tidak bisa memakai email orang lain (tanpa verifikasi, alamat itu akan terkunci sampai demo dibersihkan).
-        $request->user()->fill($request->user()->is_demo ? \Illuminate\Support\Arr::except($request->validated(), ['email']) : $request->validated());
-
-        $gantiEmail = $request->user()->isDirty('email');
-        if ($gantiEmail) {
-            $request->user()->email_verified_at = null;
+        if (! $user->is_demo) {
+            $user->email = $request->validated('email');
         }
-
-        $request->user()->save();
-
-        if ($gantiEmail) {
-            $request->user()->sendEmailVerificationNotification();
+        if (! $user->isDirty('email')) {
+            return to_route('akun.edit');
         }
+        $user->email_verified_at = null;
+        $user->save();
+        $user->sendEmailVerificationNotification();
 
-        return Redirect::route('profile.edit');
+        return to_route('akun.edit')->with('toast', 'Tautan verifikasi dikirim ke '.$user->email.'.');
     }
 
-    /**
-     * Delete the user's account.
-     */
+    /** Hapus akun beserta semua data usaha dan foto nota di penyimpanan. */
     public function destroy(Request $request): RedirectResponse
     {
-        $request->validate([
-            'password' => ['required', 'current_password'],
+        $request->validate(['password' => ['required', 'current_password']], [
+            'password.required' => 'Tulis kata sandi untuk memastikan.',
+            'password.current_password' => 'Kata sandi tidak cocok.',
         ]);
 
         $user = $request->user();
-
         Auth::logout();
-
+        HapusData::akun($user);
         $user->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return Redirect::to('/');
+        return redirect('/');
     }
 }

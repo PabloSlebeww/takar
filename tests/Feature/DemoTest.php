@@ -69,9 +69,8 @@ class DemoTest extends TestCase
     public function test_akun_demo_tidak_bisa_mengganti_email(): void
     {
         $u = User::factory()->create(['is_demo' => true, 'email' => 'demo-abc@demo.takar']);
-        $this->actingAs($u)->patch('/profile', ['name' => 'Naffy B', 'email' => 'orang@contoh.id']);
+        $this->actingAs($u)->patch(route('akun.update'), ['email' => 'orang@contoh.id'])->assertSessionHasNoErrors();
         $this->assertSame('demo-abc@demo.takar', $u->fresh()->email);
-        $this->assertSame('Naffy B', $u->fresh()->name);
     }
 
     public function test_mulai_ulang_hanya_untuk_akun_demo(): void
