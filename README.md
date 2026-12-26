@@ -23,8 +23,16 @@ Satu proyek Railway, dua layanan (muat di kredit paket gratis):
 
 | Layanan | Isi |
 |---|---|
-| `takar` | Aplikasi dari repo ini (`railway.json`). Pre-deploy menjalankan migrasi sekali per deploy. Kontainer yang sama menjalankan antrean (`queue:work`) dan penjadwal (`schedule:work`) di latar, lalu server web (`railway/app.sh`). |
+| `takar` | Aplikasi dari repo ini (Railpack). Pre-deploy menjalankan migrasi sekali per deploy. Kontainer yang sama menjalankan antrean (`queue:work`) dan penjadwal (`schedule:work`) di latar, lalu server web (`railway/app.sh`). |
 | `MySQL` | Database (template Railway). |
+
+Region: Southeast Asia (Singapura), dekat pengguna di Indonesia.
+
+Pengaturan layanan `takar` disimpan di Railway (Settings), bukan di berkas, karena Config as Code (`railway.json`) berhenti didukung 1 Januari 2027:
+
+- Start command: `bash railway/app.sh`
+- Pre-deploy command: `bash railway/web-predeploy.sh`
+- Healthcheck path: `/up` (timeout 300 detik), restart on failure
 
 Foto nota dan cadangan disimpan di bucket Railway (S3, privat). Email dikirim lewat API HTTPS Brevo karena Railway menutup SMTP di paket gratis.
 
