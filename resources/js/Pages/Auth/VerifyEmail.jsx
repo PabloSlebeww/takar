@@ -29,8 +29,12 @@ export default function VerifyEmail({ status }) {
             </form>
             <p className="msk-daftar">
                 Salah email?{' '}
+                <Link href={route('profile.edit')} className="lnk">
+                    Ganti email
+                </Link>
+                {' atau '}
                 <Link href={route('logout')} method="post" as="button" className="lnk">
-                    Keluar dan daftar lagi
+                    keluar
                 </Link>
             </p>
         </LayarAkun>

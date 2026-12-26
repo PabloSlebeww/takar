@@ -46,7 +46,7 @@ class EmailTakarTest extends TestCase
         Notification::fake();
         $this->post('/register', ['name' => 'Sari', 'email' => 'sari@contoh.id', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123']);
         $u = User::where('email', 'sari@contoh.id')->firstOrFail();
-        Notification::assertSentTo($u, VerifyEmail::class, function ($n) use ($u) {
+        Notification::assertSentTo($u, \App\Notifications\EmailVerifikasi::class, function ($n) use ($u) {
             $mail = $n->toMail($u);
             $this->assertSame('Pastikan email akun Takar', $mail->subject);
             $this->assertSame('Pastikan email', $mail->actionText);
@@ -67,7 +67,7 @@ class EmailTakarTest extends TestCase
 
         $this->post(route('password.email'), ['email' => 'ada@contoh.id'])->assertSessionHas('status', $pesan)->assertSessionHasNoErrors();
         $this->post(route('password.email'), ['email' => 'tidak-ada@contoh.id'])->assertSessionHas('status', $pesan)->assertSessionHasNoErrors();
-        Notification::assertSentTo($u, ResetPassword::class, function ($n) use ($u) {
+        Notification::assertSentTo($u, \App\Notifications\EmailResetSandi::class, function ($n) use ($u) {
             $this->assertSame('Buat kata sandi baru Takar', $n->toMail($u)->subject);
 
             return true;

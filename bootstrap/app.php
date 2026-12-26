@@ -17,9 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\KonteksLog::class,
         ]);
 
-        // Railway: permintaan datang lewat satu proxy tepi. Percayai proxy langsung itu saja supaya IP pengunjung
-        // (kuota Coba demo, batas masuk) dan skema HTTPS terbaca benar. Domain di Cloudflare harus mode DNS only.
-        $middleware->trustProxies(at: '*');
+        // Railway: permintaan datang lewat satu proxy tepi. Dari proxy hanya IP pengunjung (kuota Coba demo, batas masuk)
+        // dan skema HTTPS yang dipercaya. Host tidak: header X-Forwarded-Host palsu bisa membelokkan tautan reset kata sandi.
+        $middleware->trustProxies(at: '*', headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Batas Coba demo terlampaui dari tombol (Inertia): kembali ke layar masuk dengan pesan, bukan halaman galat.

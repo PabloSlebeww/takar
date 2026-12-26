@@ -32,11 +32,16 @@ class ProfileController extends Controller
         // Akun demo tidak bisa memakai email orang lain (tanpa verifikasi, alamat itu akan terkunci sampai demo dibersihkan).
         $request->user()->fill($request->user()->is_demo ? \Illuminate\Support\Arr::except($request->validated(), ['email']) : $request->validated());
 
-        if ($request->user()->isDirty('email')) {
+        $gantiEmail = $request->user()->isDirty('email');
+        if ($gantiEmail) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        if ($gantiEmail) {
+            $request->user()->sendEmailVerificationNotification();
+        }
 
         return Redirect::route('profile.edit');
     }

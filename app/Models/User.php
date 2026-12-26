@@ -22,7 +22,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function sendEmailVerificationNotification(): void
     {
         if (! $this->is_demo) {
-            parent::sendEmailVerificationNotification();
+            $this->notify(new \App\Notifications\EmailVerifikasi);
         }
     }
 
@@ -30,7 +30,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function sendPasswordResetNotification($token): void
     {
         if (! $this->is_demo) {
-            parent::sendPasswordResetNotification($token);
+            $this->notify(new \App\Notifications\EmailResetSandi($token));
         }
     }
 
