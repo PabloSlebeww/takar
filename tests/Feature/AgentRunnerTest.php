@@ -53,7 +53,10 @@ class AgentRunnerTest extends TestCase
         $this->assertStringContainsString('12 tagihan Desember siap Ibu periksa.', $t->hasil);
         $langkah = DB::table('agent_steps')->where('agent_task_id', $t->id)->orderBy('urutan')->get();
         $this->assertSame(['ambil_pengiriman', 'ambil_laporan_sisa', 'hitung_rekap', 'cek_selisih', 'buat_draf_invoice', 'ajukan_persetujuan'], $langkah->pluck('tool')->all());
-        $this->assertSame(['dibuat' => 12, 'dilewati' => 0, 'total' => 5038000], json_decode($langkah[4]->output_json, true));
+        // Kolom JSON MySQL menyusun ulang urutan kunci; yang diuji isinya.
+        $keluaran = json_decode($langkah[4]->output_json, true);
+        ksort($keluaran);
+        $this->assertSame(['dibuat' => 12, 'dilewati' => 0, 'total' => 5038000], $keluaran);
 
         $draf = array_filter($this->tagihan('2026-12'), fn ($v) => $v->status === 'draft' && $v->agent_task_id === $t->id);
         $this->assertCount(12, $draf);

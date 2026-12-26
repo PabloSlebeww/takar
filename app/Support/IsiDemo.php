@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\AgentStep;
 use App\Models\AgentTask;
-use App\Models\AuditLog;
 use App\Models\Invoice;
 use App\Models\OpeningStock;
 use App\Models\PengaturanUsaha;
@@ -31,7 +30,7 @@ final class IsiDemo
     public static function isi(User $user, CarbonInterface $sekarang): void
     {
         $d = IsiAwal::buat();
-        unset($d['jamMulai'], $d['berikut']);
+        unset($d['berikut']);
         $acuan = Carbon::instance($sekarang)->subMonthNoOverflow();
         $n = ($acuan->year * 12 + $acuan->month) - self::BULAN_DATA;
         if ($n !== 0) {

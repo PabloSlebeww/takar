@@ -41,7 +41,7 @@ class SkemaTest extends TestCase
         IsiDemo::isi($u, now());
 
         $harap = IsiAwal::buat();
-        unset($harap['jamMulai'], $harap['berikut']);
+        unset($harap['berikut']);
 
         $this->assertSame(self::rapikan($harap), self::rapikan(Gudang::untuk($u)->semua()));
     }

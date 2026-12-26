@@ -35,7 +35,6 @@ final class IsiAwal
                 'tempoHari' => 7,
                 'pesanTagihan' => Gudang::PESAN_BAWAAN,
             ],
-            'jamMulai' => time(),
         ];
 
         $awal = ContohData::kiriman();

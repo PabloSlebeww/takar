@@ -569,9 +569,9 @@ Layar 9, 10, dan 7 paling sering muncul di video. Layar yang ada di sampel ditan
 ### 6.1 Login
 Semua layar Takar butuh login (`auth`). Halaman: `Auth/Login.jsx`, gaya `takar-masuk.css` (awalan `msk-`).
 - **Kanan:** kartu putih: "Masuk ke Takar" + "Pakai email dan kata sandi akun usaha Ibu.", Email (ikon surat), Kata sandi (ikon kunci, tombol mata tampil/sembunyi),
-  kotak "Tetap masuk di perangkat ini", tombol utama tinta "Masuk" (lebar penuh), lalu blok `lekuk` **"Akun demo untuk juri"**: siapa akunnya (Naffy, data contoh,
-  keluar mengembalikan data seperti awal), baris Email dan Kata sandi masing-masing dengan tombol "Salin" (berubah "Tersalin"), dan tombol putih "Isi otomatis"
-  (mengisi form lalu memindah fokus ke "Masuk"). Akun demo diatur di `config/takar.php` (`TAKAR_DEMO_*`), dibuat `DatabaseSeeder`, dan blok tidak tampil bila `TAKAR_DEMO_TAMPIL=false`.
+  kotak "Tetap masuk di perangkat ini", tombol utama tinta "Masuk" (lebar penuh), lalu pemisah "atau", tombol kobalt besar **"Coba demo"** (ikon sparkles;
+  saat diproses "Menyiapkan demo…") dengan keterangan "Akun contoh berisi 15 toko, khusus untuk Anda. Terhapus otomatis setelah 7 hari.", dan "Belum punya akun? Daftar akun".
+  Coba demo membuat akun demo sendiri per pengunjung (`DemoController`, lihat `docs/DATA-DUMMY.md`); tidak ada email dan kata sandi demo yang ditampilkan.
 - **Panggung malam, Warung Takar 3D** (`lib/tiga/warung.js`, hanya layar ≥ 900px; dimuat setelah halaman tampil, three.js dibagi dengan halaman 3D lain).
   Kios dilihat lurus dari depan di antara siluet bangunan tetangga: papan nama menyala (lencana T putih + "Takar · Mengukur dengan pas"), kanopi bergaris tinta/putih,
   **rolling door = takaran form** (terbuka setengah saat kosong, email benar +20%, kata sandi +20%), maskot agen §4.15 (gradasi kobalt menyala) menjaga di balik etalase dan mengintip dari celah pintu,
@@ -586,8 +586,8 @@ Semua layar Takar butuh login (`auth`). Halaman: `Auth/Login.jsx`, gaya `takar-m
   - Gerak dikurangi: tanpa intro, parallax, geleng, dan kamera maju; keadaan langsung berganti.
   Di bawah kiri: "Takar menghitung, Ibu yang memutuskan." 48/600 + satu kalimat penjelas di atas aspal gelap. Kartu form putih melayang di kanan panggung.
 - **Tablet dan HP (< 900):** logo → maskot kecil + gelembung berdampingan → kartu form → kalimat Takar di tengah. HP < 480: panggung penuh layar tanpa sudut.
-- Galat dalam bahasa layar: "Email atau kata sandi tidak cocok. Periksa lagi, atau pakai akun demo di bawah.", "Isi email akun usaha Ibu.", "Terlalu banyak percobaan. Coba lagi dalam n detik."
-- Setelah masuk, Ibu kembali ke halaman yang tadi dibuka (bawaan `intended`), atau Beranda. "Keluar" di menu akun mengakhiri sesi, jadi data contoh di sesi kembali seperti awal.
+- Galat dalam bahasa layar: "Email atau kata sandi tidak cocok. Periksa lagi, atau coba demo di bawah.", "Isi email akun usaha Ibu.", "Terlalu banyak percobaan. Coba lagi dalam n detik."
+- Setelah masuk, Ibu kembali ke halaman yang tadi dibuka (bawaan `intended`), atau Beranda. "Keluar" di menu akun mengakhiri sesi. Data tersimpan di database, jadi masuk lagi membuka data yang sama; akun demo punya "Mulai ulang data demo" di menu akun.
 
 ### 6.2 Beranda ★
 1. **Kepala:** sapaan 30/600 + kalimat pendek, lalu Sorotan §4.3. Kartu utama: **uang yang tinggal satu langkah lagi** = total tagihan yang menunggu persetujuan
@@ -796,6 +796,30 @@ Kepala: judul + "Usulan jumlah titip Januari dari penjualan Desember. Ibu tetap 
 ### 6.13 Riwayat (Audit log)
 Tabel kronologis per hari: avatar pemilik atau simpul agen kecil, kalimat aksi, jam. Klik membuka "sebelum → sesudah". Segmen Semua/Agen/Pemilik.
 
+### 6.14 Orientasi akun baru (`/mulai`)
+`Orientasi/Index.jsx`. Akun baru (bukan demo) diarahkan ke sini oleh `PerluOrientasi` sampai selesai; halaman lain belum terbuka.
+- Tanpa sidebar: kepala berisi logo Takar dan tautan "Keluar". Satu kolom, satu kartu per langkah, penunjuk langkah **Usaha → Produk pertama → Toko pertama → Selesai**.
+- **Usaha:** nama usaha, nama pemilik, sapaan (Ibu/Bapak, menentukan sapaan di semua teks layar dan agen), WhatsApp pemilik ("Toko yang membalas pesan tagihan akan menghubungi nomor ini.").
+- **Produk pertama:** nama, harga setor ("Yang ditagih ke toko per pcs."), harga modal opsional ("Untuk menghitung untung."), pilihan ikon.
+- **Toko pertama:** nama, jenis toko, area, WhatsApp toko; lalu kartu **Titipan awal** dengan dua pilihan "Isi titipan awal" atau "Lewati dulu".
+- Langkah aktif dihitung server dari data yang sudah ada, jadi orientasi bisa ditinggal dan dilanjutkan kapan saja.
+
+### 6.15 Nota publik (`/n/{tagihan}`, tanpa login)
+`NotaPublik.jsx`. Dibuka toko dari tautan di pesan WhatsApp. Tautan bertanda tangan (`signed:relative`) dan membawa total tagihan.
+- Halaman putih, satu kertas nota di tengah (komponen §4.10, stempel "Lunas" bila sudah dibayar), di bawahnya jatuh tempo ("Mohon dibayar paling lambat …") atau "Tagihan ini sudah dibayar. Terima kasih.",
+  lalu tombol putih "Hubungi {usaha}" ke WhatsApp pemilik (tidak tampil untuk akun demo). Kaki: "Dibuat dengan Takar".
+- **Tidak berlaku** (tanda tangan salah, tagihan ditolak atau diubah sehingga totalnya beda): ubin ikon, "Nota tidak berlaku", dan kalimat "Nota ini sudah tidak berlaku. Hubungi {usaha} untuk nota terbaru."
+  Angka lama tidak pernah ditampilkan.
+
+### 6.16 Pemilih bulan (Laporan sisa, Persetujuan)
+`PilihPeriode` di `Components/Takar/Halaman.jsx`: deretan tautan nama bulan di kepala halaman. Bulan aktif tanpa kueri dan diberi label kecil "aktif"; bulan lain membuka `?periode=YYYY-MM`,
+dengan tahun kecil bila beda tahun. Tidak tampil bila hanya ada satu bulan. Dengan ini bulan lalu tetap bisa dilaporkan dan diputuskan setelah pergantian bulan.
+
+### 6.17 Konfirmasi terkirim (Persetujuan, Tagihan)
+`KonfirmasiTerkirim.jsx`, lembar konfirmasi §4.12 yang muncul setelah tautan WhatsApp dibuka: "Sudah terkirim ke {toko}?", ikon kirim, tombol "Sudah terkirim" dan "Belum".
+Isi: "Tandai terkirim bila pesannya sudah terkirim di WhatsApp. Jatuh tempo dihitung mulai hari ini. Bila batal mengirim, pilih Belum: tagihan tetap Disetujui."
+Takar tidak bisa melihat WhatsApp, jadi status Terkirim (dan jatuh tempo) hanya berubah lewat konfirmasi ini.
+
 ---
 
 ## 7. Tulisan dan angka
@@ -940,12 +964,9 @@ Ikon `lucide-react`. Adegan 3D: `npm i three@0.188`, dipisah ke chunk sendiri (`
 - Sorot baris di foto asli bergantung pada apakah model mengembalikan koordinat. Jika tidak, sorot hanya di daftar hasil baca.
 - Jika survei P9 memilih model persentase, kolom harga setor di nota diganti "harga jual × (1 − persen toko)".
 - Ikon Lucide dimuat dari CDN. Jika gagal dimuat, halaman tetap jalan tanpa ikon. Di aplikasi pakai `lucide-react` agar tidak bergantung jaringan.
-- Layar 6.6, 6.8, 6.13 dan Pengaturan tidak ada di sampel; di React dibangun dari komponen §4. Login (6.1) dan "Keluar" sudah terpasang; layar Breeze lain (daftar, lupa kata sandi, profil) masih tampilan bawaan dan tidak ditautkan dari login.
-- Semua layar React menyimpan data di sesi (`App\Support\GudangSesi`, diisi `IsiAwal`) karena backend belum ada. Baca foto nota (`PembacaNota`) dan perencana agen (`AgenTakar`) masih tiruan. Daftar data contoh vs data yang wajib diisi ada di `docs/DATA-DUMMY.md`.
+- Layar 6.6, 6.8, 6.13, 6.14 sampai 6.17 dan Pengaturan tidak ada di sampel; di React dibangun dari komponen §4. Daftar, lupa dan atur ulang kata sandi, dan verifikasi email memakai gaya layar masuk; hanya konfirmasi kata sandi (`ConfirmPassword.jsx`) yang masih tampilan bawaan Breeze.
 - Adegan 3D (pulau agen §6.9, meja packing §6.12) di React: `resources/js/lib/tiga/mesin.js` adalah port langsung dari sampel, satu renderer dan satu canvas yang dipindah antar halaman, dimuat lewat `import()` (chunk `mesin`, ±600 KB). Jika mesin tidak siap dalam 3,5 detik atau WebGL tidak ada, halaman memakai tampilan 2D.
 - Aturan yang belum diatur PRD: kiriman yang sudah **dikirim tidak bisa diubah atau dihapus** (jumlahnya dasar stok dan tagihan). Koreksi memakai kiriman baru atau fitur koreksi yang perlu diputuskan.
-- Kolom yang dipakai desain tapi belum ada di skema: `stores.area`, `products.nama_pendek`, `products.ikon`, `shipments.kode` (nomor surat jalan). Tambahkan di migrasi.
-- Sapaan "Ibu" di teks antarmuka masih tetap; jika pemilik bukan ibu-ibu, ambil sapaan dari pengaturan akun.
 - Komponen §4.13 di sampel adalah port tanpa React. Saat membangun versi React, salin sumber aslinya lewat MCP Arc/BeUI dan sesuaikan ke Tailwind 3 (atau naikkan ke Tailwind 4 lebih dulu).
 - Ikon `motorbike` belum ada di Lucide 0.469 yang dipakai sampel; sampel memakai SVG sendiri bergaya Lucide (garis 2, ujung bulat). Di aplikasi, pakai `Bike` atau ikon kustom yang sama.
 - Meja packing tidak menampilkan rute antar. Urutan dan rute di peta masuk Fase 3 PRD; jangan menulis km, perkiraan waktu, atau "rute tercepat" sebelum datanya ada.

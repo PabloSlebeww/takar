@@ -650,7 +650,15 @@ final class Gudang
     /** Tandai runner mulai bekerja (kegiatan terakhir). @return bool false bila tugas sudah tidak berjalan */
     public function mulaiJalankanTugas(int $nomor): bool
     {
-        return DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->where('status', 'jalan')->update(['updated_at' => now()]) > 0;
+        // Jangan pakai jumlah baris dari UPDATE: MySQL menghitung 0 bila updated_at tidak berubah (job diambil di detik
+        // yang sama dengan pembuatan tugas), sehingga runner keliru mengira tugasnya sudah diakhiri.
+        $tugas = DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->where('status', 'jalan');
+        if (! $tugas->exists()) {
+            return false;
+        }
+        $tugas->update(['updated_at' => now()]);
+
+        return true;
     }
 
     /** @return int id tugas, dikunci sampai transaksi selesai @throws AgenBerhenti tugas sudah diakhiri */
