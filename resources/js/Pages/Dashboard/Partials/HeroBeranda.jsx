@@ -24,7 +24,7 @@ export default function HeroBeranda({ ringkasan, periode }) {
                     <button
                         type="button"
                         className="btn ink"
-                        onClick={() => router.post(route('agen.store'), { instruksi: `Rekap dan tagih semua toko bulan ${aplikasi.periodeAktif.nama}` })}
+                        onClick={() => router.post(route('agen.store'), { instruksi: `Rekap dan tagih semua toko bulan ${periode.nama}` })}
                     >
                         <AgentMascot size={20} />
                         Rekap dan tagih

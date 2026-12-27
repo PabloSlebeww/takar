@@ -9,6 +9,7 @@ import { BULAN, bacaKoordinat, koordinat, nomorWa, rapikanWa, rupiah, tanggalPen
 import { SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/Laku';
 import { useKirimForm } from '@/lib/kirim';
 import { NotaTelat } from '@/Components/Takar/Visual';
+import { sebarTitik } from '@/lib/peta';
 
 const KOSONG = { nama: '', namaPemilik: '', tipe: 'warung', area: '', alamat: '', wa: '', lokasi: '', saldo: {} };
 const adaTitik = (t) => t.lat != null && t.lng != null;
@@ -452,11 +453,11 @@ function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka, on
         else w = h * rasio;
         const cx = (x0 + x1) / 2;
         const cy = (y0 + y1) / 2;
-        const p = {};
-        bertitik.forEach((t) => {
-            p[t.id] = { x: 50 + ((t.lng * k - cx) / w) * 84, y: 50 - ((t.lat - cy) / h) * 80 };
-        });
-        return p;
+        // Toko beralamat sama atau bertetangga dipisah sedikit supaya semua titik bisa diklik.
+        return sebarTitik(
+            bertitik.map((t) => ({ id: t.id, x: 50 + ((t.lng * k - cx) / w) * 84, y: 50 - ((t.lat - cy) / h) * 80 })),
+            rasio,
+        );
     }, [bertitik, rasio]);
 
     return (
