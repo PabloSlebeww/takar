@@ -34,7 +34,8 @@ class ProfileController extends Controller
         $user->save();
         $user->sendEmailVerificationNotification();
 
-        return to_route('akun.edit')->with('toast', 'Tautan verifikasi dikirim ke '.$user->email.'.');
+        // /akun ada di balik verified: langsung ke halaman verifikasi yang menyebut alamat baru.
+        return to_route('verification.notice')->with('status', 'email-diganti');
     }
 
     /** Hapus akun beserta semua data usaha dan foto nota di penyimpanan. */

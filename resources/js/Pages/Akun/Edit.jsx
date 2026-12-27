@@ -65,7 +65,7 @@ function KartuEmail({ akun }) {
                 petunjuk={
                     akun.demo
                         ? 'Akun demo memakai alamat buatan, jadi tidak bisa diganti.'
-                        : 'Setelah diganti, buka tautan verifikasi yang kami kirim ke alamat baru.'
+                        : 'Setelah diganti, Takar terkunci sampai Anda membuka tautan verifikasi yang kami kirim ke alamat baru.'
                 }
             >
                 {(a) => (
@@ -203,7 +203,8 @@ function KartuHapus() {
         form.reset();
         form.clearErrors();
     };
-    const hapus = () => form.delete(route('akun.destroy'), { preserveScroll: true, onError: () => form.reset() });
+    // Enter dua kali tidak mengirim dua permintaan (yang kedua akan bertemu sesi yang sudah diganti).
+    const hapus = () => !form.processing && form.delete(route('akun.destroy'), { preserveScroll: true, onError: () => form.reset() });
     return (
         <section className="card" aria-labelledby="ak-h">
             <KepalaKartu ikon="trash-2" id="ak-h" judul="Hapus akun" bahaya>

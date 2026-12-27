@@ -48,7 +48,7 @@ class AkunTest extends TestCase
         $u = $this->akunSiap(['email' => 'lama@contoh.id']);
 
         $this->actingAs($u)->patch(route('akun.update'), ['email' => 'Baru@Contoh.id', 'current_password' => 'password'])
-            ->assertSessionHasNoErrors()->assertRedirect(route('akun.edit'));
+            ->assertSessionHasNoErrors()->assertRedirect(route('verification.notice'))->assertSessionHas('status', 'email-diganti');
 
         $this->assertSame(['baru@contoh.id', null], [$u->fresh()->email, $u->fresh()->email_verified_at]);
         Notification::assertSentTo($u->fresh(), EmailVerifikasi::class);
@@ -100,6 +100,20 @@ class AkunTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect(route('akun.edit'))->assertSessionHas('toast', 'Kata sandi sudah diganti.');
 
         $this->assertTrue(Hash::check('sandi-baru-123', $u->fresh()->password));
+    }
+
+    /** Browser lain yang masih masuk (mis. laptop bersama) keluar setelah kata sandi diganti. */
+    public function test_ganti_kata_sandi_mengeluarkan_sesi_lain(): void
+    {
+        config(['session.driver' => 'database']);
+        $u = $this->akunSiap();
+        DB::table('sessions')->insert(['id' => 'sesi-lain', 'user_id' => $u->id, 'ip_address' => '1.1.1.1', 'user_agent' => 'x', 'payload' => '', 'last_activity' => time()]);
+
+        $this->actingAs($u)->put(route('password.update'), ['current_password' => 'password', 'password' => 'sandi-baru-123', 'password_confirmation' => 'sandi-baru-123'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(0, DB::table('sessions')->where('id', 'sesi-lain')->count());
+        $this->assertAuthenticatedAs($u);
     }
 
     public function test_kata_sandi_salah_atau_pendek_ditolak_dengan_pesan_indonesia(): void
