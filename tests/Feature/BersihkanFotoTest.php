@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\LaporanController;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\UnableToRetrieveMetadata;
 use Tests\PakaiDataContoh;
 use Tests\SegarkanDatabase;
 use Tests\TestCase;
@@ -60,5 +62,20 @@ class BersihkanFotoTest extends TestCase
         $this->artisan('takar:bersihkan-foto')->expectsOutputToContain('Dilewati')->assertSuccessful();
 
         $disk->assertExists('yatim-1.jpg');
+    }
+
+    /** Satu berkas yang gagal dibaca (penyimpanan putus sebentar, berkas diganti saat berjalan) tidak menghentikan yang lain. */
+    public function test_satu_berkas_bermasalah_tidak_menghentikan_pembersihan(): void
+    {
+        $u = $this->masukDenganDataContoh();
+        DB::table('stock_reports')->where('user_id', $u->id)->limit(1)->update(['foto_path' => 'dipakai.jpg']);
+        $disk = \Mockery::mock(FilesystemAdapter::class);
+        $disk->shouldReceive('allFiles')->andReturn(['dipakai.jpg', 'rusak.jpg', 'yatim.jpg']);
+        $disk->shouldReceive('lastModified')->with('rusak.jpg')->andThrow(UnableToRetrieveMetadata::lastModified('rusak.jpg', 'koneksi terputus'));
+        $disk->shouldReceive('lastModified')->with('yatim.jpg')->andReturn(now()->subDays(3)->getTimestamp());
+        $disk->shouldReceive('delete')->once()->with('yatim.jpg')->andReturn(true);
+        Storage::set(LaporanController::DISK, $disk);
+
+        $this->artisan('takar:bersihkan-foto')->expectsOutput('1 foto yatim dihapus.')->assertSuccessful();
     }
 }

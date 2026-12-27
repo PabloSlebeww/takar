@@ -35,10 +35,11 @@ export default function VerifyEmail({ status }) {
             status={
                 mengganti
                     ? null
-                    : status === 'email-diganti'
-                      ? 'Email sudah diganti. Tautan baru sudah dikirim, cek kotak masuk atau folder spam.'
+                    : // Subjudul sudah menyebut tautan dikirim ke alamat mana; status hanya menambah yang baru.
+                      status === 'email-diganti'
+                      ? 'Email sudah diganti. Tidak ada di kotak masuk? Cek folder spam.'
                       : status === 'verification-link-sent'
-                        ? 'Tautan baru sudah dikirim. Cek kotak masuk atau folder spam.'
+                        ? 'Tautan dikirim ulang. Tidak ada di kotak masuk? Cek folder spam.'
                         : null
             }
         >

@@ -3,9 +3,11 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\EmailResetSandi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -27,7 +29,7 @@ class PasswordResetTest extends TestCase
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, \App\Notifications\EmailResetSandi::class);
+        Notification::assertSentTo($user, EmailResetSandi::class);
     }
 
     public function test_reset_password_screen_can_be_rendered(): void
@@ -38,7 +40,7 @@ class PasswordResetTest extends TestCase
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, \App\Notifications\EmailResetSandi::class, function ($notification) {
+        Notification::assertSentTo($user, EmailResetSandi::class, function ($notification) {
             $response = $this->get('/reset-password/'.$notification->token);
 
             $response->assertStatus(200);
@@ -55,7 +57,7 @@ class PasswordResetTest extends TestCase
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, \App\Notifications\EmailResetSandi::class, function ($notification) use ($user) {
+        Notification::assertSentTo($user, EmailResetSandi::class, function ($notification) use ($user) {
             $response = $this->post('/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,
@@ -69,5 +71,18 @@ class PasswordResetTest extends TestCase
 
             return true;
         });
+    }
+
+    /** Lupa kata sandi biasanya karena perangkat hilang atau dipinjam: semua sesi lama berakhir setelah diatur ulang. */
+    public function test_atur_ulang_kata_sandi_mengakhiri_semua_sesi(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = User::factory()->create();
+        DB::table('sessions')->insert(['id' => 'hp-hilang', 'user_id' => $user->id, 'ip_address' => '1.1.1.1', 'user_agent' => 'x', 'payload' => '', 'last_activity' => time()]);
+
+        $this->post('/reset-password', ['token' => Password::createToken($user), 'email' => $user->email, 'password' => 'sandi-baru-123', 'password_confirmation' => 'sandi-baru-123'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('login'));
+
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
     }
 }

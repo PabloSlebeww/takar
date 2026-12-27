@@ -197,6 +197,25 @@ class AkunTest extends TestCase
         $this->assertNull(User::find($u->id));
     }
 
+    /** Penyimpanan yang menggantung tidak boleh meninggalkan akun kosong: akun sudah terhapus sebelum berkas disentuh. */
+    public function test_akun_terhapus_sebelum_berkas_foto_disentuh(): void
+    {
+        $u = $this->masukDenganDataContoh();
+        DB::table('stock_reports')->where('user_id', $u->id)->limit(1)->update(['foto_path' => 'nota-a.jpg']);
+        $saatHapus = [];
+        $disk = Mockery::mock(FilesystemAdapter::class);
+        $disk->shouldReceive('delete')->andReturnUsing(function () use ($u, &$saatHapus) {
+            $saatHapus[] = User::find($u->id) === null;
+
+            return true;
+        });
+        Storage::set(LaporanController::DISK, $disk);
+
+        $this->delete(route('akun.destroy'), ['password' => 'password'])->assertRedirect('/');
+
+        $this->assertSame([true], $saatHapus);
+    }
+
     public function test_hapus_akun_butuh_kata_sandi_yang_benar(): void
     {
         $u = $this->akunSiap();

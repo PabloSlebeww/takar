@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Support\HapusData;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -33,7 +34,7 @@ class BersihkanFoto extends Command
             return self::SUCCESS;
         }
         $batas = now()->subDay()->getTimestamp();
-        $calon = array_values(array_filter($berkas, fn ($b) => ! isset($dipakai[$b]) && $disk->lastModified($b) < $batas));
+        $calon = array_values(array_filter($berkas, fn ($b) => ! isset($dipakai[$b]) && self::umur($disk, $b) < $batas));
         if (count($calon) > self::BATAS) {
             $this->warn('Dilewati: '.count($calon).' foto yatim melebihi batas '.self::BATAS.' per malam. Periksa database dulu.');
 
@@ -43,5 +44,17 @@ class BersihkanFoto extends Command
         $this->info($n.' foto yatim dihapus.');
 
         return self::SUCCESS;
+    }
+
+    /** Waktu ubah berkas; bila gagal dibaca (penyimpanan putus, berkas diganti) berkas dianggap baru dan dilewati malam ini. */
+    private static function umur(Filesystem $disk, string $berkas): int
+    {
+        try {
+            return $disk->lastModified($berkas);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return PHP_INT_MAX;
+        }
     }
 }

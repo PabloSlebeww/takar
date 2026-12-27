@@ -16,8 +16,20 @@ final class HapusData
 {
     public const DISK_FOTO = LaporanController::DISK;
 
-    /** @param  list<string>  $fotoLain  berkas foto lain milik akun ini (mis. unggahan yang belum disimpan ke laporan) */
+    /** Data usaha lalu foto notanya (mulai ulang data demo: akunnya tetap ada). */
     public static function akun(User $user, array $fotoLain = []): void
+    {
+        self::hapusSemua(self::data($user, $fotoLain));
+    }
+
+    /**
+     * Hapus data usaha satu akun tanpa menyentuh penyimpanan. Pemanggil yang menghapus akunnya sekalian
+     * menghapus baris user dulu, baru berkasnya (hapusSemua): penyimpanan yang menggantung tidak meninggalkan akun kosong.
+     *
+     * @param  list<string>  $fotoLain  berkas foto lain milik akun ini (mis. unggahan yang belum disimpan ke laporan)
+     * @return list<string> berkas foto yang perlu dihapus
+     */
+    public static function data(User $user, array $fotoLain = []): array
     {
         $uid = $user->id;
         $foto = array_values(array_unique([...DB::table('stock_reports')->where('user_id', $uid)->whereNotNull('foto_path')->pluck('foto_path')->all(), ...$fotoLain]));
@@ -34,7 +46,12 @@ final class HapusData
             DB::table('pengaturan_usaha')->where('user_id', $uid)->delete();
         });
 
-        // Data sudah terhapus; berkas yang gagal dihapus (penyimpanan putus sebentar) disapu takar:bersihkan-foto.
+        return $foto;
+    }
+
+    /** @param  list<string>  $foto  berkas yang gagal dihapus (penyimpanan putus sebentar) disapu takar:bersihkan-foto */
+    public static function hapusSemua(array $foto): void
+    {
         foreach ($foto as $berkas) {
             self::hapusBerkas($berkas);
         }

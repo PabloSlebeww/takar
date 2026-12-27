@@ -17,8 +17,9 @@ class BersihkanDemo extends Command
     {
         $n = 0;
         User::where('is_demo', true)->where('created_at', '<', now()->subDays(7))->each(function (User $u) use (&$n) {
-            HapusData::akun($u);
+            $foto = HapusData::data($u);
             $u->delete();
+            HapusData::hapusSemua($foto);
             $n++;
         });
         $this->info($n.' akun demo dihapus.');

@@ -50,8 +50,9 @@ class ProfileController extends Controller
         // Foto yang sudah diunggah tapi belum disimpan ke laporan hanya tercatat di sesi ini.
         $fotoSesi = collect($request->session()->get('takar.foto', []))->pluck('berkas')->filter()->all();
         Auth::logout();
-        HapusData::akun($user, $fotoSesi);
+        $foto = HapusData::data($user, $fotoSesi);
         $user->delete();
+        HapusData::hapusSemua($foto);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
