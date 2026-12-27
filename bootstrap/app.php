@@ -3,6 +3,7 @@
 use App\Http\Controllers\NotaPublikController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\KonteksLog;
+use App\Http\Middleware\WaktuRuteFoto;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,7 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [
+        $middleware->web(prepend: [WaktuRuteFoto::class], append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             KonteksLog::class,

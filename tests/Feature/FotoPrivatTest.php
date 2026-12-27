@@ -103,6 +103,19 @@ class FotoPrivatTest extends TestCase
         }
     }
 
+    /** Batas waktu PHP web di production 30 detik: rute foto (tunggu kunci + baca AI) diberi waktu lebih panjang sebelum sesi dikunci. */
+    public function test_rute_foto_diberi_waktu_lebih_panjang_dari_tunggu_kunci_dan_baca_ai(): void
+    {
+        set_time_limit(30);
+        $this->get(route('laporan.index'))->assertOk();
+        $this->assertSame('30', ini_get('max_execution_time'), 'rute lain tidak berubah');
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => [], 'sumber' => 'form']);
+        $rute = app('router')->getRoutes()->getByName('laporan.simpan');
+        $this->assertGreaterThan($rute->waitsFor() + (int) config('takar.llm.timeout'), (int) ini_get('max_execution_time'));
+        set_time_limit(0);
+    }
+
     /** Tab lain masih membaca foto lebih lama dari batas tunggu: kembali dengan pesan, bukan galat server. */
     public function test_menunggu_kunci_terlalu_lama_kembali_dengan_pesan(): void
     {
