@@ -47,8 +47,9 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
     const [lembar, setLembar] = useState(null);
     const [berhenti, setBerhenti] = useState(null);
 
-    const aktif = toko.filter((t) => !t.diarsipkan);
-    const berhentiDaftar = toko.filter((t) => t.diarsipkan);
+    // Dimemo: peta menerima daftar yang sama selama data toko tidak berubah (sorotan kursor tidak menghitung ulang posisi titik).
+    const aktif = useMemo(() => toko.filter((t) => !t.diarsipkan), [toko]);
+    const berhentiDaftar = useMemo(() => toko.filter((t) => t.diarsipkan), [toko]);
     const daftar = tab === 'aktif' ? aktif : berhentiDaftar;
 
     // Toko berhenti terakhir diaktifkan lagi: kembali ke tab Aktif.
@@ -437,8 +438,8 @@ function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka, on
     }, []);
 
     const [semuaTanpa, setSemuaTanpa] = useState(false);
-    const bertitik = toko.filter(adaTitik);
-    const tanpa = toko.filter((t) => !adaTitik(t));
+    const bertitik = useMemo(() => toko.filter(adaTitik), [toko]);
+    const tanpa = useMemo(() => toko.filter((t) => !adaTitik(t)), [toko]);
 
     // Proyeksi sederhana: bujur dikali cos(lintang) supaya jarak timur-barat tidak melebar; batas dilebarkan mengikuti rasio kotak.
     const posisi = useMemo(() => {
