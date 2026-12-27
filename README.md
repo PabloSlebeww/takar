@@ -1,8 +1,59 @@
 # Takar
 
-Pencatat titipan untuk usaha makanan rumahan: kiriman ke toko, laporan sisa, tagihan bulanan lewat WhatsApp, dan agen yang membantu merekap.
+Pencatat titipan untuk usaha makanan rumahan: kiriman ke toko, laporan sisa, tagihan bulanan lewat WhatsApp, dan agen AI yang membantu merekap.
 
-Laravel 12, Inertia React, MySQL.
+**Coba sekarang:** https://takar-production.up.railway.app, lalu tekan **Coba demo**. Tidak perlu daftar.
+
+## Masalah yang diselesaikan
+
+Usaha makanan rumahan (keripik, kue kering, sambal) sering menitipkan barang ke warung, kantin, dan koperasi. Sebulan sekali pemiliknya harus mendatangi atau menghubungi setiap toko untuk menanyakan sisa barang. Setelah itu ia menghitung yang terjual dan menagih satu per satu. Catatannya tersebar di buku, foto nota, dan chat WhatsApp, sehingga tagihan mudah terlewat atau salah hitung.
+
+Takar menyimpan semua itu di satu tempat. Pekerjaan menghitung dan menyusun tagihan diserahkan ke agen AI, tetapi setiap tagihan tetap diperiksa dan disetujui pemilik sebelum dikirim.
+
+## Cara mencoba (untuk juri)
+
+1. Buka https://takar-production.up.railway.app dan tekan **Coba demo**.
+2. Takar membuatkan akun demo khusus untuk Anda, berisi usaha contoh dengan 15 toko, 6 produk, dan riwayat beberapa bulan. Pengunjung lain tidak melihat atau mengubah data Anda. Akun demo dihapus otomatis setelah 7 hari.
+3. Ikuti alur di bawah. Data bisa dikembalikan kapan saja lewat menu akun, **Mulai ulang data demo**.
+
+Satu alamat IP bisa membuat 10 akun demo per jam. Agen AI dibatasi 40 permintaan per akun per hari.
+
+## Alur utama
+
+1. **Kiriman**: catat barang yang diantar ke tiap toko. Kalender menunjukkan jadwal antar berikutnya.
+2. **Laporan sisa**: di akhir bulan, isi sisa dan retur per toko. Bisa diketik, atau difoto dari nota lalu dibaca AI dan diperiksa sebelum disimpan.
+3. **Agen**: tekan **Rekap dan tagih** di Beranda atau ketik perintah. Agen mengambil kiriman dan laporan sisa, menghitung yang terjual, menahan toko yang laporannya janggal, lalu membuat draf tagihan. Setiap langkahnya terlihat di layar.
+4. **Persetujuan**: periksa nota tiap toko, setujui, lalu ketuk **Kirim lewat WA**. WhatsApp terbuka dengan pesan dan tautan nota yang bisa dibuka toko tanpa akun. Tidak ada tagihan yang terkirim tanpa persetujuan pemilik.
+5. **Tagihan**: pantau yang belum dibayar dan **Tandai lunas** setelah uang masuk. Toko yang lewat jatuh tempo tampil sebagai telat, dengan tombol pengingat lewat WhatsApp.
+
+Halaman pendukung:
+
+- **Beranda**: yang perlu dikerjakan hari ini.
+- **Toko** dan **Produk**: data master, termasuk peta sebaran toko.
+- **Kiriman berikutnya**: usulan jumlah kiriman per toko dari penjualan tiga bulan terakhir.
+- **Riwayat**: catatan siapa mengubah apa, pemilik atau agen.
+- **Pengaturan**: nama usaha, nomor WhatsApp, tempo bayar, dan teks pesan tagihan.
+
+## Agen AI
+
+Agen berjalan di antrean latar, jadi tetap bekerja walau halamannya ditutup. Agen hanya bisa memakai delapan alat yang sudah ditentukan, misalnya ambil kiriman, ambil laporan sisa, hitung rekap, cek selisih, buat draf tagihan, dan ajukan persetujuan. Semua angka dihitung oleh kode aplikasi, bukan dikarang model. Model hanya memilih langkah dan menulis ringkasan.
+
+Bila layanan AI gagal atau lambat, agen berhenti dengan pesan yang jelas dan tombol **Jalankan lagi**. Tagihan yang sudah dibuat tidak ikut terhapus. Model memakai API yang kompatibel dengan format OpenAI (DeepSeek di production).
+
+## Teknologi
+
+- Laravel 12, Inertia 2, React 18, Tailwind 3.4.
+- MySQL di Railway (region Singapura), antrean dan penjadwal Laravel.
+- Bucket S3 privat untuk foto nota dan cadangan harian.
+- Email verifikasi dan atur ulang kata sandi lewat Brevo.
+
+Dokumen lain:
+
+- `docs/DESIGN.md`: sistem desain.
+- `docs/QA-production.md`: hasil uji di production, dengan tangkapan layar.
+- `docs/PEMULIHAN.md`: cadangan dan pemulihan.
+- `docs/DATA-DUMMY.md`: data contoh akun demo.
+- `docs/NASKAH-DEMO.md`: naskah video demo.
 
 ## Menjalankan di komputer sendiri
 
