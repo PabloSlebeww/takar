@@ -6,6 +6,7 @@ import { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Kolom, Masukan } from '@/Components/Takar/Isian';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
 import { useKirimForm } from '@/lib/kirim';
+import { usePanggil } from '@/lib/format';
 
 /**
  * Akun (/akun): email dan kata sandi untuk masuk, serta hapus akun. Kiri dua formulir kecil, kanan hapus akun.
@@ -45,6 +46,7 @@ function KepalaKartu({ ikon, id, judul, children, bahaya = false }) {
 }
 
 function KartuEmail({ akun }) {
+    const panggil = usePanggil();
     const form = useForm({ email: akun.email, current_password: '' });
     const [kirim, gagal] = useKirimForm();
     // Kata sandi diminta hanya setelah alamatnya diubah: sesi yang tertinggal login tidak bisa mengganti email diam-diam.
@@ -65,7 +67,7 @@ function KartuEmail({ akun }) {
                 petunjuk={
                     akun.demo
                         ? 'Akun demo memakai alamat buatan, jadi tidak bisa diganti.'
-                        : 'Setelah diganti, Takar terkunci sampai Anda membuka tautan verifikasi yang kami kirim ke alamat baru.'
+                        : `Setelah diganti, Takar terkunci sampai ${panggil} membuka tautan verifikasi yang kami kirim ke alamat baru.`
                 }
             >
                 {(a) => (

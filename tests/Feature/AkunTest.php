@@ -119,6 +119,27 @@ class AkunTest extends TestCase
         $this->assertAuthenticatedAs($u);
     }
 
+    /** Perangkat yang masuk dengan "ingat saya" tidak bisa masuk lagi lewat cookie lama setelah kata sandi diganti. */
+    public function test_ganti_kata_sandi_membatalkan_cookie_ingat_saya_lama(): void
+    {
+        $u = $this->akunSiap();
+        $u->forceFill(['remember_token' => 'token-lama'])->save();
+        $cookie = $u->id.'|token-lama|'.$u->password;
+        // Cookie ini memang bisa dipakai masuk sebelum kata sandi diganti.
+        $this->withCookie(auth()->guard()->getRecallerName(), $cookie)->get(route('dashboard'))->assertOk();
+        $this->assertAuthenticatedAs($u);
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+
+        $this->actingAs($u)->put(route('password.update'), ['current_password' => 'password', 'password' => 'sandi-baru-123', 'password_confirmation' => 'sandi-baru-123'])
+            ->assertSessionHasNoErrors();
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+
+        $this->withCookie(auth()->guard()->getRecallerName(), $cookie)->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
     public function test_kata_sandi_salah_atau_pendek_ditolak_dengan_pesan_indonesia(): void
     {
         $u = $this->akunSiap();

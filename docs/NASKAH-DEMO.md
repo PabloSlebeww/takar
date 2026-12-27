@@ -6,7 +6,7 @@ Durasi sasaran 2,5 sampai 3 menit. Satu alur utuh, dari masuk sampai tagihan dik
 
 - Chrome, jendela 1440 × 900 (atau 1366 × 768), zoom 100%. Matikan notifikasi Windows dan tutup tab lain.
 - Buka https://takar-production.up.railway.app dalam jendela samaran supaya mulai dari halaman masuk.
-- Siapkan satu foto nota di desktop, misalnya salah satu dari `tests/fixtures/nota/01.jpg` sampai `10.jpg`.
+- Siapkan foto nota `tests/fixtures/nota/04.jpg` di desktop. Hanya foto ini yang memuat keenam produk akun demo dengan angka yang masuk akal untuk Warung Bu Sari; foto lain bisa terbaca kosong atau janggal.
 - WhatsApp Web boleh masuk atau tidak. Yang direkam cukup tab WhatsApp yang terbuka dengan pesan terisi; jangan menekan kirim ke nomor contoh.
 - Rekam dulu sekali tanpa suara untuk latihan. Bila data sudah berubah, pakai menu akun, **Mulai ulang data demo**, sebelum rekaman akhir.
 
@@ -17,7 +17,7 @@ Durasi sasaran 2,5 sampai 3 menit. Satu alur utuh, dari masuk sampai tagihan dik
 | 0:00 | Halaman masuk | Tidak ada, biarkan adegan toko 3D bergerak | "Banyak usaha makanan rumahan menitipkan dagangan ke warung dan kantin. Tiap akhir bulan, pemiliknya harus menanyakan sisa barang ke setiap toko, menghitung, lalu menagih satu per satu." |
 | 0:15 | Halaman masuk | **Coba demo** | "Takar merapikan pekerjaan itu. Juri bisa langsung mencoba lewat Coba demo; setiap pengunjung mendapat data contoh sendiri." |
 | 0:25 | Beranda | Arahkan kursor ke kartu tagihan dan daftar yang perlu dikerjakan | "Beranda menunjukkan yang perlu dikerjakan hari ini: tagihan bulan lalu yang belum selesai dan toko yang belum melaporkan sisa." |
-| 0:40 | Laporan sisa | Pilih satu toko berstatus belum lapor, pilih cara foto, unggah foto nota | "Laporan sisa bisa diketik, atau cukup difoto. AI membaca angka di nota…" |
+| 0:40 | Laporan sisa | Pilih **Warung Bu Sari** (belum lapor), pilih cara foto, unggah `04.jpg` | "Laporan sisa bisa diketik, atau cukup difoto. AI membaca angka di nota…" |
 | 0:55 | Hasil baca foto | Periksa angka, perbaiki satu bila perlu, **Simpan laporan** | "…tapi pemilik tetap memeriksanya sebelum disimpan. Kalau AI salah baca, angkanya tinggal diubah." |
 | 1:10 | Beranda | **Rekap dan tagih** | "Sekarang bagian yang paling makan waktu. Saya minta agen merekap dan menagih semua toko." |
 | 1:15 | Agen | Biarkan langkah-langkah muncul; potong bagian menunggu saat menyunting | "Agen mengambil data kiriman dan laporan sisa, menghitung yang terjual, menahan toko yang laporannya janggal, lalu membuat draf tagihan. Semua angka dihitung aplikasi, bukan dikarang AI, dan setiap langkahnya terlihat." |

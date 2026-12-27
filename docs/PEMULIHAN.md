@@ -40,7 +40,7 @@ Selalu pulihkan dulu ke database terpisah, periksa, baru tukar.
      (SELECT COUNT(*) FROM takar_pulih.stock_reports) AS stock_reports;
    ```
 
-4. Bila benar, pulihkan ke database production. Antrean dan penjadwal berjalan di kontainer `takar` yang sama, jadi muat berkas dari dalam kontainer (`railway ssh --service takar`, lalu perintah langkah 2 ke database production), jalankan `php artisan migrate --force` bila berkas lebih lama dari migrasi terakhir, lalu `railway service redeploy --service takar`.
+4. Bila benar, pulihkan ke database production. Antrean dan penjadwal berjalan di kontainer `takar` yang sama, jadi muat berkas dari dalam kontainer (`railway ssh --service takar`, lalu perintah langkah 2 ke database production), jalankan `php artisan migrate --force` bila berkas lebih lama dari migrasi terakhir, lalu `railway service redeploy --service takar`. Hindari memulihkan sekitar pukul 03.30 WIB: saat itu pembersih foto (`takar:bersihkan-foto`) berjalan. Pembersih itu melewati malamnya bila database kosong atau calon hapus lebih dari 50, tapi cadangan hanya berisi database, jadi foto yang terhapus tidak bisa dikembalikan.
 
 Foto nota tidak ikut di berkas ini. Foto ada di bucket Railway folder `laporan-foto/` dan tidak terhapus saat database dipulihkan.
 

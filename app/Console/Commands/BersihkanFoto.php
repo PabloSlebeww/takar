@@ -18,17 +18,28 @@ class BersihkanFoto extends Command
 
     protected $description = 'Hapus foto nota yatim berumur lebih dari sehari';
 
+    /** Batas calon hapus per malam. Lebih dari ini berarti ada yang salah (database tertukar, data hilang), bukan unggahan yang ditinggalkan. */
+    public const BATAS = 50;
+
     public function handle(): int
     {
         $disk = Storage::disk(HapusData::DISK_FOTO);
         $dipakai = DB::table('stock_reports')->whereNotNull('foto_path')->pluck('foto_path')->flip();
-        $batas = now()->subDay()->getTimestamp();
-        $n = 0;
-        foreach ($disk->allFiles() as $berkas) {
-            if (! isset($dipakai[$berkas]) && $disk->lastModified($berkas) < $batas && HapusData::hapusBerkas($berkas)) {
-                $n++;
-            }
+        $berkas = $disk->allFiles();
+        // Cadangan hanya berisi database, bukan foto: foto yang terhapus karena database kosong tidak bisa dikembalikan.
+        if ($dipakai->isEmpty() && $berkas !== []) {
+            $this->warn('Dilewati: tidak ada laporan yang memakai foto, padahal penyimpanan berisi '.count($berkas).' foto. Periksa database dulu.');
+
+            return self::SUCCESS;
         }
+        $batas = now()->subDay()->getTimestamp();
+        $calon = array_values(array_filter($berkas, fn ($b) => ! isset($dipakai[$b]) && $disk->lastModified($b) < $batas));
+        if (count($calon) > self::BATAS) {
+            $this->warn('Dilewati: '.count($calon).' foto yatim melebihi batas '.self::BATAS.' per malam. Periksa database dulu.');
+
+            return self::SUCCESS;
+        }
+        $n = count(array_filter($calon, fn ($b) => HapusData::hapusBerkas($b)));
         $this->info($n.' foto yatim dihapus.');
 
         return self::SUCCESS;

@@ -16,7 +16,7 @@ Takar menyimpan semua itu di satu tempat. Pekerjaan menghitung dan menyusun tagi
 2. Takar membuatkan akun demo khusus untuk Anda, berisi usaha contoh dengan 15 toko, 6 produk, dan riwayat beberapa bulan. Pengunjung lain tidak melihat atau mengubah data Anda. Akun demo dihapus otomatis setelah 7 hari.
 3. Ikuti alur di bawah. Data bisa dikembalikan kapan saja lewat menu akun, **Mulai ulang data demo**.
 
-Satu alamat IP bisa membuat 10 akun demo per jam. Agen AI dibatasi 40 permintaan per akun per hari.
+Satu alamat IP bisa membuat 10 akun demo per jam. Pemakaian AI (tugas agen dan baca foto nota) dibatasi 40 kali per akun per hari.
 
 ## Alur utama
 
