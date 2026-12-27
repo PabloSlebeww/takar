@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Support\Gudang;
 use App\Support\Siklus;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\UnableToCheckExistence;
 use League\Flysystem\UnableToWriteFile;
 use Mockery;
 use Tests\PakaiDataContoh;
@@ -91,9 +94,38 @@ class FotoPrivatTest extends TestCase
     /** Dua tab yang menulis data foto di sesi bersamaan tidak saling menimpa: permintaannya diantrekan per sesi. */
     public function test_rute_foto_yang_menulis_sesi_dikunci(): void
     {
+        // Kunci harus bertahan selama baca AI terlama (batas waktu AI + unggah/simpan berkas), dan simpan harus bisa menunggunya.
+        $ai = (int) config('takar.llm.timeout');
+        $rute = fn ($nama) => app('router')->getRoutes()->getByName($nama);
         foreach (['laporan.unggah', 'laporan.baca-ulang', 'laporan.simpan'] as $nama) {
-            $this->assertNotNull(app('router')->getRoutes()->getByName($nama)->locksFor(), $nama);
+            $this->assertGreaterThan($ai, $rute($nama)->locksFor(), $nama);
+            $this->assertGreaterThan($ai, $rute($nama)->waitsFor(), $nama);
         }
+    }
+
+    /** Tab lain masih membaca foto lebih lama dari batas tunggu: kembali dengan pesan, bukan galat server. */
+    public function test_menunggu_kunci_terlalu_lama_kembali_dengan_pesan(): void
+    {
+        Route::middleware('web')->post('/laporan/uji-kunci', fn () => throw new LockTimeoutException)->name('laporan.uji-kunci');
+
+        $this->from(route('laporan.isi', $this->toko))->post('/laporan/uji-kunci', [], ['X-Inertia' => 'true'])
+            ->assertRedirect(route('laporan.isi', $this->toko))
+            ->assertSessionHas('toast', 'Masih membaca foto di tab lain. Coba lagi sebentar lagi.');
+    }
+
+    /** Penyimpanan putus sebentar saat memeriksa foto: laporan tetap tersimpan dengan fotonya, bukan galat server. */
+    public function test_simpan_tetap_jalan_bila_pemeriksaan_foto_gagal(): void
+    {
+        $rusak = Mockery::mock(FilesystemAdapter::class);
+        $rusak->shouldReceive('exists')->andThrow(UnableToCheckExistence::forLocation('ada.jpg'));
+        Storage::set('laporan', $rusak);
+        $belum = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2026-12'))->firstWhere('tokoId', $this->toko);
+        $isi = collect($belum['baris'])->mapWithKeys(fn ($b) => [$b['produkId'] => ['sisa' => 0, 'retur' => 0]])->all();
+
+        $this->withSession(['takar.foto' => [$this->toko => ['berkas' => 'ada.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]]])
+            ->post(route('laporan.simpan', $this->toko), ['item' => $isi, 'sumber' => 'foto'])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame('ada.jpg', DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->value('foto_path'));
     }
 
     public function test_akun_lain_tidak_bisa_membuka_foto(): void

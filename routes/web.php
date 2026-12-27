@@ -77,14 +77,15 @@ Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function (
 
     // Siklus tagihan (PRD F1, F2).
     // Rute yang menulis data foto di sesi dikunci per sesi (block): dua tab yang menyimpan bersamaan tidak saling menimpa.
+    // Kunci 45 detik > batas waktu AI (30 detik) + unggah/simpan berkas; yang menunggu juga sampai 45 detik.
     Route::controller(LaporanController::class)->prefix('laporan')->name('laporan.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/foto/{berkas}', 'berkas')->where('berkas', '[A-Za-z0-9_.-]+')->name('berkas');
         Route::get('/{toko}', 'isi')->whereNumber('toko')->name('isi');
-        Route::post('/{toko}', 'simpan')->whereNumber('toko')->block(10, 10)->name('simpan');
-        Route::post('/{toko}/foto', 'unggah')->whereNumber('toko')->middleware('throttle:ai')->block(10, 40)->name('unggah');
+        Route::post('/{toko}', 'simpan')->whereNumber('toko')->block(45, 45)->name('simpan');
+        Route::post('/{toko}/foto', 'unggah')->whereNumber('toko')->middleware('throttle:ai')->block(45, 45)->name('unggah');
         Route::get('/{toko}/foto', 'foto')->whereNumber('toko')->name('foto');
-        Route::post('/{toko}/foto/baca-ulang', 'bacaUlang')->whereNumber('toko')->middleware('throttle:ai')->block(10, 40)->name('baca-ulang');
+        Route::post('/{toko}/foto/baca-ulang', 'bacaUlang')->whereNumber('toko')->middleware('throttle:ai')->block(45, 45)->name('baca-ulang');
     });
 
     Route::controller(PersetujuanController::class)->prefix('persetujuan')->name('persetujuan.')->group(function () {

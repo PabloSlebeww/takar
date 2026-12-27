@@ -119,7 +119,7 @@ class LaporanController extends Controller
 
         $foto = $isi['sumber'] === 'foto' ? (session('takar.foto.'.$toko)['berkas'] ?? null) : null;
         // Laporan tidak boleh menunjuk foto yang sudah tidak ada (mis. sesi lama yang fotonya sudah disapu takar:bersihkan-foto).
-        if ($foto !== null && ! Storage::disk(self::DISK)->exists($foto)) {
+        if ($foto !== null && ! $this->fotoMasihAda($foto)) {
             session()->forget('takar.foto.'.$toko);
 
             // Langsung ke layar unggah (halaman foto butuh data sesi yang baru saja dilepas).
@@ -257,6 +257,18 @@ class LaporanController extends Controller
         abort_unless($milik && Storage::disk(self::DISK)->exists($berkas), 404);
 
         return Storage::disk(self::DISK)->response($berkas, null, ['Cache-Control' => 'private, max-age=3600']);
+    }
+
+    /** Hanya "pasti tidak ada" yang menolak simpan; penyimpanan yang putus sebentar tidak boleh menggagalkan laporan. */
+    private function fotoMasihAda(string $berkas): bool
+    {
+        try {
+            return Storage::disk(self::DISK)->exists($berkas);
+        } catch (FilesystemException $e) {
+            report($e);
+
+            return true;
+        }
     }
 
     /** Hari terakhir periode dan sisa harinya dari hari ini; null untuk bulan yang sudah lewat (tidak ada hitung mundur). */

@@ -1,8 +1,16 @@
 <?php
 
+use App\Http\Controllers\NotaPublikController;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\KonteksLog;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,18 +20,24 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
-            \App\Http\Middleware\HandleInertiaRequests::class,
-            \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
-            \App\Http\Middleware\KonteksLog::class,
+            HandleInertiaRequests::class,
+            AddLinkHeadersForPreloadedAssets::class,
+            KonteksLog::class,
         ]);
 
         // Railway: permintaan datang lewat satu proxy tepi. Dari proxy hanya IP pengunjung (kuota Coba demo, batas masuk)
         // dan skema HTTPS yang dipercaya. Host tidak: header X-Forwarded-Host palsu bisa membelokkan tautan reset kata sandi.
-        $middleware->trustProxies(at: '*', headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO);
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Tab lain masih membaca foto lebih lama dari batas tunggu kunci sesi: kembali dengan pesan, bukan galat server.
+        $exceptions->render(function (LockTimeoutException $e, Request $request) {
+            if ($request->routeIs('laporan.*')) {
+                return back()->with('toast', 'Masih membaca foto di tab lain. Coba lagi sebentar lagi.');
+            }
+        });
         // Batas Coba demo terlampaui dari tombol (Inertia): kembali ke layar masuk dengan pesan, bukan halaman galat.
-        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, \Illuminate\Http\Request $request) {
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
             if ($request->routeIs('demo.mulai') && $request->header('X-Inertia')) {
                 return back()->withErrors(['demo' => 'Sudah banyak demo dibuat dari jaringan ini. Coba lagi dalam satu jam, atau daftar akun.']);
             }
@@ -35,9 +49,9 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
         // Tautan nota yang diubah atau terpotong: halaman Takar yang menjelaskan, bukan galat 403 polos.
-        $exceptions->render(function (\Illuminate\Routing\Exceptions\InvalidSignatureException $e, \Illuminate\Http\Request $request) {
+        $exceptions->render(function (InvalidSignatureException $e, Request $request) {
             if ($request->routeIs('nota.publik')) {
-                return \App\Http\Controllers\NotaPublikController::tidakBerlaku('Tautan nota ini tidak lengkap atau sudah diubah. Minta tautan baru ke pengirim nota.')
+                return NotaPublikController::tidakBerlaku('Tautan nota ini tidak lengkap atau sudah diubah. Minta tautan baru ke pengirim nota.')
                     ->toResponse($request)->setStatusCode(403);
             }
         });
