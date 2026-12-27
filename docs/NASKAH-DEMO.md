@@ -6,7 +6,7 @@ Durasi sasaran 2,5 sampai 3 menit. Satu alur utuh, dari masuk sampai tagihan dik
 
 - Chrome, jendela 1440 × 900 (atau 1366 × 768), zoom 100%. Matikan notifikasi Windows dan tutup tab lain.
 - Buka https://takar-production.up.railway.app dalam jendela samaran supaya mulai dari halaman masuk.
-- Siapkan foto nota `tests/fixtures/nota/04.jpg` di desktop. Hanya foto ini yang memuat keenam produk akun demo dengan angka yang masuk akal untuk Warung Bu Sari; foto lain bisa terbaca kosong atau janggal.
+- Siapkan foto nota `tests/fixtures/nota/04.jpg` di desktop. Hanya foto ini yang memuat keenam produk akun demo dengan angka yang masuk akal untuk Warung Bu Sari; foto lain bisa terbaca kosong atau janggal. Kertasnya bertuliskan "Kedai Mang Ujang"; Takar hanya membaca baris produk, bukan nama toko di kertas, jadi tidak perlu disebut di narasi.
 - WhatsApp Web boleh masuk atau tidak. Yang direkam cukup tab WhatsApp yang terbuka dengan pesan terisi; jangan menekan kirim ke nomor contoh.
 - Rekam dulu sekali tanpa suara untuk latihan. Bila data sudah berubah, pakai menu akun, **Mulai ulang data demo**, sebelum rekaman akhir.
 
