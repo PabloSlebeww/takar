@@ -73,6 +73,29 @@ class FotoPrivatTest extends TestCase
         $this->assertSame($nama, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->value('foto_path'));
     }
 
+    /** Foto di sesi yang berkasnya sudah tidak ada (sesi sangat lama, disapu pembersih) tidak boleh masuk laporan. */
+    public function test_simpan_dengan_foto_sesi_yang_sudah_hilang_ditolak(): void
+    {
+        Storage::fake('laporan');
+        $belum = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2026-12'))->firstWhere('tokoId', $this->toko);
+        $isi = collect($belum['baris'])->mapWithKeys(fn ($b) => [$b['produkId'] => ['sisa' => 0, 'retur' => 0]])->all();
+
+        $this->withSession(['takar.foto' => [$this->toko => ['berkas' => 'sudah-hilang.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]]])
+            ->post(route('laporan.simpan', $this->toko), ['item' => $isi, 'sumber' => 'foto'])
+            ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
+            ->assertSessionHas('toast', 'Foto nota sudah tidak tersimpan. Unggah ulang fotonya.');
+
+        $this->assertSame(0, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->count());
+    }
+
+    /** Dua tab yang menulis data foto di sesi bersamaan tidak saling menimpa: permintaannya diantrekan per sesi. */
+    public function test_rute_foto_yang_menulis_sesi_dikunci(): void
+    {
+        foreach (['laporan.unggah', 'laporan.baca-ulang', 'laporan.simpan'] as $nama) {
+            $this->assertNotNull(app('router')->getRoutes()->getByName($nama)->locksFor(), $nama);
+        }
+    }
+
     public function test_akun_lain_tidak_bisa_membuka_foto(): void
     {
         Storage::fake('laporan');

@@ -33,7 +33,8 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
     // Bacaan baru (Baca ulang): ganti baris dan putar sapuan lagi.
     useEffect(() => {
         setRows(baca.baris.map((r, i) => ({ ...r, i, fixed: false })));
-        if (baca.galat) setTampil('asli');
+        // Galat: hanya foto asli yang bisa dilihat. Bacaan berhasil (termasuk setelah Coba baca lagi): kembali ke hasil baca.
+        setTampil(baca.galat ? 'asli' : 'baca');
         setTerbaca(false);
         setUlang(false);
         if (geraknyaDikurangi()) return setTerbaca(true);

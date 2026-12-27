@@ -118,6 +118,14 @@ class LaporanController extends Controller
         }
 
         $foto = $isi['sumber'] === 'foto' ? (session('takar.foto.'.$toko)['berkas'] ?? null) : null;
+        // Laporan tidak boleh menunjuk foto yang sudah tidak ada (mis. sesi lama yang fotonya sudah disapu takar:bersihkan-foto).
+        if ($foto !== null && ! Storage::disk(self::DISK)->exists($foto)) {
+            session()->forget('takar.foto.'.$toko);
+
+            // Langsung ke layar unggah (halaman foto butuh data sesi yang baru saja dilepas).
+            return to_route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $dasar['periode']['kode'])])
+                ->with('toast', 'Foto nota sudah tidak tersimpan. Unggah ulang fotonya.');
+        }
         $hasil = $this->gudang->simpanLaporan($toko, $dasar['periode']['kode'], $item, $isi['sumber'], $foto);
         session()->forget('takar.foto.'.$toko);
 
