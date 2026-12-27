@@ -90,6 +90,26 @@ class PembacaFotoNotaTest extends TestCase
         $this->assertSame([9, 2, true, '9 / 2'], [$b['sisa'], $b['retur'], $b['cek'], $b['angka']]);
     }
 
+    /** "-3" bukan 3: angka negatif yang ditulis sebagai teks juga dibaca 0 dan ditandai untuk dicek. */
+    public function test_angka_negatif_berupa_teks_dibaca_nol_dan_ditandai(): void
+    {
+        $this->jawab([['produk_id' => 3, 'teks' => 'Nastar', 'sisa' => '-3', 'retur' => ' -1', 'yakin' => true]]);
+
+        $b = $this->baca()['baris'][0];
+
+        $this->assertSame([0, 0, true], [$b['sisa'], $b['retur'], $b['cek']]);
+    }
+
+    /** Model selain DeepSeek bisa menolak parameter thinking: hanya dikirim bila dinyalakan. */
+    public function test_parameter_thinking_hanya_dikirim_bila_dinyalakan(): void
+    {
+        $this->jawab([['produk_id' => 1, 'teks' => 'Blado 3', 'sisa' => 3, 'retur' => 0, 'yakin' => true]]);
+        config(['takar.llm.matikan_berpikir' => false]);
+        $this->baca();
+
+        Http::assertSent(fn (Request $r) => ! array_key_exists('thinking', $r->data()));
+    }
+
     public function test_angka_ragu_dengan_alternatif_menjadi_pilihan(): void
     {
         $this->jawab([

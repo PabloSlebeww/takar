@@ -41,7 +41,7 @@ final class AgentRunner
 
         try {
             for ($panggilan = 1; $panggilan <= self::BATAS; $panggilan++) {
-                $m = $this->llm->chat($pesan, ['tools' => AlatAgen::skema(), 'temperature' => 0, 'max_tokens' => 1000, 'thinking' => ['type' => 'disabled']]);
+                $m = $this->llm->chat($pesan, ['tools' => AlatAgen::skema(), 'temperature' => 0, 'max_tokens' => 1000]);
                 $pesan[] = $m; // utuh, termasuk reasoning_content bila ada
 
                 $panggil = $m['tool_calls'] ?? [];
@@ -67,12 +67,17 @@ final class AgentRunner
                     if ($langkah >= self::BATAS) {
                         throw new AgenBerhenti('Agen melewati batas '.self::BATAS.' langkah.');
                     }
-                    $tool = (string) ($c['function']['name'] ?? '');
-                    $argumen = json_decode((string) ($c['function']['arguments'] ?? ''), true);
-                    $argumen = is_array($argumen) ? $argumen : [];
+                    $tool = $c['function']['name'] ?? '';
+                    if (! is_string($tool)) {
+                        throw new AgenBerhenti('Agen memanggil tool tanpa nama yang benar.');
+                    }
                     if (! in_array($tool, AlatAgen::DAFTAR, true)) {
                         throw new AgenBerhenti("Agen memanggil tool \"{$tool}\" yang tidak ada.");
                     }
+                    // Argumen biasanya teks JSON; sebagian penyedia mengirimnya sebagai objek.
+                    $argumen = $c['function']['arguments'] ?? [];
+                    $argumen = is_string($argumen) ? json_decode($argumen, true) : $argumen;
+                    $argumen = is_array($argumen) ? $argumen : [];
 
                     try {
                         $h = match ($tool) {

@@ -23,6 +23,12 @@ class LlmClient
             throw new LlmGagal('Kunci API AI belum diisi.');
         }
 
+        // Mode berpikir DeepSeek menyala secara bawaan dan ikut menghabiskan max_tokens; agen dan pembaca nota
+        // tidak membutuhkannya. Model lain bisa menolak parameter ini, jadi bisa dimatikan lewat LLM_MATIKAN_BERPIKIR=false.
+        if ($c['matikan_berpikir'] ?? true) {
+            $opsi['thinking'] = ['type' => 'disabled'];
+        }
+
         try {
             $jawab = Http::withToken($c['key'])
                 ->timeout((int) $c['timeout'])

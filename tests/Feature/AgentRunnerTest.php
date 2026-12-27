@@ -172,6 +172,58 @@ class AgentRunnerTest extends TestCase
         $this->assertStringContainsString('ambil_pengiriman', $t->galat);
     }
 
+    /** Sebagian penyedia mengirim argumen tool sebagai objek, bukan teks JSON. */
+    public function test_argumen_tool_berbentuk_objek_tetap_dijalankan(): void
+    {
+        $objek = fn (string $tool) => ['choices' => [['message' => ['role' => 'assistant', 'content' => null,
+            'tool_calls' => [['id' => 'c-'.$tool, 'type' => 'function', 'function' => ['name' => $tool, 'arguments' => ['periode' => '2026-12']]]]]]]];
+        $this->palsuAgen([$objek('ambil_pengiriman'), self::tool('ringkas', ['kalimat' => 'Desember ada 12 toko.'])]);
+        $this->mulai('Berapa toko yang dikirimi bulan Desember?');
+
+        $t = $this->tugas();
+        $this->assertSame(['selesai', null], [$t->status, $t->galat]);
+        $this->assertSame(2, DB::table('agent_steps')->where('agent_task_id', $t->id)->count());
+    }
+
+    private static function panggilanAneh(mixed $nama, mixed $argumen): array
+    {
+        return ['choices' => [['message' => ['role' => 'assistant', 'content' => null,
+            'tool_calls' => [['id' => 'c1', 'type' => 'function', 'function' => ['name' => $nama, 'arguments' => $argumen]]]]]]];
+    }
+
+    /** Argumen tool berupa angka: berhenti dengan pesan yang menyebut tool-nya, bukan galat server. */
+    public function test_argumen_tool_berupa_angka_menghentikan_dengan_pesan_jelas(): void
+    {
+        $this->palsuAgen([self::panggilanAneh('ambil_pengiriman', 123)]);
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+
+        $t = $this->tugas();
+        $this->assertSame('gagal', $t->status);
+        $this->assertStringContainsString('ambil_pengiriman', $t->galat);
+    }
+
+    /** Nama tool bukan teks: berhenti dengan pesan jelas, bukan galat server. */
+    public function test_nama_tool_bukan_teks_menghentikan_dengan_pesan_jelas(): void
+    {
+        $this->palsuAgen([self::panggilanAneh(['x'], '{}')]);
+        $this->mulai('Rekap dan tagih semua toko bulan Desember');
+
+        $t = $this->tugas();
+        $this->assertSame('gagal', $t->status);
+        $this->assertNotSame(Gudang::GALAT_SERVER, $t->galat);
+        $this->assertStringContainsString('tool', $t->galat);
+    }
+
+    public function test_ringkas_dengan_kalimat_bukan_teks_berhenti_jelas(): void
+    {
+        $this->palsuAgen([self::tool('ambil_pengiriman', ['periode' => '2026-12']), self::tool('ringkas', ['kalimat' => ['a', 'b']])]);
+        $this->mulai('Berapa toko yang dikirimi bulan Desember?');
+
+        $t = $this->tugas();
+        $this->assertSame('gagal', $t->status);
+        $this->assertStringContainsString('ringkas', $t->galat);
+    }
+
     public function test_batas_delapan_langkah(): void
     {
         $this->palsuAgen(array_fill(0, 9, self::tool('ambil_pengiriman', ['periode' => '2026-12'])));

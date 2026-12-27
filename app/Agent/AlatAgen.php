@@ -52,7 +52,7 @@ final class AlatAgen
             throw new InvalidArgumentException("Tool \"{$tool}\" tidak ada.");
         }
         if ($tool === 'ringkas') {
-            $kalimat = trim((string) ($argumen['kalimat'] ?? ''));
+            $kalimat = is_string($argumen['kalimat'] ?? null) ? trim($argumen['kalimat']) : '';
             if ($kalimat === '') {
                 throw new InvalidArgumentException('Tool ringkas butuh kalimat.');
             }

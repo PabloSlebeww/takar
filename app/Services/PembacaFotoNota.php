@@ -31,8 +31,6 @@ class PembacaFotoNota
             'response_format' => ['type' => 'json_object'],
             'max_tokens' => 800,
             'temperature' => 0,
-            // Mode berpikir menyala secara bawaan dan ikut menghabiskan max_tokens; menyalin angka tidak membutuhkannya.
-            'thinking' => ['type' => 'disabled'],
         ]);
 
         $json = json_decode(trim((string) ($pesan['content'] ?? '')), true);
@@ -90,6 +88,9 @@ class PembacaFotoNota
         }
         if (is_float($v)) {
             return [min(9999, max(0, (int) round($v))), false];
+        }
+        if (is_string($v) && str_starts_with(ltrim($v), '-')) {
+            return [0, false]; // "-3" bukan 3: angka negatif dibaca 0 dan ditandai untuk dicek di foto
         }
         if (is_string($v) && preg_match('/\d+/', $v, $m)) {
             return [min(9999, (int) $m[0]), ctype_digit(trim($v))];
