@@ -34,8 +34,21 @@ final class HapusData
             DB::table('pengaturan_usaha')->where('user_id', $uid)->delete();
         });
 
+        // Data sudah terhapus; berkas yang gagal dihapus (penyimpanan putus sebentar) disapu takar:bersihkan-foto.
         foreach ($foto as $berkas) {
-            Storage::disk(self::DISK_FOTO)->delete($berkas);
+            self::hapusBerkas($berkas);
+        }
+    }
+
+    /** Hapus satu foto tanpa menggagalkan pemanggil bila penyimpanan sedang bermasalah. */
+    public static function hapusBerkas(string $berkas): bool
+    {
+        try {
+            return Storage::disk(self::DISK_FOTO)->delete($berkas);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
         }
     }
 }

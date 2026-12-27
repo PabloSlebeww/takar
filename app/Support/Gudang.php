@@ -9,7 +9,6 @@ use App\Jobs\JalankanTugasAgen;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -463,11 +462,7 @@ final class Gudang
             return ['laporan' => $this->cariLaporan($tokoId, $periode), 'rekap' => Siklus::rekapToko($this->semua(), $tokoId, $periode)];
         });
         if ($fotoLama !== null) {
-            try {
-                Storage::disk(HapusData::DISK_FOTO)->delete($fotoLama);
-            } catch (\Throwable $e) {
-                report($e); // laporan sudah tersimpan; berkas yatim tidak boleh menggagalkannya
-            }
+            HapusData::hapusBerkas($fotoLama); // laporan sudah tersimpan; bila gagal, takar:bersihkan-foto menyapunya
         }
 
         return $hasil;

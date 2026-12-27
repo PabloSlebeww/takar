@@ -6,11 +6,14 @@ use App\Http\Controllers\LaporanController;
 use App\Models\User;
 use App\Notifications\EmailVerifikasi;
 use App\Support\Gudang;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\UnableToDeleteFile;
+use Mockery;
 use Tests\PakaiDataContoh;
 use Tests\TestCase;
 
@@ -156,6 +159,21 @@ class AkunTest extends TestCase
             ->delete(route('akun.destroy'), ['password' => 'password'])->assertSessionHasNoErrors()->assertRedirect('/');
 
         Storage::disk(LaporanController::DISK)->assertMissing('belum-simpan.jpg');
+    }
+
+    /** Penyimpanan foto (R2) gagal sementara: akun tetap terhapus, bukan galat 500 dengan akun kosong. */
+    public function test_hapus_akun_tetap_tuntas_bila_penyimpanan_foto_gagal(): void
+    {
+        $u = $this->masukDenganDataContoh();
+        DB::table('stock_reports')->where('user_id', $u->id)->limit(1)->update(['foto_path' => 'nota-a.jpg']);
+        $rusak = Mockery::mock(FilesystemAdapter::class);
+        $rusak->shouldReceive('delete')->andThrow(UnableToDeleteFile::atLocation('nota-a.jpg', 'koneksi terputus'));
+        Storage::set(LaporanController::DISK, $rusak);
+
+        $this->delete(route('akun.destroy'), ['password' => 'password'])->assertRedirect('/');
+
+        $this->assertGuest();
+        $this->assertNull(User::find($u->id));
     }
 
     public function test_hapus_akun_butuh_kata_sandi_yang_benar(): void
