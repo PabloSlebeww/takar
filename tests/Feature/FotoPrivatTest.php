@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\LaporanController;
 use App\Models\User;
 use App\Support\FotoSementara;
 use App\Support\Gudang;
@@ -106,6 +107,42 @@ class FotoPrivatTest extends TestCase
         $this->post(route('laporan.baca-ulang', $this->toko))
             ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
             ->assertSessionHas('toast', 'Foto nota sudah tidak tersimpan. Unggah ulang fotonya.');
+    }
+
+    /** Simpan dari halaman foto yang dibuka sebelum foto pindah dari sesi: angkanya tersimpan, pemilik diberi tahu fotonya tidak ikut. */
+    public function test_simpan_dari_halaman_foto_lama_tersimpan_tanpa_foto_dengan_pesan(): void
+    {
+        $belum = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2026-12'))->firstWhere('tokoId', $this->toko);
+        $isi = collect($belum['baris'])->mapWithKeys(fn ($b) => [$b['produkId'] => ['sisa' => 0, 'retur' => 0]])->all();
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $isi, 'sumber' => 'foto'])->assertRedirect()
+            ->assertSessionHas('toast', fn ($t) => str_starts_with($t, 'Laporan '.DB::table('stores')->where('id', $this->toko)->value('nama').' tersimpan tanpa foto karena fotonya sudah tidak ada'));
+
+        $this->assertSame(1, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->whereNull('foto_path')->count());
+    }
+
+    /** Halaman foto dibiarkan terbuka lebih dari 12 jam: berkasnya masih ada, jadi simpan tetap memakai foto itu. */
+    public function test_simpan_foto_yang_lewat_12_jam_tetap_memakai_fotonya(): void
+    {
+        Storage::fake('laporan')->put('lama.jpg', 'x');
+        FotoSementara::simpan($this->u->id, $this->toko, ['berkas' => 'lama.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
+        $this->travel(13)->hours();
+        $belum = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2026-12'))->firstWhere('tokoId', $this->toko);
+        $isi = collect($belum['baris'])->mapWithKeys(fn ($b) => [$b['produkId'] => ['sisa' => 0, 'retur' => 0]])->all();
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $isi, 'sumber' => 'foto'])->assertRedirect();
+
+        $this->assertSame('lama.jpg', DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->value('foto_path'));
+    }
+
+    /** Muat ulang halaman foto yang unggahannya sudah tidak ada: ke layar unggah bulan yang sama, dengan alasannya. */
+    public function test_muat_ulang_foto_yang_sudah_tidak_ada_kembali_ke_unggah_dengan_pesan(): void
+    {
+        $lalu = collect(Gudang::untuk($this->u)->periodeTersedia())->first(fn ($k) => $k !== Gudang::untuk($this->u)->periodeAktif());
+
+        $this->get(route('laporan.foto', ['toko' => $this->toko, 'periode' => $lalu]))
+            ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto', 'periode' => $lalu]))
+            ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
     }
 
     /** Foto di sesi yang berkasnya sudah tidak ada (sesi sangat lama, disapu pembersih) tidak boleh masuk laporan. */

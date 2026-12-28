@@ -15,10 +15,11 @@ final class FotoSementara
 
     private const TABEL = 'foto_sementara';
 
-    public static function ambil(int $userId, int $toko): ?array
+    /** @param  bool  $termasukLama  juga baris lewat 12 jam (simpan memeriksa sendiri berkasnya masih ada) */
+    public static function ambil(int $userId, int $toko, bool $termasukLama = false): ?array
     {
         $isi = DB::table(self::TABEL)->where('user_id', $userId)->where('store_id', $toko)
-            ->where('updated_at', '>=', now()->subHours(self::UMUR_JAM))->value('isi');
+            ->when(! $termasukLama, fn ($q) => $q->where('updated_at', '>=', now()->subHours(self::UMUR_JAM)))->value('isi');
 
         return $isi === null ? null : json_decode($isi, true);
     }

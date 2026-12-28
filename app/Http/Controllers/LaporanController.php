@@ -120,7 +120,9 @@ class LaporanController extends Controller
             $item[$pid] = $isi['item'][$pid];
         }
 
-        $foto = $isi['sumber'] === 'foto' ? (FotoSementara::ambil((int) auth()->id(), $toko)['berkas'] ?? null) : null;
+        $foto = $isi['sumber'] === 'foto' ? (FotoSementara::ambil((int) auth()->id(), $toko, termasukLama: true)['berkas'] ?? null) : null;
+        // Halaman foto dari sebelum foto pindah dari sesi: angka yang sudah dicek pemilik tetap disimpan, fotonya tidak ikut.
+        $tanpaFoto = $isi['sumber'] === 'foto' && $foto === null;
         // Laporan tidak boleh menunjuk foto yang sudah tidak ada (mis. berkas yang hilang dari penyimpanan).
         if ($foto !== null && ! $this->fotoMasihAda($foto)) {
             FotoSementara::lupa((int) auth()->id(), $toko);
@@ -133,7 +135,7 @@ class LaporanController extends Controller
         FotoSementara::lupa((int) auth()->id(), $toko);
 
         $sisa = count(array_filter(app(Ringkasan::class)->toko($dasar['periode']['kode']), fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)));
-        $pesan = 'Laporan '.$dasar['toko']['nama'].' tersimpan';
+        $pesan = 'Laporan '.$dasar['toko']['nama'].' tersimpan'.($tanpaFoto ? ' tanpa foto karena fotonya sudah tidak ada' : '');
         $pesan .= match (true) {
             $hasil['rekap']['status'] === 'janggal' => '. Selisihnya janggal, tagihannya ditahan',
             $sisa > 0 => " · belum lapor tinggal {$sisa}",
@@ -177,7 +179,7 @@ class LaporanController extends Controller
     {
         $foto = FotoSementara::ambil((int) auth()->id(), $toko);
         if (! $foto) {
-            return to_route('laporan.isi', ['toko' => $toko, 'cara' => 'foto']);
+            return to_route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $this->gudang->periodeKonteks())])->with('toast', self::FOTO_HILANG);
         }
         // Foto milik bulan tempat ia diunggah: dibuka tanpa kueri (muat ulang, tautan lama) diarahkan ke bulan itu.
         if (! request()->filled('periode') && isset($foto['periode']) && $foto['periode'] !== $this->gudang->periodeAktif()) {
