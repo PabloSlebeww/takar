@@ -34,7 +34,7 @@ class LaporanController extends Controller
 
     public const FOTO_DIGANTI = 'Foto toko ini sudah diganti dengan unggahan yang lebih baru. Cek hasil bacanya sebelum menyimpan.';
 
-    public const FOTO_SUDAH_DISIMPAN = 'Foto ini sudah tersimpan di laporan dari tab atau perangkat lain. Cek angkanya sebelum menyimpan lagi.';
+    public const FOTO_SUDAH_DISIMPAN = 'Foto ini sudah tersimpan di laporan. Cek angkanya sebelum menyimpan lagi.';
 
     public const LAPORAN_SUDAH_BERFOTO = 'Laporan toko ini sudah tersimpan dengan foto lain. Cek angkanya sebelum menyimpan lagi.';
 
@@ -236,6 +236,11 @@ class LaporanController extends Controller
         $alamat = to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks()));
         // Baca ulang yang gagal (kuota habis, layanan AI mati) tidak membuang bacaan sebelumnya yang berhasil.
         if (isset($baca['galat']) && ($foto['baca']['baris'] ?? []) !== []) {
+            // Selama AI mencoba membaca, foto ini bisa sudah diganti atau disimpan di tab atau perangkat lain.
+            if ((FotoSementara::ambil((int) auth()->id(), $toko)['berkas'] ?? null) !== $foto['berkas']) {
+                return $this->fotoTidakBerlaku($toko, $foto['periode'] ?? $this->gudang->periodeKonteks(), $foto['berkas']);
+            }
+
             return $alamat->with('toast', $baca['galat'].' Bacaan sebelumnya tetap dipakai.');
         }
         if (! FotoSementara::gantiBila((int) auth()->id(), $toko, $foto['berkas'], [...$foto, 'ulang' => $foto['ulang'] + 1, 'baca' => $baca])) {
@@ -296,8 +301,8 @@ class LaporanController extends Controller
 
     /**
      * Foto yang dipegang halaman ($berkas) sudah tidak berlaku. Tujuan dan alasannya: unggahan pengganti yang masih tampil →
-     * halaman foto; foto ini sudah tersimpan di laporan → form laporan; unggahan sendiri kedaluwarsa → layar unggah;
-     * laporan bulan itu sudah tersimpan dengan foto lain → form laporan; selain itu → layar unggah.
+     * halaman foto; foto ini sudah tersimpan di laporan → form laporan; berkasnya masih ada dan laporan bulan itu sudah
+     * tersimpan dengan foto lain → form laporan; selain itu (unggahan sudah disapu) → layar unggah.
      */
     private function fotoTidakBerlaku(int $toko, string $periode, string $berkas): RedirectResponse
     {
@@ -309,9 +314,9 @@ class LaporanController extends Controller
         if ($fotoLaporan === $berkas) {
             return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', self::FOTO_SUDAH_DISIMPAN);
         }
-        // Unggahan halaman ini sendiri yang hanya kedaluwarsa: alasannya foto tidak tersimpan, bukan foto lain.
-        $sendiri = ($pengganti ?? FotoSementara::ambil((int) auth()->id(), $toko, termasukLama: true))['berkas'] ?? null;
-        if ($sendiri !== $berkas && $fotoLaporan !== null && $fotoLaporan !== $berkas) {
+        // Unggahan halaman ini yang sudah disapu ikut kehilangan berkasnya: alasannya foto tidak tersimpan, bukan foto lain.
+        $berkasAda = preg_match('/^[A-Za-z0-9_.-]+$/', $berkas) === 1 && $this->fotoMasihAda($berkas);
+        if ($berkasAda && $fotoLaporan !== null && $fotoLaporan !== $berkas) {
             return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', self::LAPORAN_SUDAH_BERFOTO);
         }
 

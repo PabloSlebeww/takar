@@ -11,18 +11,16 @@ use Illuminate\Support\Facades\DB;
 final class FotoSementara
 {
     /**
-     * Satu batas untuk halaman foto, simpan, baca ulang, dan penyapuan baris. Selama baris ada, takar:bersihkan-foto
-     * menganggap berkasnya dipakai, jadi berkas baris yang terlihat tidak pernah tersapu.
+     * Baris yang tidak diperbarui selama ini disapu takar:bersihkan-foto (03.30). Sampai saat itu unggahan berlaku di
+     * halaman foto, simpan, dan baca ulang, dan berkasnya dianggap dipakai: satu aturan, "baris masih ada".
      */
     public const UMUR_JAM = 24;
 
     private const TABEL = 'foto_sementara';
 
-    /** @param  bool  $termasukLama  juga baris yang sudah lewat batas tapi belum disapu (mengenali unggahan sendiri yang kedaluwarsa) */
-    public static function ambil(int $userId, int $toko, bool $termasukLama = false): ?array
+    public static function ambil(int $userId, int $toko): ?array
     {
-        $isi = DB::table(self::TABEL)->where('user_id', $userId)->where('store_id', $toko)
-            ->when(! $termasukLama, fn ($q) => $q->where('updated_at', '>=', now()->subHours(self::UMUR_JAM)))->value('isi');
+        $isi = DB::table(self::TABEL)->where('user_id', $userId)->where('store_id', $toko)->value('isi');
 
         return $isi === null ? null : json_decode($isi, true);
     }
