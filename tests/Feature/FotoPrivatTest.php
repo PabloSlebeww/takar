@@ -90,13 +90,13 @@ class FotoPrivatTest extends TestCase
             ->assertOk()->assertInertia(fn ($p) => $p->component('Laporan/Foto'));
     }
 
-    /** Unggahan lama berumur lebih dari 12 jam tidak ditampilkan lagi (berkasnya bisa sudah disapu), tapi tetap tercatat milik akun. */
-    public function test_foto_sementara_lebih_dari_12_jam_dianggap_tidak_ada(): void
+    /** Unggahan berumur lebih dari 24 jam tidak ditampilkan lagi, tapi tetap tercatat milik akun sampai disapu. */
+    public function test_foto_sementara_lebih_dari_24_jam_dianggap_tidak_ada(): void
     {
         FotoSementara::simpan($this->u->id, $this->toko, ['berkas' => 'lama.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
         $this->assertSame('lama.jpg', FotoSementara::ambil($this->u->id, $this->toko)['berkas']);
 
-        $this->travel(13)->hours();
+        $this->travel(25)->hours();
 
         $this->assertNull(FotoSementara::ambil($this->u->id, $this->toko));
         $this->assertSame(['lama.jpg'], FotoSementara::berkasMilik($this->u->id));
@@ -123,12 +123,12 @@ class FotoPrivatTest extends TestCase
         $this->assertSame(1, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->whereNull('foto_path')->count());
     }
 
-    /** Halaman foto dibiarkan terbuka lebih dari 12 jam: berkasnya masih ada, jadi simpan tetap memakai foto itu. */
-    public function test_simpan_foto_yang_lewat_12_jam_tetap_memakai_fotonya(): void
+    /** Halaman foto dibiarkan terbuka berjam-jam (masih dalam 24 jam): simpan tetap memakai foto itu. */
+    public function test_simpan_foto_dalam_24_jam_tetap_memakai_fotonya(): void
     {
         Storage::fake('laporan')->put('lama.jpg', 'x');
         FotoSementara::simpan($this->u->id, $this->toko, ['berkas' => 'lama.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
-        $this->travel(13)->hours();
+        $this->travel(20)->hours();
         $belum = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2026-12'))->firstWhere('tokoId', $this->toko);
         $isi = collect($belum['baris'])->mapWithKeys(fn ($b) => [$b['produkId'] => ['sisa' => 0, 'retur' => 0]])->all();
 
@@ -188,11 +188,12 @@ class FotoPrivatTest extends TestCase
         $this->assertSame([7], array_values(array_unique(array_column($laporan['item'], 'sisa'))));
     }
 
-    /** Laporan tanpa foto (atau dengan foto yang sama) tetap bisa disimpan dari halaman foto yang barisnya sudah tidak ada. */
-    public function test_simpan_foto_tanpa_baris_ke_laporan_tanpa_foto_tetap_tersimpan(): void
+    /** Simpan lewat form tidak lagi melepas unggahan, jadi tanpa baris dan laporan tanpa foto berarti unggahannya kedaluwarsa. */
+    public function test_simpan_foto_tanpa_baris_dan_laporan_tanpa_foto_ke_unggah(): void
     {
         $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'x.jpg'])
-            ->assertRedirect(route('laporan.index', ['sorot' => $this->toko]));
+            ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
+            ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
     }
 
     /** Selama AI membaca ulang, perangkat lain mengunggah foto baru: bacaan foto lama tidak menimpa unggahan baru itu. */
@@ -251,27 +252,79 @@ class FotoPrivatTest extends TestCase
             ->assertSessionHas('toast', LaporanController::LAPORAN_SUDAH_BERFOTO);
     }
 
-    /** Unggahan pengganti berumur 12–24 jam tidak tampil di halaman foto: langsung ke layar unggah, tidak memantul lewat halaman foto. */
+    /** Unggahan pengganti yang sudah lewat 24 jam tidak tampil di halaman foto: langsung ke layar unggah, tidak memantul lewat halaman foto. */
     public function test_pengganti_yang_sudah_tidak_tampil_langsung_ke_unggah(): void
     {
         $this->fotoDiBaris('y.jpg');
-        $this->travel(13)->hours();
+        $this->travel(25)->hours();
 
         $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'x.jpg'])
             ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
             ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
     }
 
-    /** Unggahan sendiri lewat 12 jam, laporannya sudah berfoto lama: alasannya foto kedaluwarsa, bukan laporan disimpan dengan foto lain. */
+    /** Unggahan sendiri lewat 24 jam, laporannya sudah berfoto lama: alasannya foto kedaluwarsa, bukan laporan disimpan dengan foto lain. */
     public function test_baca_ulang_unggahan_sendiri_yang_kedaluwarsa_tidak_menyebut_foto_lain(): void
     {
         Gudang::untuk($this->u)->simpanLaporan($this->toko, '2026-12', $this->isiNol(), 'foto', 'z.jpg');
         $this->fotoDiBaris('x.jpg');
-        $this->travel(13)->hours();
+        $this->travel(25)->hours();
 
         $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
             ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
             ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
+    }
+
+    /** Simpan lewat form tidak membuang unggahan foto yang belum disimpan (baca ulang yang berjalan di tab lain tetap jalan). */
+    public function test_simpan_lewat_form_tidak_menghapus_unggahan_foto(): void
+    {
+        $this->fotoDiBaris('x.jpg');
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'form'])->assertRedirect(route('laporan.index', ['sorot' => $this->toko]));
+
+        $this->assertSame('x.jpg', FotoSementara::ambil($this->u->id, $this->toko)['berkas']);
+    }
+
+    public function test_baca_ulang_selama_form_disimpan_tetap_berhasil(): void
+    {
+        $this->fotoDiBaris('x.jpg');
+        $isi = $this->isiNol();
+        $pembaca = Mockery::mock(PembacaFotoNota::class);
+        $pembaca->shouldReceive('baca')->andReturnUsing(function () use ($isi) {
+            $this->post(route('laporan.simpan', $this->toko), ['item' => $isi, 'sumber' => 'form']);
+
+            return ['baris' => [], 'detik' => 1.0];
+        });
+        $this->app->instance(PembacaFotoNota::class, $pembaca);
+
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.foto', $this->toko))->assertSessionMissing('toast');
+
+        $this->assertSame(1, FotoSementara::ambil($this->u->id, $this->toko)['ulang']);
+    }
+
+    /** Foto halaman ini sudah disimpan ke laporan dari tab lain: alasannya fotonya sudah tersimpan, bukan hilang. */
+    public function test_baca_ulang_foto_yang_sudah_disimpan_dari_tab_lain_diberi_alasan_yang_tepat(): void
+    {
+        Gudang::untuk($this->u)->simpanLaporan($this->toko, '2026-12', $this->isiNol(), 'foto', 'x.jpg');
+
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.isi', $this->toko))
+            ->assertSessionHas('toast', LaporanController::FOTO_SUDAH_DISIMPAN);
+    }
+
+    /** Halaman foto, baca ulang, dan simpan memakai batas waktu yang sama (24 jam). */
+    public function test_halaman_foto_dan_simpan_memakai_batas_waktu_yang_sama(): void
+    {
+        $this->fotoDiBaris('x.jpg');
+        $this->travel(20)->hours();
+        $this->get(route('laporan.foto', $this->toko))->assertOk();
+
+        $this->travel(5)->hours();
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
+            ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
+        $this->assertSame(0, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->count());
     }
 
     public function test_pesan_laporan_sudah_berfoto_tidak_menyebut_baru_saja(): void

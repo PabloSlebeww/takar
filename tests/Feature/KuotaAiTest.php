@@ -74,7 +74,7 @@ class KuotaAiTest extends TestCase
         $this->post(route('laporan.baca-ulang', $this->toko))->assertRedirect();
         Http::assertNothingSent();
 
-        // Lewat tengah malam (kuota baru), unggahannya masih dalam 12 jam.
+        // Lewat tengah malam (kuota baru), unggahannya masih dalam 24 jam.
         Carbon::setTestNow(now()->addDay()->startOfDay()->addMinute());
         $this->post(route('laporan.baca-ulang', $this->toko))->assertRedirect();
         Http::assertSentCount(1);

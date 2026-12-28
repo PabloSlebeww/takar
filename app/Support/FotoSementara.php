@@ -10,12 +10,15 @@ use Illuminate\Support\Facades\DB;
  */
 final class FotoSementara
 {
-    /** Di bawah jendela 24 jam takar:bersihkan-foto: selama baris terlihat, berkasnya pasti belum disapu. */
-    public const UMUR_JAM = 12;
+    /**
+     * Satu batas untuk halaman foto, simpan, baca ulang, dan penyapuan baris. Selama baris ada, takar:bersihkan-foto
+     * menganggap berkasnya dipakai, jadi berkas baris yang terlihat tidak pernah tersapu.
+     */
+    public const UMUR_JAM = 24;
 
     private const TABEL = 'foto_sementara';
 
-    /** @param  bool  $termasukLama  juga baris lewat 12 jam (simpan memeriksa sendiri berkasnya masih ada) */
+    /** @param  bool  $termasukLama  juga baris yang sudah lewat batas tapi belum disapu (mengenali unggahan sendiri yang kedaluwarsa) */
     public static function ambil(int $userId, int $toko, bool $termasukLama = false): ?array
     {
         $isi = DB::table(self::TABEL)->where('user_id', $userId)->where('store_id', $toko)
@@ -86,10 +89,10 @@ final class FotoSementara
         return self::berkas(DB::table(self::TABEL)->pluck('isi')->all());
     }
 
-    /** Hapus baris yang ditinggalkan lebih dari sehari; berkasnya lalu disapu sebagai foto yatim. */
+    /** Hapus baris yang sudah lewat batas; berkasnya lalu disapu sebagai foto yatim. */
     public static function sapuLama(): int
     {
-        return DB::table(self::TABEL)->where('updated_at', '<', now()->subDay())->delete();
+        return DB::table(self::TABEL)->where('updated_at', '<', now()->subHours(self::UMUR_JAM))->delete();
     }
 
     /** @param  list<string>  $isi */

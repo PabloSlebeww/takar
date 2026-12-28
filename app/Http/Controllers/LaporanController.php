@@ -34,6 +34,8 @@ class LaporanController extends Controller
 
     public const FOTO_DIGANTI = 'Foto toko ini sudah diganti dengan unggahan yang lebih baru. Cek hasil bacanya sebelum menyimpan.';
 
+    public const FOTO_SUDAH_DISIMPAN = 'Foto ini sudah tersimpan di laporan dari tab atau perangkat lain. Cek angkanya sebelum menyimpan lagi.';
+
     public const LAPORAN_SUDAH_BERFOTO = 'Laporan toko ini sudah tersimpan dengan foto lain. Cek angkanya sebelum menyimpan lagi.';
 
     public function __construct(private readonly Gudang $gudang) {}
@@ -126,7 +128,7 @@ class LaporanController extends Controller
             $item[$pid] = $isi['item'][$pid];
         }
 
-        $unggahan = $isi['sumber'] === 'foto' ? FotoSementara::ambil((int) auth()->id(), $toko, termasukLama: true) : null;
+        $unggahan = $isi['sumber'] === 'foto' ? FotoSementara::ambil((int) auth()->id(), $toko) : null;
         if ($diganti = $this->fotoDiganti($unggahan, $isi['berkas'] ?? null, $toko, $dasar['periode']['kode'])) {
             return $diganti;
         }
@@ -134,13 +136,12 @@ class LaporanController extends Controller
         // Barisnya sudah tidak ada, tapi halaman mengirim foto yang dipegangnya.
         if ($isi['sumber'] === 'foto' && $unggahan === null && ($isi['berkas'] ?? null) !== null) {
             $fotoLaporan = $this->fotoLaporan($toko, $dasar['periode']['kode']);
-            if ($fotoLaporan === $isi['berkas']) {
-                // Kembali (back) lalu simpan lagi: koreksi angka dengan foto yang sudah ada di laporan.
-                $foto = $isi['berkas'];
-            } elseif ($fotoLaporan !== null) {
-                // Laporan sudah disimpan dengan foto lain: angka bacaan foto lama tidak menimpanya.
+            if ($fotoLaporan !== $isi['berkas']) {
+                // Unggahan kedaluwarsa, atau laporan sudah disimpan dengan foto lain: angka bacaan foto lama tidak disimpan.
                 return $this->fotoTidakBerlaku($toko, $dasar['periode']['kode'], $isi['berkas']);
             }
+            // Kembali (back) lalu simpan lagi: koreksi angka dengan foto yang sudah ada di laporan.
+            $foto = $isi['berkas'];
         }
         // Halaman foto dari sebelum foto pindah dari sesi: angka yang sudah dicek pemilik tetap disimpan, fotonya tidak ikut.
         $tanpaFoto = $isi['sumber'] === 'foto' && $foto === null;
@@ -153,7 +154,10 @@ class LaporanController extends Controller
                 ->with('toast', self::FOTO_HILANG);
         }
         $hasil = $this->gudang->simpanLaporan($toko, $dasar['periode']['kode'], $item, $isi['sumber'], $foto);
-        $foto !== null ? FotoSementara::lupaBila((int) auth()->id(), $toko, $foto) : FotoSementara::lupa((int) auth()->id(), $toko);
+        // Hanya simpan dengan foto yang melepas unggahannya; simpan lewat form membiarkannya (tersapu setelah 24 jam).
+        if ($foto !== null) {
+            FotoSementara::lupaBila((int) auth()->id(), $toko, $foto);
+        }
 
         $sisa = count(array_filter(app(Ringkasan::class)->toko($dasar['periode']['kode']), fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)));
         $pesan = 'Laporan '.$dasar['toko']['nama'].' tersimpan'.($tanpaFoto ? ' tanpa foto karena fotonya sudah tidak ada' : '');
@@ -292,7 +296,8 @@ class LaporanController extends Controller
 
     /**
      * Foto yang dipegang halaman ($berkas) sudah tidak berlaku. Tujuan dan alasannya: unggahan pengganti yang masih tampil →
-     * halaman foto; laporan bulan itu sudah tersimpan dengan foto lain → form laporan; selain itu → layar unggah.
+     * halaman foto; foto ini sudah tersimpan di laporan → form laporan; unggahan sendiri kedaluwarsa → layar unggah;
+     * laporan bulan itu sudah tersimpan dengan foto lain → form laporan; selain itu → layar unggah.
      */
     private function fotoTidakBerlaku(int $toko, string $periode, string $berkas): RedirectResponse
     {
@@ -300,9 +305,12 @@ class LaporanController extends Controller
         if ($pengganti !== null && $pengganti['berkas'] !== $berkas) {
             return to_route('laporan.foto', $this->alamatFoto($toko, $pengganti['periode'] ?? $periode))->with('toast', self::FOTO_DIGANTI);
         }
-        // Unggahan halaman ini sendiri yang hanya kedaluwarsa (lewat 12 jam): alasannya foto tidak tersimpan, bukan foto lain.
-        $sendiri = ($pengganti ?? FotoSementara::ambil((int) auth()->id(), $toko, termasukLama: true))['berkas'] ?? null;
         $fotoLaporan = $this->fotoLaporan($toko, $periode);
+        if ($fotoLaporan === $berkas) {
+            return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', self::FOTO_SUDAH_DISIMPAN);
+        }
+        // Unggahan halaman ini sendiri yang hanya kedaluwarsa: alasannya foto tidak tersimpan, bukan foto lain.
+        $sendiri = ($pengganti ?? FotoSementara::ambil((int) auth()->id(), $toko, termasukLama: true))['berkas'] ?? null;
         if ($sendiri !== $berkas && $fotoLaporan !== null && $fotoLaporan !== $berkas) {
             return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', self::LAPORAN_SUDAH_BERFOTO);
         }
