@@ -277,8 +277,8 @@ class LaporanController extends Controller
     }
 
     /**
-     * Halaman foto mengirim nama berkas yang sedang ditampilkannya. Bila toko yang sama sudah diunggah ulang dari perangkat
-     * lain, angka bacaan foto lama tidak disimpan atau dibaca ulang dengan foto baru: kembali ke halaman foto yang baru.
+     * Halaman foto mengirim nama berkas yang sedang ditampilkannya. Bila baris toko itu sudah berisi foto lain (tab atau
+     * perangkat lain), angka bacaan foto lama tidak disimpan atau dibaca ulang; tujuan dan alasannya dipilih fotoTidakBerlaku.
      * Tanpa nama berkas (halaman dari sebelum pemeriksaan ini) tidak diperiksa.
      */
     private function fotoDiganti(?array $unggahan, ?string $dikirim, int $toko, string $periode): ?RedirectResponse
@@ -300,8 +300,10 @@ class LaporanController extends Controller
         if ($pengganti !== null && $pengganti['berkas'] !== $berkas) {
             return to_route('laporan.foto', $this->alamatFoto($toko, $pengganti['periode'] ?? $periode))->with('toast', self::FOTO_DIGANTI);
         }
+        // Unggahan halaman ini sendiri yang hanya kedaluwarsa (lewat 12 jam): alasannya foto tidak tersimpan, bukan foto lain.
+        $sendiri = ($pengganti ?? FotoSementara::ambil((int) auth()->id(), $toko, termasukLama: true))['berkas'] ?? null;
         $fotoLaporan = $this->fotoLaporan($toko, $periode);
-        if ($fotoLaporan !== null && $fotoLaporan !== $berkas) {
+        if ($sendiri !== $berkas && $fotoLaporan !== null && $fotoLaporan !== $berkas) {
             return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', self::LAPORAN_SUDAH_BERFOTO);
         }
 

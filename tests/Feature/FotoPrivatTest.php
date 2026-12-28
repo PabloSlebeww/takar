@@ -262,6 +262,18 @@ class FotoPrivatTest extends TestCase
             ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
     }
 
+    /** Unggahan sendiri lewat 12 jam, laporannya sudah berfoto lama: alasannya foto kedaluwarsa, bukan laporan disimpan dengan foto lain. */
+    public function test_baca_ulang_unggahan_sendiri_yang_kedaluwarsa_tidak_menyebut_foto_lain(): void
+    {
+        Gudang::untuk($this->u)->simpanLaporan($this->toko, '2026-12', $this->isiNol(), 'foto', 'z.jpg');
+        $this->fotoDiBaris('x.jpg');
+        $this->travel(13)->hours();
+
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
+            ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
+    }
+
     public function test_pesan_laporan_sudah_berfoto_tidak_menyebut_baru_saja(): void
     {
         $this->assertSame('Laporan toko ini sudah tersimpan dengan foto lain. Cek angkanya sebelum menyimpan lagi.', LaporanController::LAPORAN_SUDAH_BERFOTO);
