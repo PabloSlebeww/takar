@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\FotoSementara;
 use App\Support\HapusData;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -25,6 +26,7 @@ class BersihkanFoto extends Command
     public function handle(): int
     {
         $disk = Storage::disk(HapusData::DISK_FOTO);
+        FotoSementara::sapuLama();
         $dipakai = DB::table('stock_reports')->whereNotNull('foto_path')->pluck('foto_path')->flip();
         $berkas = $disk->allFiles();
         // Cadangan hanya berisi database, bukan foto: foto yang terhapus karena database kosong tidak bisa dikembalikan.
@@ -34,7 +36,9 @@ class BersihkanFoto extends Command
             return self::SUCCESS;
         }
         $batas = now()->subDay()->getTimestamp();
-        $calon = array_values(array_filter($berkas, fn ($b) => ! isset($dipakai[$b]) && self::umur($disk, $b) < $batas));
+        // Unggahan yang belum disimpan (barisnya belum berumur sehari) juga dipakai, meski berkasnya sudah lama (baca ulang).
+        $sementara = array_flip(FotoSementara::berkasSemua());
+        $calon = array_values(array_filter($berkas, fn ($b) => ! isset($dipakai[$b]) && ! isset($sementara[$b]) && self::umur($disk, $b) < $batas));
         if (count($calon) > self::BATAS) {
             $this->warn('Dilewati: '.count($calon).' foto yatim melebihi batas '.self::BATAS.' per malam. Periksa database dulu.');
 

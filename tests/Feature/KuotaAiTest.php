@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\FotoSementara;
 use App\Support\Gudang;
 use App\Support\Siklus;
 use Illuminate\Http\UploadedFile;
@@ -68,12 +69,13 @@ class KuotaAiTest extends TestCase
         $this->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect(route('laporan.foto', $this->toko));
 
         Http::assertNothingSent();
-        Storage::disk('laporan')->assertExists(session('takar.foto.'.$this->toko)['berkas']);
+        Storage::disk('laporan')->assertExists(FotoSementara::ambil($this->uid, $this->toko)['berkas']);
         $this->get(route('laporan.foto', $this->toko))->assertInertia(fn ($p) => $p->where('baca.galat', self::HABIS));
         $this->post(route('laporan.baca-ulang', $this->toko))->assertRedirect();
         Http::assertNothingSent();
 
-        Carbon::setTestNow(now()->addDay());
+        // Lewat tengah malam (kuota baru), unggahannya masih dalam 12 jam.
+        Carbon::setTestNow(now()->addDay()->startOfDay()->addMinute());
         $this->post(route('laporan.baca-ulang', $this->toko))->assertRedirect();
         Http::assertSentCount(1);
     }

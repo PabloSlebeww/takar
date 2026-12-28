@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\LaporanController;
+use App\Support\FotoSementara;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -33,6 +34,21 @@ class BersihkanFotoTest extends TestCase
         $disk->assertExists('dipakai.jpg');
         $disk->assertExists('yatim-baru.jpg');
         $disk->assertMissing('yatim-lama.jpg');
+    }
+
+    /** Unggahan yang ditinggalkan tanpa disimpan tidak menumpuk: barisnya disapu setelah sehari, berkasnya ikut sebagai foto yatim. */
+    public function test_baris_foto_sementara_lebih_dari_sehari_disapu(): void
+    {
+        Storage::fake(LaporanController::DISK);
+        $u = $this->masukDenganDataContoh();
+        [$lama, $baru] = DB::table('stores')->where('user_id', $u->id)->limit(2)->pluck('id')->all();
+        FotoSementara::simpan($u->id, $lama, ['berkas' => 'lama.jpg', 'nama' => 'a.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
+        $this->travel(25)->hours();
+        FotoSementara::simpan($u->id, $baru, ['berkas' => 'baru.jpg', 'nama' => 'b.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
+
+        $this->artisan('takar:bersihkan-foto')->assertSuccessful();
+
+        $this->assertSame(['baru.jpg'], FotoSementara::berkasMilik($u->id));
     }
 
     /** Database kosong (layanan baru, migrate:fresh, tengah pemulihan) tidak boleh berarti semua foto yatim. */

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\LlmGagal;
 use App\Services\PembacaFotoNota;
+use App\Support\FotoSementara;
 use App\Support\Gudang;
 use App\Support\Ringkasan;
 use App\Support\Siklus;
@@ -27,6 +28,8 @@ class LaporanController extends Controller
     public const DISK = 'laporan';
 
     public const KUOTA_HABIS = 'Batas pemakaian AI hari ini sudah habis. Coba lagi besok, atau isi laporan manual.';
+
+    public const FOTO_HILANG = 'Foto nota sudah tidak tersimpan. Unggah ulang fotonya.';
 
     public function __construct(private readonly Gudang $gudang) {}
 
@@ -117,17 +120,17 @@ class LaporanController extends Controller
             $item[$pid] = $isi['item'][$pid];
         }
 
-        $foto = $isi['sumber'] === 'foto' ? (session('takar.foto.'.$toko)['berkas'] ?? null) : null;
-        // Laporan tidak boleh menunjuk foto yang sudah tidak ada (mis. sesi lama yang fotonya sudah disapu takar:bersihkan-foto).
+        $foto = $isi['sumber'] === 'foto' ? (FotoSementara::ambil((int) auth()->id(), $toko)['berkas'] ?? null) : null;
+        // Laporan tidak boleh menunjuk foto yang sudah tidak ada (mis. berkas yang hilang dari penyimpanan).
         if ($foto !== null && ! $this->fotoMasihAda($foto)) {
-            session()->forget('takar.foto.'.$toko);
+            FotoSementara::lupa((int) auth()->id(), $toko);
 
-            // Langsung ke layar unggah (halaman foto butuh data sesi yang baru saja dilepas).
+            // Langsung ke layar unggah (halaman foto butuh data foto yang baru saja dilepas).
             return to_route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $dasar['periode']['kode'])])
-                ->with('toast', 'Foto nota sudah tidak tersimpan. Unggah ulang fotonya.');
+                ->with('toast', self::FOTO_HILANG);
         }
         $hasil = $this->gudang->simpanLaporan($toko, $dasar['periode']['kode'], $item, $isi['sumber'], $foto);
-        session()->forget('takar.foto.'.$toko);
+        FotoSementara::lupa((int) auth()->id(), $toko);
 
         $sisa = count(array_filter(app(Ringkasan::class)->toko($dasar['periode']['kode']), fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)));
         $pesan = 'Laporan '.$dasar['toko']['nama'].' tersimpan';
@@ -163,16 +166,16 @@ class LaporanController extends Controller
             return back()->withErrors(['foto' => 'Foto belum bisa disimpan. Coba lagi.']);
         }
         $periode = $dasar['periode']['kode'];
-        // Dibaca sekali di sini; halaman foto hanya menampilkan hasil yang tersimpan di sesi (muat ulang tidak memanggil AI lagi).
+        // Dibaca sekali di sini; halaman foto hanya menampilkan hasil yang tersimpan (muat ulang tidak memanggil AI lagi).
         $baca = $this->bacaFoto($dasar['baris'], (string) $berkas->getContent(), (string) $berkas->getMimeType());
-        session()->put('takar.foto.'.$toko, ['berkas' => $nama, 'nama' => $berkas->getClientOriginalName(), 'ulang' => 0, 'periode' => $periode, 'baca' => $baca]);
+        FotoSementara::simpan((int) auth()->id(), $toko, ['berkas' => $nama, 'nama' => $berkas->getClientOriginalName(), 'ulang' => 0, 'periode' => $periode, 'baca' => $baca]);
 
         return to_route('laporan.foto', $this->alamatFoto($toko, $periode));
     }
 
     public function foto(int $toko): Response|RedirectResponse
     {
-        $foto = session('takar.foto.'.$toko);
+        $foto = FotoSementara::ambil((int) auth()->id(), $toko);
         if (! $foto) {
             return to_route('laporan.isi', ['toko' => $toko, 'cara' => 'foto']);
         }
@@ -184,7 +187,7 @@ class LaporanController extends Controller
         if (! isset($foto['baca'])) {
             // Unggahan dari sebelum pembaca AI dipasang: baca sekali, lalu simpan.
             $foto = [...$foto, 'baca' => $this->bacaDariDisk($dasar['baris'], $foto['berkas'])];
-            session()->put('takar.foto.'.$toko, $foto);
+            FotoSementara::simpan((int) auth()->id(), $toko, $foto);
         }
 
         return Inertia::render('Laporan/Foto', [
@@ -196,14 +199,18 @@ class LaporanController extends Controller
 
     public function bacaUlang(int $toko): RedirectResponse
     {
-        $foto = session('takar.foto.'.$toko) ?? abort(404);
+        $foto = FotoSementara::ambil((int) auth()->id(), $toko);
+        if ($foto === null) {
+            // Halaman foto dibiarkan terbuka sampai unggahannya kedaluwarsa: kembali ke layar unggah, bukan 404.
+            return to_route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $this->gudang->periodeKonteks())])->with('toast', self::FOTO_HILANG);
+        }
         $baca = $this->bacaDariDisk($this->dasar($toko)['baris'], $foto['berkas']);
         $alamat = to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks()));
         // Baca ulang yang gagal (kuota habis, layanan AI mati) tidak membuang bacaan sebelumnya yang berhasil.
         if (isset($baca['galat']) && ($foto['baca']['baris'] ?? []) !== []) {
             return $alamat->with('toast', $baca['galat'].' Bacaan sebelumnya tetap dipakai.');
         }
-        session()->put('takar.foto.'.$toko, [...$foto, 'ulang' => $foto['ulang'] + 1, 'baca' => $baca]);
+        FotoSementara::simpan((int) auth()->id(), $toko, [...$foto, 'ulang' => $foto['ulang'] + 1, 'baca' => $baca]);
 
         return $alamat;
     }
@@ -248,11 +255,11 @@ class LaporanController extends Controller
         return ['toko' => $toko, ...($periode === $this->gudang->periodeAktif() ? [] : ['periode' => $periode])];
     }
 
-    /** Foto nota hanya bisa dibuka dari sesi yang mengunggahnya atau dari laporan akun ini yang menyimpannya. */
+    /** Foto nota hanya bisa dibuka oleh akun yang mengunggahnya (belum disimpan) atau yang laporannya menyimpannya. */
     public function berkas(string $berkas): StreamedResponse
     {
-        // Hanya nama simpanan yang dibuat server untuk unggahan sesi ini, bukan nilai sesi lain (nama asli berkas, input lama).
-        $milik = collect(session('takar.foto', []))->pluck('berkas')->contains($berkas)
+        // Hanya nama simpanan yang dibuat server untuk unggahan akun ini, bukan nama asli berkas.
+        $milik = in_array($berkas, FotoSementara::berkasMilik((int) auth()->id()), true)
             || collect($this->gudang->semua()['laporan'])->contains(fn ($l) => ($l['foto'] ?? null) === $berkas);
         abort_unless($milik && Storage::disk(self::DISK)->exists($berkas), 404);
 

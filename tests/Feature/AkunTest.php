@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\LaporanController;
 use App\Models\User;
 use App\Notifications\EmailVerifikasi;
+use App\Support\FotoSementara;
 use App\Support\Gudang;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -169,15 +170,15 @@ class AkunTest extends TestCase
         Storage::disk(LaporanController::DISK)->assertMissing('laporan-foto/nota-a.jpg');
     }
 
-    /** Foto yang sudah diunggah tapi belum disimpan ke laporan hanya tercatat di sesi; ikut dihapus bersama akun. */
+    /** Foto yang sudah diunggah tapi belum disimpan ke laporan ikut dihapus bersama akun. */
     public function test_hapus_akun_ikut_menghapus_foto_yang_belum_disimpan(): void
     {
         Storage::fake(LaporanController::DISK);
-        $u = $this->akunSiap();
+        $u = $this->masukDenganDataContoh();
         Storage::disk(LaporanController::DISK)->put('belum-simpan.jpg', 'x');
+        FotoSementara::simpan($u->id, (int) DB::table('stores')->where('user_id', $u->id)->value('id'), ['berkas' => 'belum-simpan.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
 
-        $this->actingAs($u)->withSession(['takar.foto' => [3 => ['berkas' => 'belum-simpan.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]]])
-            ->delete(route('akun.destroy'), ['password' => 'password'])->assertSessionHasNoErrors()->assertRedirect('/');
+        $this->delete(route('akun.destroy'), ['password' => 'password'])->assertSessionHasNoErrors()->assertRedirect('/');
 
         Storage::disk(LaporanController::DISK)->assertMissing('belum-simpan.jpg');
     }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\LlmGagal;
 use App\Services\PembacaFotoNota;
+use App\Support\FotoSementara;
 use App\Support\Gudang;
 use App\Support\PembacaNota;
 use App\Support\Siklus;
@@ -188,7 +189,7 @@ class PembacaFotoNotaTest extends TestCase
 
         $this->post(route('laporan.unggah', $toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect();
 
-        Storage::disk('laporan')->assertExists(session('takar.foto.'.$toko)['berkas']);
+        Storage::disk('laporan')->assertExists(FotoSementara::ambil((int) auth()->id(), $toko)['berkas']);
         $this->get(route('laporan.foto', $toko))->assertOk()
             ->assertInertia(fn ($p) => $p->where('baca.galat', 'Layanan AI sedang bermasalah (kode 500).')->where('baca.baris', []));
     }

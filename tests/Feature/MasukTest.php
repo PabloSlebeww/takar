@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\Gudang;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -33,13 +34,13 @@ class MasukTest extends TestCase
 
         $masuk();
         $this->assertAuthenticated();
-        $tid = array_key_first(\App\Support\Gudang::untuk(auth()->user())->semua()['toko']);
+        $tid = array_key_first(Gudang::untuk(auth()->user())->semua()['toko']);
         $this->post(route('toko.arsip', $tid));
 
         $this->post('/logout')->assertRedirect('/');
         $this->assertGuest();
         $masuk();
-        $this->assertNotNull(\App\Support\Gudang::untuk(auth()->user())->cariToko($tid)['diarsipkan']);
+        $this->assertNotNull(Gudang::untuk(auth()->user())->cariToko($tid)['diarsipkan']);
     }
 
     public function test_pesan_gagal_masuk_berbahasa_indonesia(): void

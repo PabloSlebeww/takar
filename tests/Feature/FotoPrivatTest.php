@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\FotoSementara;
 use App\Support\Gudang;
 use App\Support\Siklus;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -65,7 +66,7 @@ class FotoPrivatTest extends TestCase
     {
         Storage::fake('laporan');
         $this->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect();
-        $nama = session('takar.foto.'.$this->toko)['berkas'];
+        $nama = FotoSementara::ambil($this->u->id, $this->toko)['berkas'];
         Storage::disk('laporan')->assertExists($nama);
         $this->get(route('laporan.berkas', $nama))->assertOk();
 
@@ -76,6 +77,37 @@ class FotoPrivatTest extends TestCase
         $this->assertSame($nama, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->value('foto_path'));
     }
 
+    /** Permintaan lain yang menulis ulang sesi lama (polling agen, tab lain) tidak boleh menghapus foto yang baru diunggah. */
+    public function test_sesi_lama_yang_menimpa_tidak_menghapus_foto_yang_baru_diunggah(): void
+    {
+        Storage::fake('laporan');
+        $this->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect();
+
+        $this->withSession(['takar' => []])->get(route('laporan.foto', $this->toko))
+            ->assertOk()->assertInertia(fn ($p) => $p->component('Laporan/Foto'));
+    }
+
+    /** Unggahan lama berumur lebih dari 12 jam tidak ditampilkan lagi (berkasnya bisa sudah disapu), tapi tetap tercatat milik akun. */
+    public function test_foto_sementara_lebih_dari_12_jam_dianggap_tidak_ada(): void
+    {
+        FotoSementara::simpan($this->u->id, $this->toko, ['berkas' => 'lama.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
+        $this->assertSame('lama.jpg', FotoSementara::ambil($this->u->id, $this->toko)['berkas']);
+
+        $this->travel(13)->hours();
+
+        $this->assertNull(FotoSementara::ambil($this->u->id, $this->toko));
+        $this->assertSame(['lama.jpg'], FotoSementara::berkasMilik($this->u->id));
+        $this->get(route('laporan.foto', $this->toko))->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']));
+    }
+
+    /** Halaman foto yang dibiarkan terbuka sampai unggahannya kedaluwarsa (atau dari sebelum foto pindah dari sesi): baca ulang kembali ke unggah, bukan 404. */
+    public function test_baca_ulang_foto_yang_sudah_tidak_ada_kembali_ke_unggah(): void
+    {
+        $this->post(route('laporan.baca-ulang', $this->toko))
+            ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
+            ->assertSessionHas('toast', 'Foto nota sudah tidak tersimpan. Unggah ulang fotonya.');
+    }
+
     /** Foto di sesi yang berkasnya sudah tidak ada (sesi sangat lama, disapu pembersih) tidak boleh masuk laporan. */
     public function test_simpan_dengan_foto_sesi_yang_sudah_hilang_ditolak(): void
     {
@@ -83,8 +115,8 @@ class FotoPrivatTest extends TestCase
         $belum = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2026-12'))->firstWhere('tokoId', $this->toko);
         $isi = collect($belum['baris'])->mapWithKeys(fn ($b) => [$b['produkId'] => ['sisa' => 0, 'retur' => 0]])->all();
 
-        $this->withSession(['takar.foto' => [$this->toko => ['berkas' => 'sudah-hilang.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]]])
-            ->post(route('laporan.simpan', $this->toko), ['item' => $isi, 'sumber' => 'foto'])
+        FotoSementara::simpan($this->u->id, $this->toko, ['berkas' => 'sudah-hilang.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $isi, 'sumber' => 'foto'])
             ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
             ->assertSessionHas('toast', 'Foto nota sudah tidak tersimpan. Unggah ulang fotonya.');
 
@@ -135,8 +167,8 @@ class FotoPrivatTest extends TestCase
         $belum = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2026-12'))->firstWhere('tokoId', $this->toko);
         $isi = collect($belum['baris'])->mapWithKeys(fn ($b) => [$b['produkId'] => ['sisa' => 0, 'retur' => 0]])->all();
 
-        $this->withSession(['takar.foto' => [$this->toko => ['berkas' => 'ada.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]]])
-            ->post(route('laporan.simpan', $this->toko), ['item' => $isi, 'sumber' => 'foto'])->assertSessionHasNoErrors()->assertRedirect();
+        FotoSementara::simpan($this->u->id, $this->toko, ['berkas' => 'ada.jpg', 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $isi, 'sumber' => 'foto'])->assertSessionHasNoErrors()->assertRedirect();
 
         $this->assertSame('ada.jpg', DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->value('foto_path'));
     }
@@ -162,7 +194,7 @@ class FotoPrivatTest extends TestCase
             ->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])
             ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
             ->assertSessionHasErrors(['foto' => 'Foto belum bisa disimpan. Coba lagi.']);
-        $this->assertNull(session('takar.foto.'.$this->toko));
+        $this->assertNull(FotoSementara::ambil($this->u->id, $this->toko));
         $this->assertSame($sebelum, DB::table('stock_reports')->count());
     }
 }

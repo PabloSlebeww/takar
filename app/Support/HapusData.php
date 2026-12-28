@@ -17,24 +17,25 @@ final class HapusData
     public const DISK_FOTO = LaporanController::DISK;
 
     /** Data usaha lalu foto notanya (mulai ulang data demo: akunnya tetap ada). */
-    public static function akun(User $user, array $fotoLain = []): void
+    public static function akun(User $user): void
     {
-        self::hapusSemua(self::data($user, $fotoLain));
+        self::hapusSemua(self::data($user));
     }
 
     /**
      * Hapus data usaha satu akun tanpa menyentuh penyimpanan. Pemanggil yang menghapus akunnya sekalian
      * menghapus baris user dulu, baru berkasnya (hapusSemua): penyimpanan yang menggantung tidak meninggalkan akun kosong.
      *
-     * @param  list<string>  $fotoLain  berkas foto lain milik akun ini (mis. unggahan yang belum disimpan ke laporan)
      * @return list<string> berkas foto yang perlu dihapus
      */
-    public static function data(User $user, array $fotoLain = []): array
+    public static function data(User $user): array
     {
         $uid = $user->id;
-        $foto = array_values(array_unique([...DB::table('stock_reports')->where('user_id', $uid)->whereNotNull('foto_path')->pluck('foto_path')->all(), ...$fotoLain]));
+        // Foto laporan dan unggahan yang belum disimpan ke laporan.
+        $foto = array_values(array_unique([...DB::table('stock_reports')->where('user_id', $uid)->whereNotNull('foto_path')->pluck('foto_path')->all(), ...FotoSementara::berkasMilik($uid)]));
 
         DB::transaction(function () use ($uid) {
+            DB::table('foto_sementara')->where('user_id', $uid)->delete();
             DB::table('invoices')->where('user_id', $uid)->delete();
             DB::table('stock_reports')->where('user_id', $uid)->delete();
             DB::table('shipments')->where('user_id', $uid)->delete();

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Tests\PakaiDataContoh;
 use Tests\SegarkanDatabase;
 use Tests\TestCase;

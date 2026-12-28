@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Context;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoApiTransport;
 use Tests\SegarkanDatabase;
 use Tests\TestCase;
 
@@ -36,7 +37,7 @@ class ProduksiTest extends TestCase
         // Railway paket gratis menutup SMTP keluar; email dikirim lewat API HTTPS Brevo.
         config(['mail.default' => 'brevo', 'services.brevo.key' => 'xkeysib-uji']);
         $transport = app('mail.manager')->mailer('brevo')->getSymfonyTransport();
-        $this->assertInstanceOf(\Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoApiTransport::class, $transport);
+        $this->assertInstanceOf(BrevoApiTransport::class, $transport);
         $this->assertSame('brevo', config('mail.mailers.brevo.transport'));
     }
 

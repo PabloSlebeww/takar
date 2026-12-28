@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Support\Gudang;
+use App\Support\Ringkasan;
 use App\Support\Siklus;
 use Tests\PakaiDataContoh;
 use Tests\SegarkanDatabase;
@@ -85,7 +85,7 @@ class DataUsahaTest extends TestCase
         $baru = app(Gudang::class)->cariToko(16);
         $this->assertNull($baru['namaPemilik']);
         $this->assertSame('warung', $baru['tipe']);
-        $this->assertSame('Warung Baru', \App\Support\Ringkasan::sapaan($baru));
+        $this->assertSame('Warung Baru', Ringkasan::sapaan($baru));
 
         $this->post('/toko', ['nama' => 'Warung Lain', 'area' => 'Dago', 'wa' => '081234567891', 'tipe' => 'pabrik'])->assertSessionHasErrors('tipe');
     }
