@@ -864,6 +864,7 @@ a.sorot-i:hover, button.sorot-i:hover { background: var(--sunk); }
 /* Orientasi akun baru (/mulai): halaman putih satu kolom, progres 1-4, satu kartu per langkah. */
 .ori { min-height: 100vh; background: #fff; color: var(--ink); }
 .ori-h { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; }
+.ori-ak { display: flex; align-items: center; gap: 18px; }
 .ori-m { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; }
 .ori-w { max-width: 600px; margin: 0 auto; padding: 8px 20px 64px; }
 .ori-pr { display: flex; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }

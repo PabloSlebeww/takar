@@ -231,6 +231,35 @@ class AkunTest extends TestCase
         $this->assertSame([true], $saatHapus);
     }
 
+    public function test_akun_yang_belum_selesai_orientasi_bisa_dihapus(): void
+    {
+        $u = User::factory()->create();
+        $this->actingAs($u)->delete(route('akun.destroy'), ['password' => 'password'])->assertRedirect('/');
+        $this->assertNull($u->fresh());
+        $this->assertGuest();
+    }
+
+    public function test_akun_yang_belum_verifikasi_email_bisa_dihapus(): void
+    {
+        $u = $this->akunSiap(['email_verified_at' => null]);
+        $this->actingAs($u)->delete(route('akun.destroy'), ['password' => 'password'])->assertRedirect('/');
+        $this->assertNull($u->fresh());
+    }
+
+    public function test_kata_sandi_salah_dari_layar_orientasi_kembali_ke_orientasi(): void
+    {
+        $u = User::factory()->create();
+        $this->actingAs($u)->from(route('orientasi.index'))->delete(route('akun.destroy'), ['password' => 'salah'])
+            ->assertRedirect(route('orientasi.index'))->assertSessionHasErrors(['password' => 'Kata sandi tidak cocok.']);
+        $this->assertNotNull($u->fresh());
+    }
+
+    public function test_halaman_akun_tetap_menunggu_orientasi_dan_verifikasi(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('akun.edit'))->assertRedirect(route('orientasi.index'));
+        $this->actingAs($this->akunSiap(['email_verified_at' => null]))->get(route('akun.edit'))->assertRedirect(route('verification.notice'));
+    }
+
     public function test_hapus_akun_butuh_kata_sandi_yang_benar(): void
     {
         $u = $this->akunSiap();

@@ -1,5 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import Ikon from '@/Components/Takar/Ikon';
+import HapusAkun from '@/Components/Takar/HapusAkun';
 import { TakarLogo } from '@/Components/Takar/AgentMascot';
 import Segmented from '@/Components/Takar/Segmented';
 import { Kolom, Masukan, MasukanAngka, MasukanUang } from '@/Components/Takar/Isian';
@@ -19,6 +21,7 @@ const LANGKAH = [
  */
 export default function Orientasi({ langkah, pengaturan, produk, toko, ikonPilihan, tipeToko, bulan }) {
     const ke = LANGKAH.findIndex(([k]) => k === langkah);
+    const [hapus, setHapus] = useState(false);
 
     return (
         <main className="takar ori">
@@ -28,10 +31,16 @@ export default function Orientasi({ langkah, pengaturan, produk, toko, ikonPilih
                     <TakarLogo />
                     <b>Takar</b>
                 </span>
-                <Link href={route('logout')} method="post" as="button" className="lnk">
-                    Keluar
-                </Link>
+                <span className="ori-ak">
+                    <button type="button" className="lnk" onClick={() => setHapus(true)}>
+                        Hapus akun
+                    </button>
+                    <Link href={route('logout')} method="post" as="button" className="lnk">
+                        Keluar
+                    </Link>
+                </span>
             </header>
+            <HapusAkun buka={hapus} onTutup={() => setHapus(false)} />
 
             <div className="ori-w">
                 <ol className="ori-pr" aria-label="Langkah persiapan">

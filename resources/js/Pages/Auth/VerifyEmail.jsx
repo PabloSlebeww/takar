@@ -2,12 +2,14 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Ikon from '@/Components/Takar/Ikon';
 import LayarAkun, { IsianAkun } from '@/Components/Takar/LayarAkun';
+import HapusAkun from '@/Components/Takar/HapusAkun';
 
 export default function VerifyEmail({ status }) {
     const { auth } = usePage().props;
     const kirimUlang = useForm({});
     const ganti = useForm({ email: '' });
     const [mengganti, setMengganti] = useState(false);
+    const [hapus, setHapus] = useState(false);
     const terkirim = status === 'verification-link-sent' || status === 'email-diganti';
     const sibuk = kirimUlang.processing || ganti.processing;
 
@@ -76,13 +78,18 @@ export default function VerifyEmail({ status }) {
                         <button type="button" className="lnk" onClick={() => setMengganti(true)}>
                             Ganti email
                         </button>
-                        {' atau '}
+                        {', '}
                         <Link href={route('logout')} method="post" as="button" className="lnk">
                             keluar
                         </Link>
+                        {', atau '}
+                        <button type="button" className="lnk" onClick={() => setHapus(true)}>
+                            hapus akun
+                        </button>
                     </>
                 )}
             </p>
+            <HapusAkun buka={hapus} onTutup={() => setHapus(false)} />
         </LayarAkun>
     );
 }

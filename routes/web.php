@@ -113,8 +113,10 @@ Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function (
     Route::put('/pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
     Route::get('/akun', [ProfileController::class, 'edit'])->name('akun.edit');
     Route::patch('/akun', [ProfileController::class, 'update'])->name('akun.update');
-    Route::delete('/akun', [ProfileController::class, 'destroy'])->name('akun.destroy');
 });
+
+// Hapus akun cukup login: akun yang belum selesai orientasi atau belum verifikasi email juga bisa dihapus.
+Route::delete('/akun', [ProfileController::class, 'destroy'])->middleware('auth')->name('akun.destroy');
 
 // Alamat halaman profil bawaan Breeze yang lama.
 Route::redirect('/profile', '/akun');
