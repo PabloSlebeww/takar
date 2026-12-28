@@ -36,6 +36,11 @@ class LaporanController extends Controller
 
     public const FOTO_SUDAH_DISIMPAN = 'Foto ini sudah tersimpan di laporan. Cek angkanya sebelum menyimpan lagi.';
 
+    /** %s = nama bulan foto diunggah. Halaman tanpa bulan di alamat dikirim setelah bulan aktif berganti. */
+    public const FOTO_BULAN_LAIN = 'Foto ini diunggah untuk laporan %s. Cek angkanya lalu simpan di sini.';
+
+    public const FOTO_BULAN_TERKUNCI = 'Foto ini diunggah untuk laporan %s, yang sudah dikunci karena tagihannya sudah disetujui. Fotonya tidak disimpan.';
+
     public const LAPORAN_SUDAH_BERFOTO = 'Laporan toko ini sudah tersimpan dengan foto lain. Cek angkanya sebelum menyimpan lagi.';
 
     public function __construct(private readonly Gudang $gudang) {}
@@ -131,6 +136,10 @@ class LaporanController extends Controller
         $unggahan = $isi['sumber'] === 'foto' ? FotoSementara::ambil((int) auth()->id(), $toko) : null;
         if ($diganti = $this->fotoDiganti($unggahan, $isi['berkas'] ?? null, $toko, $dasar['periode']['kode'])) {
             return $diganti;
+        }
+        // Angka foto hanya masuk ke laporan bulan fotonya diunggah (unggahan lama tanpa bulan tidak diperiksa).
+        if (isset($unggahan['periode']) && $unggahan['periode'] !== $dasar['periode']['kode']) {
+            return $this->fotoBulanLain($toko, $unggahan);
         }
         $foto = $unggahan['berkas'] ?? null;
         // Barisnya sudah tidak ada, tapi halaman mengirim foto yang dipegangnya.
@@ -328,6 +337,18 @@ class LaporanController extends Controller
         }
 
         return to_route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $periode)])->with('toast', self::FOTO_HILANG);
+    }
+
+    /** Unggahan untuk bulan lain: ke halaman foto bulan itu, atau ke form-nya bila tagihannya sudah diputuskan (terkunci). */
+    private function fotoBulanLain(int $toko, array $unggahan): RedirectResponse
+    {
+        $periode = $unggahan['periode'];
+        $status = DB::table('invoices')->where('user_id', auth()->id())->where('store_id', $toko)->where('periode', $periode)->value('status');
+        if (in_array($status, ['approved', 'sent', 'paid'], true)) {
+            return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', sprintf(self::FOTO_BULAN_TERKUNCI, Siklus::namaBulan($periode)));
+        }
+
+        return $this->halamanFoto($toko, $periode, $unggahan['berkas'])->with('toast', sprintf(self::FOTO_BULAN_LAIN, Siklus::namaBulan($periode)));
     }
 
     private function fotoLaporan(int $toko, string $periode): ?string
