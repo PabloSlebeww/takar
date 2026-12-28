@@ -301,8 +301,8 @@ class LaporanController extends Controller
 
     /**
      * Foto yang dipegang halaman ($berkas) sudah tidak berlaku. Tujuan dan alasannya: unggahan pengganti yang masih tampil →
-     * halaman foto; foto ini sudah tersimpan di laporan → form laporan; berkasnya masih ada dan laporan bulan itu sudah
-     * tersimpan dengan foto lain → form laporan; selain itu (unggahan sudah disapu) → layar unggah.
+     * halaman foto; foto ini sudah tersimpan di laporan → form laporan; laporan bulan itu sudah tersimpan dengan foto
+     * lain → form laporan; selain itu (unggahan sudah disapu) → layar unggah.
      */
     private function fotoTidakBerlaku(int $toko, string $periode, string $berkas): RedirectResponse
     {
@@ -314,9 +314,9 @@ class LaporanController extends Controller
         if ($fotoLaporan === $berkas) {
             return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', self::FOTO_SUDAH_DISIMPAN);
         }
-        // Unggahan halaman ini yang sudah disapu ikut kehilangan berkasnya: alasannya foto tidak tersimpan, bukan foto lain.
-        $berkasAda = preg_match('/^[A-Za-z0-9_.-]+$/', $berkas) === 1 && $this->fotoMasihAda($berkas);
-        if ($berkasAda && $fotoLaporan !== null && $fotoLaporan !== $berkas) {
+        // Laporan berfoto lain (disimpan di tempat lain, atau fotonya sudah diganti): ke form, bukan unggah ulang foto lama
+        // yang bisa menimpa foto yang lebih baru. Kalimatnya benar juga bila unggahan halaman ini sudah disapu.
+        if ($fotoLaporan !== null && $fotoLaporan !== $berkas) {
             return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', self::LAPORAN_SUDAH_BERFOTO);
         }
 

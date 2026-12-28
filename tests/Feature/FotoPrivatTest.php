@@ -267,8 +267,8 @@ class FotoPrivatTest extends TestCase
             ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
     }
 
-    /** Unggahan sendiri sudah disapu (berkasnya ikut hilang), laporannya berfoto lama: alasannya foto tidak tersimpan, bukan foto lain. */
-    public function test_baca_ulang_unggahan_sendiri_yang_kedaluwarsa_tidak_menyebut_foto_lain(): void
+    /** Unggahan sendiri sudah disapu, laporannya berfoto lain: ke form laporan (tujuan aman; kalimatnya benar untuk kedua kemungkinan). */
+    public function test_baca_ulang_unggahan_yang_sudah_disapu_dengan_laporan_berfoto_lain_ke_form(): void
     {
         Gudang::untuk($this->u)->simpanLaporan($this->toko, '2026-12', $this->isiNol(), 'foto', 'z.jpg');
         $this->fotoDiBaris('x.jpg');
@@ -277,8 +277,8 @@ class FotoPrivatTest extends TestCase
         Storage::disk('laporan')->delete('x.jpg');
 
         $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
-            ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
-            ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
+            ->assertRedirect(route('laporan.isi', $this->toko))
+            ->assertSessionHas('toast', LaporanController::LAPORAN_SUDAH_BERFOTO);
     }
 
     /** Simpan lewat form tidak membuang unggahan foto yang belum disimpan (baca ulang yang berjalan di tab lain tetap jalan). */
@@ -395,6 +395,21 @@ class FotoPrivatTest extends TestCase
         $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
             ->assertRedirect(route('laporan.foto', $this->toko))
             ->assertSessionHas('toast', LaporanController::FOTO_DIGANTI);
+    }
+
+    /** Foto x di laporan sudah diganti foto z (x ikut dihapus): halaman x lama diarahkan ke form, bukan disuruh unggah ulang x. */
+    public function test_halaman_foto_yang_sudah_diganti_di_laporan_ke_form_bukan_unggah(): void
+    {
+        Storage::fake('laporan');
+        $g = Gudang::untuk($this->u);
+        $g->simpanLaporan($this->toko, '2026-12', $this->isiNol(), 'foto', 'x.jpg');
+        $g->simpanLaporan($this->toko, '2026-12', $this->isiNol(), 'foto', 'z.jpg');
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.isi', $this->toko))->assertSessionHas('toast', LaporanController::LAPORAN_SUDAH_BERFOTO);
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.isi', $this->toko))->assertSessionHas('toast', LaporanController::LAPORAN_SUDAH_BERFOTO);
+        $this->assertSame('z.jpg', DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->value('foto_path'));
     }
 
     public function test_pesan_laporan_sudah_berfoto_tidak_menyebut_baru_saja(): void
