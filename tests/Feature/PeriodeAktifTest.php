@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\FotoSementara;
 use App\Support\Gudang;
 use App\Support\IsiDemo;
 use App\Support\Siklus;
@@ -87,11 +88,14 @@ class PeriodeAktifTest extends TestCase
         $toko = $this->selesaikanDesember(tolakSatu: true);
         $this->assertSame('2027-01', Gudang::untuk($this->u)->periodeAktif());
 
+        $berkas = fn () => FotoSementara::ambil($this->u->id, $toko)['berkas'];
         $this->post(route('laporan.unggah', ['toko' => $toko, 'periode' => '2026-12']), ['foto' => UploadedFile::fake()->image('nota.jpg')])
-            ->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12']));
+            ->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12', 'berkas' => $berkas()]));
         // Dibuka ulang tanpa kueri (muat ulang, tautan lama): diarahkan ke bulan foto itu diunggah.
-        $this->get(route('laporan.foto', $toko))->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12']));
-        $this->post(route('laporan.baca-ulang', ['toko' => $toko, 'periode' => '2026-12']))->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12']));
+        $this->get(route('laporan.foto', $toko))->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12', 'berkas' => $berkas()]));
+        $this->get(route('laporan.foto', ['toko' => $toko, 'berkas' => $berkas()]))->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12', 'berkas' => $berkas()]));
+        $this->get(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12', 'berkas' => $berkas()]))->assertOk();
+        $this->post(route('laporan.baca-ulang', ['toko' => $toko, 'periode' => '2026-12']))->assertRedirect(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12', 'berkas' => $berkas()]));
     }
 
     public function test_titipan_awal_tanpa_kiriman_tetap_bisa_dilaporkan(): void

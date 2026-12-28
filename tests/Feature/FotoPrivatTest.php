@@ -87,7 +87,7 @@ class FotoPrivatTest extends TestCase
         Storage::fake('laporan');
         $this->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect();
 
-        $this->withSession(['takar' => []])->get(route('laporan.foto', $this->toko))
+        $this->withSession(['takar' => []])->followingRedirects()->get(route('laporan.foto', $this->toko))
             ->assertOk()->assertInertia(fn ($p) => $p->component('Laporan/Foto'));
     }
 
@@ -167,7 +167,7 @@ class FotoPrivatTest extends TestCase
         $this->fotoDiBaris('baru.jpg');
 
         $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'lama.jpg'])
-            ->assertRedirect(route('laporan.foto', $this->toko))
+            ->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'baru.jpg']))
             ->assertSessionHas('toast', LaporanController::FOTO_DIGANTI);
 
         $this->assertSame(0, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->count());
@@ -211,7 +211,7 @@ class FotoPrivatTest extends TestCase
         $this->app->instance(PembacaFotoNota::class, $pembaca);
 
         $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
-            ->assertRedirect(route('laporan.foto', $this->toko))
+            ->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'y.jpg']))
             ->assertSessionHas('toast', LaporanController::FOTO_DIGANTI);
 
         $this->assertSame('y.jpg', FotoSementara::ambil($this->u->id, $this->toko)['berkas']);
@@ -222,7 +222,7 @@ class FotoPrivatTest extends TestCase
         $this->fotoDiBaris('x.jpg');
         Http::fake();
 
-        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => ['x.jpg']])->assertRedirect(route('laporan.foto', $this->toko));
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => ['x.jpg']])->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'x.jpg']));
     }
 
     /** Perangkat lain menyimpan laporan selama AI membaca ulang: alasannya laporan sudah berfoto lain, bukan foto hilang. */
@@ -304,7 +304,7 @@ class FotoPrivatTest extends TestCase
         $this->app->instance(PembacaFotoNota::class, $pembaca);
 
         $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
-            ->assertRedirect(route('laporan.foto', $this->toko))->assertSessionMissing('toast');
+            ->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'x.jpg']))->assertSessionMissing('toast');
 
         $this->assertSame(1, FotoSementara::ambil($this->u->id, $this->toko)['ulang']);
     }
@@ -326,8 +326,8 @@ class FotoPrivatTest extends TestCase
         Http::fake(['*' => Http::response([], 500)]);
         $this->travel(20)->hours();
 
-        $this->get(route('laporan.foto', $this->toko))->assertOk();
-        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])->assertRedirect(route('laporan.foto', $this->toko));
+        $this->get(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'x.jpg']))->assertOk();
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'x.jpg']));
         $this->assertSame(1, FotoSementara::ambil($this->u->id, $this->toko)['ulang']);
     }
 
@@ -393,7 +393,7 @@ class FotoPrivatTest extends TestCase
         Storage::fake('laporan')->put('x.jpg', 'x');
 
         $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
-            ->assertRedirect(route('laporan.foto', $this->toko))
+            ->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'y.jpg']))
             ->assertSessionHas('toast', LaporanController::FOTO_DIGANTI);
     }
 
@@ -410,6 +410,53 @@ class FotoPrivatTest extends TestCase
         $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
             ->assertRedirect(route('laporan.isi', $this->toko))->assertSessionHas('toast', LaporanController::LAPORAN_SUDAH_BERFOTO);
         $this->assertSame('z.jpg', DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->value('foto_path'));
+    }
+
+    /** Muat ulang halaman foto setelah fotonya disimpan dari tab lain: alasannya foto sudah tersimpan, bukan hilang. */
+    public function test_muat_ulang_setelah_foto_disimpan_di_tab_lain_diberi_alasan_yang_tepat(): void
+    {
+        Gudang::untuk($this->u)->simpanLaporan($this->toko, '2026-12', $this->isiNol(), 'foto', 'x.jpg');
+
+        $this->get(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'x.jpg']))
+            ->assertRedirect(route('laporan.isi', $this->toko))
+            ->assertSessionHas('toast', LaporanController::FOTO_SUDAH_DISIMPAN);
+    }
+
+    public function test_muat_ulang_setelah_foto_diganti_menampilkan_foto_baru(): void
+    {
+        $this->fotoDiBaris('y.jpg');
+
+        $this->get(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'x.jpg']))
+            ->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'y.jpg']))
+            ->assertSessionHas('toast', LaporanController::FOTO_DIGANTI);
+    }
+
+    public function test_unggah_membawa_nama_berkas_di_alamat(): void
+    {
+        Storage::fake('laporan');
+        $this->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota.jpg')]);
+        $nama = FotoSementara::ambil($this->u->id, $this->toko)['berkas'];
+
+        $this->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota2.jpg')])
+            ->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => FotoSementara::ambil($this->u->id, $this->toko)['berkas']]));
+        $this->assertNotSame($nama, FotoSementara::ambil($this->u->id, $this->toko)['berkas']);
+    }
+
+    /** Alamat lama tanpa nama berkas (tab dari sebelum perubahan ini) dilengkapi sekali, lalu halaman tampil. */
+    public function test_alamat_foto_tanpa_berkas_dilengkapi(): void
+    {
+        $this->fotoDiBaris('x.jpg');
+
+        $this->get(route('laporan.foto', $this->toko))->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'x.jpg']));
+        $this->get(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'x.jpg']))->assertOk();
+    }
+
+    public function test_berkas_aneh_di_alamat_tidak_galat(): void
+    {
+        $this->fotoDiBaris('x.jpg');
+
+        $this->get(route('laporan.foto', $this->toko).'?berkas[]=a')->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'x.jpg']));
+        $this->get(route('laporan.foto', ['toko' => $this->toko, 'berkas' => '../a']))->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'x.jpg']));
     }
 
     public function test_pesan_laporan_sudah_berfoto_tidak_menyebut_baru_saja(): void
@@ -452,7 +499,7 @@ class FotoPrivatTest extends TestCase
         Http::fake();
 
         $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'lama.jpg'])
-            ->assertRedirect(route('laporan.foto', $this->toko))
+            ->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'baru.jpg']))
             ->assertSessionHas('toast', LaporanController::FOTO_DIGANTI);
 
         Http::assertNothingSent();
@@ -472,7 +519,7 @@ class FotoPrivatTest extends TestCase
     {
         $this->fotoDiBaris('tampil.jpg');
 
-        $this->get(route('laporan.foto', $this->toko))->assertInertia(fn ($p) => $p->where('foto.berkas', 'tampil.jpg'));
+        $this->get(route('laporan.foto', ['toko' => $this->toko, 'berkas' => 'tampil.jpg']))->assertInertia(fn ($p) => $p->where('foto.berkas', 'tampil.jpg'));
     }
 
     /** Nama asli berkas dari perangkat bisa berisi UTF-8 rusak: unggahan (yang sudah memakai kuota AI) tetap tersimpan. */

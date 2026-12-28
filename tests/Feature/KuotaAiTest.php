@@ -66,11 +66,12 @@ class KuotaAiTest extends TestCase
         $this->palsuFoto();
         $this->habiskan();
 
-        $this->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect(route('laporan.foto', $this->toko));
+        $this->post(route('laporan.unggah', $this->toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])
+            ->assertRedirect(route('laporan.foto', ['toko' => $this->toko, 'berkas' => FotoSementara::ambil($this->uid, $this->toko)['berkas']]));
 
         Http::assertNothingSent();
         Storage::disk('laporan')->assertExists(FotoSementara::ambil($this->uid, $this->toko)['berkas']);
-        $this->get(route('laporan.foto', $this->toko))->assertInertia(fn ($p) => $p->where('baca.galat', self::HABIS));
+        $this->followingRedirects()->get(route('laporan.foto', $this->toko))->assertInertia(fn ($p) => $p->where('baca.galat', self::HABIS));
         $this->post(route('laporan.baca-ulang', $this->toko))->assertRedirect();
         Http::assertNothingSent();
 

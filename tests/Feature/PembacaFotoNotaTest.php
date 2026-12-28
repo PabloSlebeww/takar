@@ -154,7 +154,7 @@ class PembacaFotoNotaTest extends TestCase
 
         $this->post(route('laporan.baca-ulang', $toko))->assertSessionHas('toast', 'Layanan AI sedang bermasalah (kode 500). Bacaan sebelumnya tetap dipakai.');
 
-        $this->get(route('laporan.foto', $toko))->assertInertia(fn ($p) => $p->where('baca.baris.0.sisa', 3)->missing('baca.galat'));
+        $this->followingRedirects()->get(route('laporan.foto', $toko))->assertInertia(fn ($p) => $p->where('baca.baris.0.sisa', 3)->missing('baca.galat'));
     }
 
     private function tokoBelumLapor(User $u): array
@@ -170,9 +170,10 @@ class PembacaFotoNotaTest extends TestCase
         [$toko, $produk] = $this->tokoBelumLapor($this->masukDenganDataContoh());
         $this->jawab([['produk_id' => $produk[0], 'teks' => 'Blado', 'sisa' => 3, 'retur' => 0, 'yakin' => true]]);
 
-        $this->post(route('laporan.unggah', $toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect(route('laporan.foto', $toko));
+        $this->post(route('laporan.unggah', $toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])
+            ->assertRedirect(route('laporan.foto', ['toko' => $toko, 'berkas' => FotoSementara::ambil((int) auth()->id(), $toko)['berkas']]));
         foreach (range(1, 3) as $_) {
-            $this->get(route('laporan.foto', $toko))->assertOk()
+            $this->followingRedirects()->get(route('laporan.foto', $toko))->assertOk()
                 ->assertInertia(fn ($p) => $p->where('baca.baris.0.produkId', $produk[0])->where('baca.baris.0.sisa', 3)->missing('baca.galat'));
         }
         Http::assertSentCount(1);
@@ -190,7 +191,7 @@ class PembacaFotoNotaTest extends TestCase
         $this->post(route('laporan.unggah', $toko), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect();
 
         Storage::disk('laporan')->assertExists(FotoSementara::ambil((int) auth()->id(), $toko)['berkas']);
-        $this->get(route('laporan.foto', $toko))->assertOk()
+        $this->followingRedirects()->get(route('laporan.foto', $toko))->assertOk()
             ->assertInertia(fn ($p) => $p->where('baca.galat', 'Layanan AI sedang bermasalah (kode 500).')->where('baca.baris', []));
     }
 
@@ -202,7 +203,7 @@ class PembacaFotoNotaTest extends TestCase
 
         $this->post(route('laporan.unggah', $toko), ['foto' => UploadedFile::fake()->image('nota.jpg')]);
 
-        $this->get(route('laporan.foto', $toko))
+        $this->followingRedirects()->get(route('laporan.foto', $toko))
             ->assertInertia(fn ($p) => $p->where('baca.galat', 'AI tidak bisa membaca foto ini. Coba foto yang lebih terang, atau isi manual.'));
     }
 

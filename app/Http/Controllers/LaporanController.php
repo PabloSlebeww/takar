@@ -197,18 +197,23 @@ class LaporanController extends Controller
         $baca = $this->bacaFoto($dasar['baris'], (string) $berkas->getContent(), (string) $berkas->getMimeType());
         FotoSementara::simpan((int) auth()->id(), $toko, ['berkas' => $nama, 'nama' => $berkas->getClientOriginalName(), 'ulang' => 0, 'periode' => $periode, 'baca' => $baca]);
 
-        return to_route('laporan.foto', $this->alamatFoto($toko, $periode));
+        return $this->halamanFoto($toko, $periode, $nama);
     }
 
     public function foto(int $toko): Response|RedirectResponse
     {
         $foto = FotoSementara::ambil((int) auth()->id(), $toko);
+        $diminta = $this->berkasDiminta();
+        // Alamat membawa foto yang ditampilkan, jadi muat ulang setelah foto itu disimpan atau diganti di tab lain tahu alasannya.
+        if ($diminta !== null && $diminta !== ($foto['berkas'] ?? null)) {
+            return $this->fotoTidakBerlaku($toko, $foto['periode'] ?? $this->gudang->periodeKonteks(), $diminta);
+        }
         if (! $foto) {
             return to_route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $this->gudang->periodeKonteks())])->with('toast', self::FOTO_HILANG);
         }
-        // Foto milik bulan tempat ia diunggah: dibuka tanpa kueri (muat ulang, tautan lama) diarahkan ke bulan itu.
-        if (! request()->filled('periode') && isset($foto['periode']) && $foto['periode'] !== $this->gudang->periodeAktif()) {
-            return to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode']));
+        // Alamat tanpa nama berkas (tab lama), atau tanpa bulan untuk foto bulan lalu: dilengkapi sekali.
+        if ($diminta === null || (! request()->filled('periode') && isset($foto['periode']) && $foto['periode'] !== $this->gudang->periodeAktif())) {
+            return $this->halamanFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks(), $foto['berkas']);
         }
         $dasar = $this->dasar($toko);
 
@@ -222,7 +227,7 @@ class LaporanController extends Controller
     public function bacaUlang(int $toko): RedirectResponse
     {
         $foto = FotoSementara::ambil((int) auth()->id(), $toko);
-        $dikirim = is_string($b = request()->input('berkas')) && $b !== '' ? $b : null;
+        $dikirim = $this->berkasDiminta();
         if ($foto === null) {
             // Unggahannya kedaluwarsa atau sudah dipakai di tempat lain: kembali dengan alasan yang tepat, bukan 404.
             return $dikirim !== null
@@ -233,7 +238,7 @@ class LaporanController extends Controller
             return $diganti;
         }
         $baca = $this->bacaDariDisk($this->dasar($toko)['baris'], $foto['berkas']);
-        $alamat = to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks()));
+        $alamat = $this->halamanFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks(), $foto['berkas']);
         // Baca ulang yang gagal (kuota habis, layanan AI mati) tidak membuang bacaan sebelumnya yang berhasil.
         if (isset($baca['galat']) && ($foto['baca']['baris'] ?? []) !== []) {
             // Selama AI mencoba membaca, foto ini bisa sudah diganti atau disimpan di tab atau perangkat lain.
@@ -308,7 +313,7 @@ class LaporanController extends Controller
     {
         $pengganti = FotoSementara::ambil((int) auth()->id(), $toko);
         if ($pengganti !== null && $pengganti['berkas'] !== $berkas) {
-            return to_route('laporan.foto', $this->alamatFoto($toko, $pengganti['periode'] ?? $periode))->with('toast', self::FOTO_DIGANTI);
+            return $this->halamanFoto($toko, $pengganti['periode'] ?? $periode, $pengganti['berkas'])->with('toast', self::FOTO_DIGANTI);
         }
         $fotoLaporan = $this->fotoLaporan($toko, $periode);
         if ($fotoLaporan === $berkas) {
@@ -329,6 +334,20 @@ class LaporanController extends Controller
     }
 
     /** Parameter rute halaman foto; bulan aktif tanpa kueri. */
+    /** Halaman foto untuk unggahan $berkas; nama berkas di alamat membuat muat ulang tahu foto mana yang sedang dibuka. */
+    private function halamanFoto(int $toko, string $periode, string $berkas): RedirectResponse
+    {
+        return to_route('laporan.foto', [...$this->alamatFoto($toko, $periode), 'berkas' => $berkas]);
+    }
+
+    /** Nama berkas yang dikirim halaman foto (badan atau alamat); hanya bentuk nama simpanan, selain itu dianggap tidak ada. */
+    private function berkasDiminta(): ?string
+    {
+        $b = request()->input('berkas');
+
+        return is_string($b) && preg_match('/^[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/', $b) === 1 ? $b : null;
+    }
+
     private function alamatFoto(int $toko, string $periode): array
     {
         return ['toko' => $toko, ...($periode === $this->gudang->periodeAktif() ? [] : ['periode' => $periode])];
