@@ -243,6 +243,9 @@ function Unggah({ toko, periode }) {
         // Dengan bulan halaman, seperti simpan: foto dari tab yang terbuka lama tidak ditandai bulan aktif yang baru.
         router.post(route('laporan.unggah', { toko: toko.id, periode: periode.kode }), { foto: berkas }, {
             forceFormData: true,
+            // Status halaman hanya dipertahankan saat ada galat (pratinjau tetap untuk dicoba lagi). Dialihkan ke bulan lain:
+            // halaman dimuat ulang, jadi foto tadi tidak siap diunggah ke bulan yang berbeda.
+            preserveState: 'errors',
             onProgress: (e) => setKemajuan(e?.percentage ?? null),
             onError: (e) => setGalat(e.foto ?? 'Foto gagal diunggah. Coba lagi.'),
             onFinish: () => setKemajuan(null),
