@@ -39,7 +39,11 @@ class LaporanController extends Controller
     /** %s = nama bulan foto diunggah. Halaman tanpa bulan di alamat dikirim setelah bulan aktif berganti. */
     public const FOTO_BULAN_LAIN = 'Foto ini diunggah untuk laporan %s. Cek angkanya lalu simpan di sini.';
 
-    public const FOTO_BULAN_TERKUNCI = 'Foto ini diunggah untuk laporan %s, yang sudah dikunci karena tagihannya sudah disetujui. Fotonya tidak disimpan.';
+    /** Alasan kuncinya (disetujui, terkirim, lunas) sudah ada di spanduk form, jadi tidak diulang di sini. */
+    public const FOTO_BULAN_TERKUNCI = 'Foto ini diunggah untuk laporan %s, yang sudah dikunci. Fotonya tidak disimpan.';
+
+    /** Bulan foto tidak ada di pilihan bulan (bulan tanpa kiriman yang sudah lewat, atau bulan aktif mundur ke bulan lalu). */
+    public const FOTO_BULAN_TUTUP = 'Foto ini diunggah untuk laporan %s, yang saat ini tidak bisa diisi. Fotonya tidak disimpan.';
 
     public const LAPORAN_SUDAH_BERFOTO = 'Laporan toko ini sudah tersimpan dengan foto lain. Cek angkanya sebelum menyimpan lagi.';
 
@@ -113,8 +117,6 @@ class LaporanController extends Controller
     public function simpan(Request $request, int $toko): RedirectResponse
     {
         $dasar = $this->dasar($toko);
-        abort_if($dasar['terkunci'], 409, 'Laporan ini sudah dikunci karena tagihannya sudah disetujui.');
-        $ids = array_column($dasar['baris'], 'produkId');
         $isi = $request->validate([
             'item' => ['required', 'array'],
             'item.*.sisa' => ['required', 'integer', 'min:0', 'max:9999'],
@@ -125,21 +127,28 @@ class LaporanController extends Controller
             'item.*.sisa.required' => 'Isi sisa untuk semua produk.',
             'item.*.retur.required' => 'Isi retur untuk semua produk (0 jika tidak ada).',
         ]);
-        $item = [];
-        foreach ($ids as $pid) {
-            if (! isset($isi['item'][$pid])) {
-                return back()->withErrors(['item' => 'Isi sisa dan retur untuk semua produk.']);
-            }
-            $item[$pid] = $isi['item'][$pid];
-        }
-
+        // Foto dulu, baru kunci dan kelengkapan produk: halaman foto yang basi (bulan berganti, foto diganti) diberi alasan
+        // yang tepat, bukan 409 atau galat produk dari bulan lain.
         $unggahan = $isi['sumber'] === 'foto' ? FotoSementara::ambil((int) auth()->id(), $toko) : null;
         if ($diganti = $this->fotoDiganti($unggahan, $isi['berkas'] ?? null, $toko, $dasar['periode']['kode'])) {
             return $diganti;
         }
         // Angka foto hanya masuk ke laporan bulan fotonya diunggah (unggahan lama tanpa bulan tidak diperiksa).
         if (isset($unggahan['periode']) && $unggahan['periode'] !== $dasar['periode']['kode']) {
-            return $this->fotoBulanLain($toko, $unggahan);
+            return $this->fotoBulanLain($toko, $unggahan, $dasar['periode']['kode']);
+        }
+        if ($dasar['terkunci']) {
+            // Halaman foto yang terbuka sebelum tagihannya disetujui; form yang terkunci tidak punya tombol simpan.
+            abort_if($isi['sumber'] !== 'foto', 409, 'Laporan ini sudah dikunci karena tagihannya sudah disetujui.');
+
+            return $this->fotoBulanTerkunci($toko, $dasar['periode']['kode']);
+        }
+        $item = [];
+        foreach (array_column($dasar['baris'], 'produkId') as $pid) {
+            if (! isset($isi['item'][$pid])) {
+                return back()->withErrors(['item' => 'Isi sisa dan retur untuk semua produk.']);
+            }
+            $item[$pid] = $isi['item'][$pid];
         }
         $foto = $unggahan['berkas'] ?? null;
         // Barisnya sudah tidak ada, tapi halaman mengirim foto yang dipegangnya.
@@ -220,11 +229,17 @@ class LaporanController extends Controller
         if (! $foto) {
             return to_route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $this->gudang->periodeKonteks())])->with('toast', self::FOTO_HILANG);
         }
+        if (isset($foto['periode']) && ! in_array($foto['periode'], $this->gudang->periodeTersedia(), true)) {
+            return $this->fotoBulanTutup($toko, $foto['periode'], $this->gudang->periodeAktif());
+        }
         // Alamat tanpa nama berkas (tab lama), atau tanpa bulan untuk foto bulan lalu: dilengkapi sekali.
         if ($diminta === null || (! request()->filled('periode') && isset($foto['periode']) && $foto['periode'] !== $this->gudang->periodeAktif())) {
             return $this->halamanFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks(), $foto['berkas']);
         }
         $dasar = $this->dasar($toko);
+        if ($dasar['terkunci']) {
+            return $this->fotoBulanTerkunci($toko, $dasar['periode']['kode']);
+        }
 
         return Inertia::render('Laporan/Foto', [
             ...$dasar,
@@ -245,6 +260,10 @@ class LaporanController extends Controller
         }
         if ($diganti = $this->fotoDiganti($foto, $dikirim, $toko, $foto['periode'] ?? $this->gudang->periodeKonteks())) {
             return $diganti;
+        }
+        // Halaman tanpa bulan setelah bulan aktif berganti: dibaca dengan produk bulan fotonya, di halaman bulan itu.
+        if (isset($foto['periode']) && $foto['periode'] !== $this->gudang->periodeKonteks()) {
+            return $this->fotoBulanLain($toko, $foto, $this->gudang->periodeKonteks());
         }
         $baca = $this->bacaDariDisk($this->dasar($toko)['baris'], $foto['berkas']);
         $alamat = $this->halamanFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks(), $foto['berkas']);
@@ -339,16 +358,32 @@ class LaporanController extends Controller
         return to_route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $periode)])->with('toast', self::FOTO_HILANG);
     }
 
-    /** Unggahan untuk bulan lain: ke halaman foto bulan itu, atau ke form-nya bila tagihannya sudah diputuskan (terkunci). */
-    private function fotoBulanLain(int $toko, array $unggahan): RedirectResponse
+    /**
+     * Unggahan untuk bulan lain dari bulan halaman ($bulanHalaman): bulan foto tidak ada lagi di pilihan bulan → form bulan
+     * halaman; terkunci → form bulan foto; selain itu halaman foto bulan foto. Angkanya tidak disimpan di mana pun.
+     */
+    private function fotoBulanLain(int $toko, array $unggahan, string $bulanHalaman): RedirectResponse
     {
         $periode = $unggahan['periode'];
+        if (! in_array($periode, $this->gudang->periodeTersedia(), true)) {
+            return $this->fotoBulanTutup($toko, $periode, $bulanHalaman);
+        }
         $status = DB::table('invoices')->where('user_id', auth()->id())->where('store_id', $toko)->where('periode', $periode)->value('status');
-        if (in_array($status, ['approved', 'sent', 'paid'], true)) {
-            return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', sprintf(self::FOTO_BULAN_TERKUNCI, Siklus::namaBulan($periode)));
+        if (in_array($status, Gudang::STATUS_TERKUNCI, true)) {
+            return $this->fotoBulanTerkunci($toko, $periode);
         }
 
         return $this->halamanFoto($toko, $periode, $unggahan['berkas'])->with('toast', sprintf(self::FOTO_BULAN_LAIN, Siklus::namaBulan($periode)));
+    }
+
+    private function fotoBulanTerkunci(int $toko, string $periode): RedirectResponse
+    {
+        return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', sprintf(self::FOTO_BULAN_TERKUNCI, Siklus::namaBulan($periode)));
+    }
+
+    private function fotoBulanTutup(int $toko, string $periode, string $bulanHalaman): RedirectResponse
+    {
+        return to_route('laporan.isi', $this->alamatFoto($toko, $bulanHalaman))->with('toast', sprintf(self::FOTO_BULAN_TUTUP, Siklus::namaBulan($periode)));
     }
 
     private function fotoLaporan(int $toko, string $periode): ?string
@@ -452,7 +487,7 @@ class LaporanController extends Controller
             'baris' => $baris,
             'laporan' => $r['laporan'] ? ['sumber' => $r['laporan']['sumber'], 'dikonfirmasi' => $r['laporan']['dikonfirmasi']] : null,
             'laluDikonfirmasi' => $lalu ? Tanggal::sedang($lalu['dikonfirmasi']) : null,
-            'terkunci' => in_array($tagihan['status'] ?? null, ['approved', 'sent', 'paid'], true),
+            'terkunci' => in_array($tagihan['status'] ?? null, Gudang::STATUS_TERKUNCI, true),
             'statusTagihan' => $tagihan ? Gudang::NAMA_STATUS[$tagihan['status']] : null,
             'berikut' => $berikut,
             'cara' => request('cara') === 'foto' ? 'foto' : 'manual',

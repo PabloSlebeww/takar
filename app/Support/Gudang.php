@@ -29,6 +29,9 @@ final class Gudang
     /** Templat pesan tagihan bawaan untuk akun baru dan data contoh. */
     public const PESAN_BAWAAN = "Halo {pemilik}, berikut tagihan titipan {toko} untuk {periode} dari {usaha}:\n{rincian}\nTotal {total}, mohon dibayar paling lambat {jatuh_tempo}. Terima kasih.\nLihat nota: {tautan_nota}";
 
+    /** Tagihan yang sudah diputuskan untuk ditagih: laporan sisa bulan itu tidak bisa diubah lagi. */
+    public const STATUS_TERKUNCI = ['approved', 'sent', 'paid'];
+
     public const NAMA_STATUS = ['draft' => 'Draf', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'sent' => 'Terkirim', 'paid' => 'Lunas'];
 
     private ?array $cache = null;
@@ -415,7 +418,7 @@ final class Gudang
         $hasil = $this->transaksi(function () use ($tokoId, $periode, $item, $sumber, $foto, $pelaku, $lama, $kunci, &$fotoLama) {
             $toko = $this->cariToko($tokoId) ?? abort(404);
             $keputusan = DB::table('invoices')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->lockForUpdate()->value('status');
-            abort_if(in_array($keputusan, ['approved', 'sent', 'paid'], true), 409, 'Laporan ini sudah dikunci karena tagihannya sudah disetujui.');
+            abort_if(in_array($keputusan, self::STATUS_TERKUNCI, true), 409, 'Laporan ini sudah dikunci karena tagihannya sudah disetujui.');
             $ada = DB::table('stock_reports')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->lockForUpdate()->first();
             // Foto baru menggantikan foto lama: berkas lama dihapus setelah transaksi berhasil.
             $fotoLama = $foto !== null && ($ada->foto_path ?? null) !== null && $ada->foto_path !== $foto ? $ada->foto_path : null;

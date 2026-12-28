@@ -254,6 +254,14 @@ class AkunTest extends TestCase
         $this->assertNotNull($u->fresh());
     }
 
+    public function test_kata_sandi_salah_dari_layar_verifikasi_kembali_ke_verifikasi(): void
+    {
+        $u = $this->akunSiap(['email_verified_at' => null]);
+        $this->actingAs($u)->from(route('verification.notice'))->delete(route('akun.destroy'), ['password' => 'salah'])
+            ->assertRedirect(route('verification.notice'))->assertSessionHasErrors(['password' => 'Kata sandi tidak cocok.']);
+        $this->assertNotNull($u->fresh());
+    }
+
     public function test_halaman_akun_tetap_menunggu_orientasi_dan_verifikasi(): void
     {
         $this->actingAs(User::factory()->create())->get(route('akun.edit'))->assertRedirect(route('orientasi.index'));
