@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\LaporanController;
 use App\Models\User;
+use App\Services\PembacaFotoNota;
 use App\Support\FotoSementara;
 use App\Support\Gudang;
 use App\Support\Siklus;
@@ -169,6 +170,61 @@ class FotoPrivatTest extends TestCase
             ->assertSessionHas('toast', LaporanController::FOTO_DIGANTI);
 
         $this->assertSame(0, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->count());
+    }
+
+    /** Perangkat lain sudah menyimpan laporan dengan fotonya: angka bacaan foto lama tidak boleh menimpa laporan itu. */
+    public function test_simpan_foto_lama_setelah_perangkat_lain_menyimpan_ditolak(): void
+    {
+        $g = Gudang::untuk($this->u);
+        $tujuh = array_map(fn () => ['sisa' => 7, 'retur' => 0], $this->isiNol());
+        $g->simpanLaporan($this->toko, '2026-12', $tujuh, 'foto', 'y.jpg');
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.isi', $this->toko))
+            ->assertSessionHas('toast', LaporanController::LAPORAN_SUDAH_BERFOTO);
+
+        $laporan = Gudang::untuk($this->u)->semua()['laporan'][$this->toko.'|2026-12'];
+        $this->assertSame('y.jpg', $laporan['foto']);
+        $this->assertSame([7], array_values(array_unique(array_column($laporan['item'], 'sisa'))));
+    }
+
+    /** Laporan tanpa foto (atau dengan foto yang sama) tetap bisa disimpan dari halaman foto yang barisnya sudah tidak ada. */
+    public function test_simpan_foto_tanpa_baris_ke_laporan_tanpa_foto_tetap_tersimpan(): void
+    {
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.index', ['sorot' => $this->toko]));
+    }
+
+    /** Selama AI membaca ulang, perangkat lain mengunggah foto baru: bacaan foto lama tidak menimpa unggahan baru itu. */
+    public function test_baca_ulang_tidak_menimpa_unggahan_baru_dari_perangkat_lain(): void
+    {
+        $this->fotoDiBaris('x.jpg');
+        $pembaca = Mockery::mock(PembacaFotoNota::class);
+        $pembaca->shouldReceive('baca')->andReturnUsing(function () {
+            FotoSementara::simpan($this->u->id, $this->toko, ['berkas' => 'y.jpg', 'nama' => 'baru.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => ['baris' => []]]);
+
+            return ['baris' => [], 'detik' => 1.0];
+        });
+        $this->app->instance(PembacaFotoNota::class, $pembaca);
+
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.foto', $this->toko))
+            ->assertSessionHas('toast', LaporanController::FOTO_DIGANTI);
+
+        $this->assertSame('y.jpg', FotoSementara::ambil($this->u->id, $this->toko)['berkas']);
+    }
+
+    public function test_baca_ulang_dengan_berkas_bukan_teks_tidak_galat(): void
+    {
+        $this->fotoDiBaris('x.jpg');
+        Http::fake();
+
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => ['x.jpg']])->assertRedirect(route('laporan.foto', $this->toko));
+    }
+
+    public function test_pesan_foto_diganti_tidak_menuduh_perangkat_lain(): void
+    {
+        $this->assertSame('Foto toko ini sudah diganti dengan unggahan yang lebih baru. Cek hasil bacanya sebelum menyimpan.', LaporanController::FOTO_DIGANTI);
     }
 
     public function test_baca_ulang_foto_yang_sudah_diganti_perangkat_lain_kembali_ke_foto(): void

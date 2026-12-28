@@ -34,6 +34,41 @@ final class FotoSementara
         );
     }
 
+    /**
+     * Ganti isi baris hanya bila fotonya masih $berkas (baca ulang yang lama tidak menimpa unggahan baru dari perangkat lain).
+     *
+     * @return bool false bila baris sudah hilang atau berisi foto lain
+     */
+    public static function gantiBila(int $userId, int $toko, string $berkas, array $isi): bool
+    {
+        return DB::transaction(function () use ($userId, $toko, $berkas, $isi) {
+            if (! self::masihBerkas($userId, $toko, $berkas)) {
+                return false;
+            }
+            DB::table(self::TABEL)->where('user_id', $userId)->where('store_id', $toko)
+                ->update(['isi' => json_encode($isi, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), 'updated_at' => now()]);
+
+            return true;
+        });
+    }
+
+    /** Hapus baris hanya bila fotonya masih $berkas (unggahan baru dari perangkat lain tetap ada). */
+    public static function lupaBila(int $userId, int $toko, string $berkas): void
+    {
+        DB::transaction(function () use ($userId, $toko, $berkas) {
+            if (self::masihBerkas($userId, $toko, $berkas)) {
+                self::lupa($userId, $toko);
+            }
+        });
+    }
+
+    private static function masihBerkas(int $userId, int $toko, string $berkas): bool
+    {
+        $isi = DB::table(self::TABEL)->where('user_id', $userId)->where('store_id', $toko)->lockForUpdate()->value('isi');
+
+        return $isi !== null && (json_decode($isi, true)['berkas'] ?? null) === $berkas;
+    }
+
     public static function lupa(int $userId, int $toko): void
     {
         DB::table(self::TABEL)->where('user_id', $userId)->where('store_id', $toko)->delete();

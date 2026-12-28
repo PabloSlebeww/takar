@@ -12,6 +12,7 @@ use App\Support\Tanggal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -31,7 +32,9 @@ class LaporanController extends Controller
 
     public const FOTO_HILANG = 'Foto nota sudah tidak tersimpan. Unggah ulang fotonya.';
 
-    public const FOTO_DIGANTI = 'Foto toko ini baru diganti dari perangkat lain. Cek hasil bacanya sebelum menyimpan.';
+    public const FOTO_DIGANTI = 'Foto toko ini sudah diganti dengan unggahan yang lebih baru. Cek hasil bacanya sebelum menyimpan.';
+
+    public const LAPORAN_SUDAH_BERFOTO = 'Laporan toko ini baru saja disimpan dengan foto lain. Cek angkanya sebelum menyimpan lagi.';
 
     public function __construct(private readonly Gudang $gudang) {}
 
@@ -128,6 +131,13 @@ class LaporanController extends Controller
             return $diganti;
         }
         $foto = $unggahan['berkas'] ?? null;
+        // Unggahan pengganti sudah disimpan dari perangkat lain (barisnya sudah tidak ada): angka bacaan foto lama tidak menimpa laporan itu.
+        if ($isi['sumber'] === 'foto' && $unggahan === null && ($isi['berkas'] ?? null) !== null) {
+            $fotoLaporan = DB::table('stock_reports')->where('user_id', auth()->id())->where('store_id', $toko)->where('periode', $dasar['periode']['kode'])->value('foto_path');
+            if ($fotoLaporan !== null && $fotoLaporan !== $isi['berkas']) {
+                return to_route('laporan.isi', $this->alamatFoto($toko, $dasar['periode']['kode']))->with('toast', self::LAPORAN_SUDAH_BERFOTO);
+            }
+        }
         // Halaman foto dari sebelum foto pindah dari sesi: angka yang sudah dicek pemilik tetap disimpan, fotonya tidak ikut.
         $tanpaFoto = $isi['sumber'] === 'foto' && $foto === null;
         // Laporan tidak boleh menunjuk foto yang sudah tidak ada (mis. berkas yang hilang dari penyimpanan).
@@ -139,7 +149,7 @@ class LaporanController extends Controller
                 ->with('toast', self::FOTO_HILANG);
         }
         $hasil = $this->gudang->simpanLaporan($toko, $dasar['periode']['kode'], $item, $isi['sumber'], $foto);
-        FotoSementara::lupa((int) auth()->id(), $toko);
+        $foto !== null ? FotoSementara::lupaBila((int) auth()->id(), $toko, $foto) : FotoSementara::lupa((int) auth()->id(), $toko);
 
         $sisa = count(array_filter(app(Ringkasan::class)->toko($dasar['periode']['kode']), fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)));
         $pesan = 'Laporan '.$dasar['toko']['nama'].' tersimpan'.($tanpaFoto ? ' tanpa foto karena fotonya sudah tidak ada' : '');
@@ -208,7 +218,7 @@ class LaporanController extends Controller
             // Halaman foto dibiarkan terbuka sampai unggahannya kedaluwarsa: kembali ke layar unggah, bukan 404.
             return to_route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $this->gudang->periodeKonteks())])->with('toast', self::FOTO_HILANG);
         }
-        if ($diganti = $this->fotoDiganti($foto, request()->string('berkas')->toString() ?: null, $toko)) {
+        if ($diganti = $this->fotoDiganti($foto, is_string($b = request()->input('berkas')) && $b !== '' ? $b : null, $toko)) {
             return $diganti;
         }
         $baca = $this->bacaDariDisk($this->dasar($toko)['baris'], $foto['berkas']);
@@ -217,7 +227,10 @@ class LaporanController extends Controller
         if (isset($baca['galat']) && ($foto['baca']['baris'] ?? []) !== []) {
             return $alamat->with('toast', $baca['galat'].' Bacaan sebelumnya tetap dipakai.');
         }
-        FotoSementara::simpan((int) auth()->id(), $toko, [...$foto, 'ulang' => $foto['ulang'] + 1, 'baca' => $baca]);
+        if (! FotoSementara::gantiBila((int) auth()->id(), $toko, $foto['berkas'], [...$foto, 'ulang' => $foto['ulang'] + 1, 'baca' => $baca])) {
+            // Selama AI membaca, toko ini diunggah ulang dari tab atau perangkat lain: unggahan baru itu yang dipakai.
+            return $alamat->with('toast', self::FOTO_DIGANTI);
+        }
 
         return $alamat;
     }
