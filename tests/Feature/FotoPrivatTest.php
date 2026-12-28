@@ -200,6 +200,14 @@ class FotoPrivatTest extends TestCase
         $this->get(route('laporan.foto', $this->toko))->assertInertia(fn ($p) => $p->where('foto.berkas', 'tampil.jpg'));
     }
 
+    /** Nama asli berkas dari perangkat bisa berisi UTF-8 rusak: unggahan (yang sudah memakai kuota AI) tetap tersimpan. */
+    public function test_nama_berkas_utf8_rusak_tetap_tersimpan(): void
+    {
+        FotoSementara::simpan($this->u->id, $this->toko, ['berkas' => 'aman.jpg', 'nama' => "nota\xB1.jpg", 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
+
+        $this->assertSame('aman.jpg', FotoSementara::ambil($this->u->id, $this->toko)['berkas']);
+    }
+
     /** Foto di sesi yang berkasnya sudah tidak ada (sesi sangat lama, disapu pembersih) tidak boleh masuk laporan. */
     public function test_simpan_dengan_foto_sesi_yang_sudah_hilang_ditolak(): void
     {

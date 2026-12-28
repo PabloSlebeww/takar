@@ -28,7 +28,7 @@ final class FotoSementara
     {
         $kini = now();
         DB::table(self::TABEL)->upsert(
-            [['user_id' => $userId, 'store_id' => $toko, 'isi' => json_encode($isi, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 'created_at' => $kini, 'updated_at' => $kini]],
+            [['user_id' => $userId, 'store_id' => $toko, 'isi' => json_encode($isi, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), 'created_at' => $kini, 'updated_at' => $kini]],
             ['user_id', 'store_id'],
             ['isi', 'updated_at'],
         );
