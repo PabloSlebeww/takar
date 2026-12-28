@@ -60,7 +60,7 @@ class NewPasswordController extends Controller
 
                 // Lupa kata sandi sering karena perangkat hilang atau dipinjam: semua sesi lama berakhir.
                 if (config('session.driver') === 'database') {
-                    DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+                    DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
                 }
 
                 event(new PasswordReset($user));

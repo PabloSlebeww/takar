@@ -15,13 +15,14 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\UnableToDeleteFile;
 use Mockery;
+use Tests\KoneksiSesiTerpisah;
 use Tests\PakaiDataContoh;
 use Tests\TestCase;
 
 /** Halaman Akun (/akun): email masuk, kata sandi, hapus akun. Menggantikan halaman profil bawaan Breeze. */
 class AkunTest extends TestCase
 {
-    use PakaiDataContoh, RefreshDatabase;
+    use KoneksiSesiTerpisah, PakaiDataContoh, RefreshDatabase;
 
     private function akunSiap(array $atribut = []): User
     {
@@ -104,6 +105,19 @@ class AkunTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect(route('akun.edit'))->assertSessionHas('toast', 'Kata sandi sudah diganti.');
 
         $this->assertTrue(Hash::check('sandi-baru-123', $u->fresh()->password));
+    }
+
+    /** Tabel sesi di koneksi lain (SESSION_CONNECTION): sesi lain di sana yang dihapus, bukan di koneksi bawaan. */
+    public function test_ganti_kata_sandi_memakai_koneksi_sesi(): void
+    {
+        $u = $this->akunSiap();
+        $this->pakaiKoneksiSesiTerpisah();
+        DB::connection('sesi')->table('sessions')->insert(['id' => 'sesi-lain', 'user_id' => $u->id, 'ip_address' => '1.1.1.1', 'user_agent' => 'x', 'payload' => '', 'last_activity' => time()]);
+
+        $this->actingAs($u)->put(route('password.update'), ['current_password' => 'password', 'password' => 'sandi-baru-123', 'password_confirmation' => 'sandi-baru-123'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(0, DB::connection('sesi')->table('sessions')->where('id', 'sesi-lain')->count());
     }
 
     /** Browser lain yang masih masuk (mis. laptop bersama) keluar setelah kata sandi diganti. */

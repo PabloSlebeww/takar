@@ -33,7 +33,7 @@ class PasswordController extends Controller
 
         // Sesi di perangkat lain (mis. laptop bersama yang lupa keluar) ikut berakhir.
         if (config('session.driver') === 'database') {
-            DB::table(config('session.table', 'sessions'))->where('user_id', $request->user()->id)->where('id', '!=', $request->session()->getId())->delete();
+            DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))->where('user_id', $request->user()->id)->where('id', '!=', $request->session()->getId())->delete();
         }
 
         return back()->with('toast', 'Kata sandi sudah diganti.');
