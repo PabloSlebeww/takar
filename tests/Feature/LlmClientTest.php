@@ -90,4 +90,29 @@ class LlmClientTest extends TestCase
 
         $this->gagalDengan('Layanan AI sedang bermasalah (kode 200).');
     }
+
+    /** "off"/"no" dari env harus mematikan, bukan terbaca true; nilai yang tidak dikenali kembali ke bawaan (true). */
+    public function test_matikan_berpikir_dari_env_dibaca_seperti_boolean(): void
+    {
+        $atur = function (?string $nilai): bool {
+            if ($nilai === null) {
+                putenv('LLM_MATIKAN_BERPIKIR');
+                unset($_ENV['LLM_MATIKAN_BERPIKIR'], $_SERVER['LLM_MATIKAN_BERPIKIR']);
+            } else {
+                putenv("LLM_MATIKAN_BERPIKIR={$nilai}");
+                $_ENV['LLM_MATIKAN_BERPIKIR'] = $_SERVER['LLM_MATIKAN_BERPIKIR'] = $nilai;
+            }
+
+            return (require config_path('takar.php'))['llm']['matikan_berpikir'];
+        };
+
+        try {
+            foreach (['off' => false, 'no' => false, 'false' => false, '0' => false, 'on' => true, 'true' => true, 'ngawur' => true] as $nilai => $harap) {
+                $this->assertSame($harap, $atur($nilai), "LLM_MATIKAN_BERPIKIR={$nilai}");
+            }
+            $this->assertTrue($atur(null), 'tanpa variabel');
+        } finally {
+            $atur(null);
+        }
+    }
 }

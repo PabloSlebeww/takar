@@ -20,7 +20,8 @@ return [
         'key' => env('LLM_API_KEY'),
         'model' => env('LLM_MODEL', 'deepseek-flash'),
         'timeout' => 30,
-        'matikan_berpikir' => (bool) env('LLM_MATIKAN_BERPIKIR', true), // kirim thinking: disabled (DeepSeek); false untuk model lain
+        // Kirim thinking: disabled (DeepSeek). Isi false/off/no untuk model lain; nilai yang tidak dikenali tetap true.
+        'matikan_berpikir' => filter_var(env('LLM_MATIKAN_BERPIKIR', true), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true,
         'kuota_harian' => 40,
     ],
 ];

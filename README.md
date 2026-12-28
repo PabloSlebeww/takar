@@ -129,6 +129,11 @@ BREVO_API_KEY=                # Brevo, SMTP & API, API keys (matikan pembatasan 
 MAIL_FROM_ADDRESS=            # pengirim yang sudah diverifikasi di Brevo
 MAIL_FROM_NAME=Takar
 
+LLM_BASE_URL=https://api.deepseek.com
+LLM_MODEL=deepseek-flash
+LLM_API_KEY=                  # kunci API penyedia AI (OpenAI-compatible)
+LLM_MATIKAN_BERPIKIR=true     # false/off untuk model selain DeepSeek (tidak mengirim parameter thinking)
+
 RAILPACK_SKIP_MIGRATIONS=true # migrasi hanya di pre-deploy, bukan tiap kontainer menyala
 RAILPACK_DEPLOY_APT_PACKAGES=default-mysql-client   # mysqldump untuk cadangan
 ```
