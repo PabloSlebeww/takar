@@ -222,6 +222,75 @@ class FotoPrivatTest extends TestCase
         $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => ['x.jpg']])->assertRedirect(route('laporan.foto', $this->toko));
     }
 
+    /** Perangkat lain menyimpan laporan selama AI membaca ulang: alasannya laporan sudah berfoto lain, bukan foto hilang. */
+    public function test_perangkat_lain_menyimpan_selama_baca_ulang_diberi_alasan_yang_tepat(): void
+    {
+        $this->fotoDiBaris('x.jpg');
+        $tujuh = array_map(fn () => ['sisa' => 7, 'retur' => 0], $this->isiNol());
+        $pembaca = Mockery::mock(PembacaFotoNota::class);
+        $pembaca->shouldReceive('baca')->andReturnUsing(function () use ($tujuh) {
+            Gudang::untuk($this->u)->simpanLaporan($this->toko, '2026-12', $tujuh, 'foto', 'y.jpg');
+            FotoSementara::lupa($this->u->id, $this->toko);
+
+            return ['baris' => [], 'detik' => 1.0];
+        });
+        $this->app->instance(PembacaFotoNota::class, $pembaca);
+
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.isi', $this->toko))
+            ->assertSessionHas('toast', LaporanController::LAPORAN_SUDAH_BERFOTO);
+    }
+
+    /** Laporan sudah disimpan dari perangkat lain sebelum baca ulang ditekan: alasannya laporan berfoto lain, bukan foto hilang. */
+    public function test_baca_ulang_setelah_laporan_disimpan_di_tempat_lain_diberi_alasan_yang_tepat(): void
+    {
+        Gudang::untuk($this->u)->simpanLaporan($this->toko, '2026-12', $this->isiNol(), 'foto', 'y.jpg');
+
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.isi', $this->toko))
+            ->assertSessionHas('toast', LaporanController::LAPORAN_SUDAH_BERFOTO);
+    }
+
+    /** Unggahan pengganti berumur 12–24 jam tidak tampil di halaman foto: langsung ke layar unggah, tidak memantul lewat halaman foto. */
+    public function test_pengganti_yang_sudah_tidak_tampil_langsung_ke_unggah(): void
+    {
+        $this->fotoDiBaris('y.jpg');
+        $this->travel(13)->hours();
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
+            ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
+    }
+
+    public function test_pesan_laporan_sudah_berfoto_tidak_menyebut_baru_saja(): void
+    {
+        $this->assertSame('Laporan toko ini sudah tersimpan dengan foto lain. Cek angkanya sebelum menyimpan lagi.', LaporanController::LAPORAN_SUDAH_BERFOTO);
+    }
+
+    /** Kembali (back) lalu simpan lagi foto yang sudah ada di laporan: koreksi angka dengan foto itu, bukan "tanpa foto". */
+    public function test_simpan_lagi_foto_yang_sama_tidak_menyebut_tanpa_foto(): void
+    {
+        Storage::fake('laporan')->put('x.jpg', 'x');
+        Gudang::untuk($this->u)->simpanLaporan($this->toko, '2026-12', $this->isiNol(), 'foto', 'x.jpg');
+        $nama = DB::table('stores')->where('id', $this->toko)->value('nama');
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.index', ['sorot' => $this->toko]))
+            ->assertSessionHas('toast', fn ($t) => str_starts_with($t, 'Laporan '.$nama.' tersimpan') && ! str_contains($t, 'tanpa foto'));
+
+        $this->assertSame('x.jpg', DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->value('foto_path'));
+    }
+
+    public function test_simpan_lagi_foto_yang_sama_tapi_berkasnya_hilang_ke_unggah(): void
+    {
+        Storage::fake('laporan');
+        Gudang::untuk($this->u)->simpanLaporan($this->toko, '2026-12', $this->isiNol(), 'foto', 'x.jpg');
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'x.jpg'])
+            ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto']))
+            ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
+    }
+
     public function test_pesan_foto_diganti_tidak_menuduh_perangkat_lain(): void
     {
         $this->assertSame('Foto toko ini sudah diganti dengan unggahan yang lebih baru. Cek hasil bacanya sebelum menyimpan.', LaporanController::FOTO_DIGANTI);
