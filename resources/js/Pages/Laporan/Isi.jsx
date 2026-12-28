@@ -54,7 +54,7 @@ export default function LaporanIsi(props) {
             ) : (
                 <>
                     <PilihCara cara={cara} setCara={setCara} />
-                    {cara === 'manual' ? <Manual {...props} /> : <Unggah toko={toko} />}
+                    {cara === 'manual' ? <Manual {...props} /> : <Unggah toko={toko} periode={periode} />}
                 </>
             )}
         </TakarLayout>
@@ -220,9 +220,8 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
 }
 
 /** Unggah foto nota atau rak: seret ke area, atau pilih/ambil foto. JPG/PNG maks 5 MB. */
-function Unggah({ toko }) {
+function Unggah({ toko, periode }) {
     const panggil = usePanggil();
-    const kp = useKueriPeriode();
     const masuk = useRef(null);
     const [berkas, setBerkas] = useState(null);
     const [pratinjau, setPratinjau] = useState(null);
@@ -241,7 +240,8 @@ function Unggah({ toko }) {
     };
 
     const baca = () => {
-        router.post(route('laporan.unggah', { toko: toko.id, ...kp }), { foto: berkas }, {
+        // Dengan bulan halaman, seperti simpan: foto dari tab yang terbuka lama tidak ditandai bulan aktif yang baru.
+        router.post(route('laporan.unggah', { toko: toko.id, periode: periode.kode }), { foto: berkas }, {
             forceFormData: true,
             onProgress: (e) => setKemajuan(e?.percentage ?? null),
             onError: (e) => setGalat(e.foto ?? 'Foto gagal diunggah. Coba lagi.'),

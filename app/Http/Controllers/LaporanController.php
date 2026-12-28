@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use League\Flysystem\FilesystemException;
@@ -48,8 +49,10 @@ class LaporanController extends Controller
     /** Form yang terbuka sebelum tagihannya disetujui; alasan kuncinya ada di spanduk form. */
     public const ISIAN_TIDAK_DISIMPAN = 'Isian tadi tidak disimpan.';
 
-    /** %s = bulan di alamat form yang sudah tidak ada di pilihan bulan. */
-    public const LAPORAN_BULAN_TUTUP = 'Laporan %s saat ini tidak bisa diisi. Isian tadi tidak disimpan.';
+    public const FOTO_TIDAK_DIUNGGAH = 'Foto tadi tidak diunggah.';
+
+    /** %s = bulan di alamat form yang sudah tidak ada di pilihan bulan; diikuti ISIAN_TIDAK_DISIMPAN atau FOTO_TIDAK_DIUNGGAH. */
+    public const LAPORAN_BULAN_TUTUP = 'Laporan %s saat ini tidak bisa diisi.';
 
     public const LAPORAN_SUDAH_BERFOTO = 'Laporan toko ini sudah tersimpan dengan foto lain. Cek angkanya sebelum menyimpan lagi.';
 
@@ -122,14 +125,15 @@ class LaporanController extends Controller
 
     public function simpan(Request $request, int $toko): RedirectResponse
     {
+        $dariFoto = $request->input('sumber') === 'foto';
         // Form membawa bulan yang ditampilkannya. Bulan itu sudah tidak bisa dipilih: ke form bulan aktif, bukan 404.
-        $minta = $request->query('periode');
-        if (is_string($minta) && preg_match('/^\d{4}-\d{2}$/', $minta) && ! in_array($minta, $this->gudang->periodeTersedia(), true)) {
-            return to_route('laporan.isi', $this->alamatFoto($toko, $this->gudang->periodeAktif()))
-                ->with('toast', sprintf(self::LAPORAN_BULAN_TUTUP, Siklus::namaBulan($minta)));
+        if ($tutup = $this->bulanTutup()) {
+            return $dariFoto ? $this->fotoBulanTutup($toko, $tutup, $this->gudang->periodeAktif()) : $this->laporanBulanTutup($toko, $tutup, self::ISIAN_TIDAK_DISIMPAN);
         }
         $dasar = $this->dasar($toko);
-        $isi = $request->validate([
+        // Galat isian kembali ke form bulan yang ditampilkan, bukan Referer (tab lama bisa menunjuk bulan aktif yang baru).
+        $ke = $dariFoto ? null : route('laporan.isi', $this->alamatFoto($toko, $dasar['periode']['kode']));
+        $isi = $this->validasi($request, [
             'item' => ['required', 'array'],
             'item.*.sisa' => ['required', 'integer', 'min:0', 'max:9999'],
             'item.*.retur' => ['required', 'integer', 'min:0', 'max:9999'],
@@ -138,7 +142,7 @@ class LaporanController extends Controller
         ], [
             'item.*.sisa.required' => 'Isi sisa untuk semua produk.',
             'item.*.retur.required' => 'Isi retur untuk semua produk (0 jika tidak ada).',
-        ]);
+        ], $ke);
         // Foto dulu, baru kunci dan kelengkapan produk: halaman foto yang basi (bulan berganti, foto diganti) diberi alasan
         // yang tepat, bukan 409 atau galat produk dari bulan lain.
         $unggahan = $isi['sumber'] === 'foto' ? FotoSementara::ambil((int) auth()->id(), $toko) : null;
@@ -158,7 +162,7 @@ class LaporanController extends Controller
         $item = [];
         foreach (array_column($dasar['baris'], 'produkId') as $pid) {
             if (! isset($isi['item'][$pid])) {
-                return back()->withErrors(['item' => 'Isi sisa dan retur untuk semua produk.']);
+                return ($ke === null ? back() : redirect($ke))->withErrors(['item' => 'Isi sisa dan retur untuk semua produk.']);
             }
             $item[$pid] = $isi['item'][$pid];
         }
@@ -202,15 +206,22 @@ class LaporanController extends Controller
 
     public function unggah(Request $request, int $toko): RedirectResponse
     {
+        if ($tutup = $this->bulanTutup()) {
+            return $this->laporanBulanTutup($toko, $tutup, self::FOTO_TIDAK_DIUNGGAH);
+        }
         $dasar = $this->dasar($toko);
-        abort_if($dasar['terkunci'], 409);
-        $request->validate(['foto' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']], [
+        if ($dasar['terkunci']) {
+            // Halaman yang terbuka sebelum tagihannya disetujui; spanduk terkunci di form menjelaskan alasannya.
+            return to_route('laporan.isi', $this->alamatFoto($toko, $dasar['periode']['kode']))->with('toast', self::FOTO_TIDAK_DIUNGGAH);
+        }
+        $ke = route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $dasar['periode']['kode'])]);
+        $this->validasi($request, ['foto' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']], [
             'foto.required' => 'Pilih foto nota atau rak dulu.',
             'foto.image' => 'Berkas ini bukan foto. Pilih JPG atau PNG.',
             'foto.mimes' => 'Pilih foto JPG atau PNG.',
             'foto.max' => 'Foto lebih dari 5 MB. Kecilkan dulu, atau foto ulang dengan resolusi lebih rendah.',
             'foto.uploaded' => 'Foto gagal diunggah. Coba lagi, atau pilih foto yang lebih kecil dari 5 MB.',
-        ]);
+        ], $ke);
         $berkas = $request->file('foto');
         $nama = Str::uuid().'.'.$berkas->extension();
         try {
@@ -220,7 +231,7 @@ class LaporanController extends Controller
             $tersimpan = false;
         }
         if ($tersimpan === false) {
-            return back()->withErrors(['foto' => 'Foto belum bisa disimpan. Coba lagi.']);
+            return redirect($ke)->withErrors(['foto' => 'Foto belum bisa disimpan. Coba lagi.']);
         }
         $periode = $dasar['periode']['kode'];
         // Dibaca sekali di sini; halaman foto hanya menampilkan hasil yang tersimpan (muat ulang tidak memanggil AI lagi).
@@ -401,6 +412,30 @@ class LaporanController extends Controller
     private function fotoBulanTutup(int $toko, string $periode, string $bulanHalaman): RedirectResponse
     {
         return to_route('laporan.isi', $this->alamatFoto($toko, $bulanHalaman))->with('toast', sprintf(self::FOTO_BULAN_TUTUP, Siklus::namaBulan($periode)));
+    }
+
+    /** Bulan di alamat (?periode) yang berbentuk bulan tetapi tidak ada di pilihan bulan. Bulan mustahil (2026-13) tetap 404 lewat periodeKonteks. */
+    private function bulanTutup(): ?string
+    {
+        $minta = request()->query('periode');
+
+        return is_string($minta) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D', $minta) && ! in_array($minta, $this->gudang->periodeTersedia(), true) ? $minta : null;
+    }
+
+    private function laporanBulanTutup(int $toko, string $periode, string $kalimat): RedirectResponse
+    {
+        return to_route('laporan.isi', $this->alamatFoto($toko, $this->gudang->periodeAktif()))
+            ->with('toast', sprintf(self::LAPORAN_BULAN_TUTUP, Siklus::namaBulan($periode)).' '.$kalimat);
+    }
+
+    /** Validasi isian; bila gagal dan $ke diisi, kembali ke $ke (halaman bulan yang ditampilkan) alih-alih Referer. */
+    private function validasi(Request $request, array $aturan, array $pesan, ?string $ke): array
+    {
+        try {
+            return $request->validate($aturan, $pesan);
+        } catch (ValidationException $e) {
+            throw $ke === null ? $e : $e->redirectTo($ke);
+        }
     }
 
     private function fotoLaporan(int $toko, string $periode): ?string

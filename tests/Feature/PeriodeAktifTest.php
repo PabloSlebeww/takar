@@ -216,7 +216,99 @@ class PeriodeAktifTest extends TestCase
     public function test_periode_yang_bukan_bulan_tetap_404(): void
     {
         $toko = (int) DB::table('stores')->where('user_id', $this->u->id)->value('id');
-        $this->post(route('laporan.simpan', ['toko' => $toko, 'periode' => 'abc']), ['item' => [], 'sumber' => 'form'])->assertNotFound();
+        foreach (['abc', '2026-13', '2026-00'] as $bukan) {
+            $this->post(route('laporan.simpan', ['toko' => $toko, 'periode' => $bukan]), ['item' => [], 'sumber' => 'form'])->assertNotFound();
+            $this->post(route('laporan.unggah', ['toko' => $toko, 'periode' => $bukan]), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertNotFound();
+        }
+    }
+
+    /** Januari tanpa kiriman, jam 2027-02-01: Januari tidak ada lagi di pilihan bulan. */
+    private function januariTertutup(): int
+    {
+        $this->selesaikanDesember();
+        $toko = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2027-01'))->search(fn ($r) => $r['status'] !== 'kosong');
+        $this->assertNotFalse($toko);
+        Carbon::setTestNow('2027-02-01 08:00:00');
+        $this->assertNotContains('2027-01', Gudang::untuk($this->u)->periodeTersedia());
+
+        return $toko;
+    }
+
+    public function test_simpan_halaman_foto_ke_bulan_yang_tidak_bisa_diisi_memakai_pesan_foto(): void
+    {
+        $toko = $this->januariTertutup();
+        $this->post(route('laporan.simpan', ['toko' => $toko, 'periode' => '2027-01']), ['item' => [], 'sumber' => 'foto', 'berkas' => 'jan.jpg'])
+            ->assertRedirect(route('laporan.isi', ['toko' => $toko]))
+            ->assertSessionHas('toast', sprintf(LaporanController::FOTO_BULAN_TUTUP, 'Januari'));
+    }
+
+    public function test_form_manual_bulan_lalu_tersimpan_ke_bulan_itu(): void
+    {
+        $toko = $this->selesaikanDesember(tolakSatu: true); // Januari aktif, Desember toko ini belum terkunci
+        $this->post(route('laporan.simpan', ['toko' => $toko, 'periode' => '2026-12']), ['item' => $this->isiSisa($toko, '2026-12', 1), 'sumber' => 'form'])
+            ->assertRedirect(route('laporan.index', ['sorot' => $toko, 'periode' => '2026-12']));
+        $this->assertSame(1, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $toko)->where('periode', '2026-12')->count());
+        $this->assertSame(0, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $toko)->where('periode', '2027-01')->count());
+    }
+
+    public function test_tab_lama_tanpa_periode_di_bulan_aktif_yang_terkunci_diarahkan_dengan_alasan(): void
+    {
+        $tolak = $this->selesaikanDesember(tolakSatu: true);
+        $toko = (int) DB::table('invoices')->where('user_id', $this->u->id)->where('periode', '2026-12')->where('status', 'approved')->value('store_id');
+        Gudang::untuk($this->u)->simpanLaporan($tolak, '2026-12', $this->isiNol($tolak, '2026-12'), 'form'); // Desember aktif lagi
+        $this->assertSame('2026-12', Gudang::untuk($this->u)->periodeAktif());
+
+        $this->post(route('laporan.simpan', $toko), ['item' => $this->isiSisa($toko, '2026-12', 7), 'sumber' => 'form'])
+            ->assertRedirect(route('laporan.isi', ['toko' => $toko]))->assertSessionHas('toast', LaporanController::ISIAN_TIDAK_DISIMPAN);
+    }
+
+    public function test_form_manual_bulan_lalu_yang_gagal_kembali_ke_bulan_itu(): void
+    {
+        $toko = $this->selesaikanDesember(tolakSatu: true);
+        $isi = $this->isiSisa($toko, '2026-12', 1);
+        $kurang = array_slice($isi, 0, -1, true);
+        $ke = route('laporan.isi', ['toko' => $toko, 'periode' => '2026-12']);
+        // Tab lama tanpa ?periode (Referer menunjuk bulan aktif yang baru): galat tetap di halaman Desember.
+        $this->from(route('laporan.isi', $toko))->post(route('laporan.simpan', ['toko' => $toko, 'periode' => '2026-12']), ['item' => $kurang, 'sumber' => 'form'])
+            ->assertRedirect($ke)->assertSessionHasErrors('item');
+        $isi[array_key_first($isi)]['sisa'] = 'x';
+        $this->from(route('laporan.isi', $toko))->post(route('laporan.simpan', ['toko' => $toko, 'periode' => '2026-12']), ['item' => $isi, 'sumber' => 'form'])
+            ->assertRedirect($ke)->assertSessionHasErrors();
+    }
+
+    public function test_unggah_ke_bulan_terkunci_diarahkan_dengan_alasan(): void
+    {
+        Storage::fake('laporan');
+        $this->selesaikanDesember();
+        $toko = (int) DB::table('invoices')->where('user_id', $this->u->id)->where('periode', '2026-12')->where('status', 'approved')->value('store_id');
+        $this->post(route('laporan.unggah', ['toko' => $toko, 'periode' => '2026-12']), ['foto' => UploadedFile::fake()->image('nota.jpg')])
+            ->assertRedirect(route('laporan.isi', ['toko' => $toko, 'periode' => '2026-12']))->assertSessionHas('toast', 'Foto tadi tidak diunggah.');
+        $this->assertNull(FotoSementara::ambil($this->u->id, $toko));
+    }
+
+    public function test_unggah_ke_bulan_yang_tidak_bisa_diisi_diarahkan_dengan_alasan(): void
+    {
+        Storage::fake('laporan');
+        $toko = $this->januariTertutup();
+        $this->post(route('laporan.unggah', ['toko' => $toko, 'periode' => '2027-01']), ['foto' => UploadedFile::fake()->image('nota.jpg')])
+            ->assertRedirect(route('laporan.isi', ['toko' => $toko]))
+            ->assertSessionHas('toast', 'Laporan Januari saat ini tidak bisa diisi. Foto tadi tidak diunggah.');
+        $this->assertNull(FotoSementara::ambil($this->u->id, $toko));
+    }
+
+    public function test_unggah_bulan_lalu_yang_gagal_kembali_ke_bulan_itu(): void
+    {
+        $toko = $this->selesaikanDesember(tolakSatu: true);
+        $this->from(route('laporan.isi', ['toko' => $toko, 'cara' => 'foto']))->post(route('laporan.unggah', ['toko' => $toko, 'periode' => '2026-12']), [])
+            ->assertRedirect(route('laporan.isi', ['cara' => 'foto', 'toko' => $toko, 'periode' => '2026-12']))->assertSessionHasErrors('foto');
+    }
+
+    public function test_unggah_dari_tab_lama_ditandai_bulan_halaman(): void
+    {
+        Storage::fake('laporan');
+        $toko = $this->selesaikanDesember(tolakSatu: true);
+        $this->post(route('laporan.unggah', ['toko' => $toko, 'periode' => '2026-12']), ['foto' => UploadedFile::fake()->image('nota.jpg')])->assertRedirect();
+        $this->assertSame('2026-12', FotoSementara::ambil($this->u->id, $toko)['periode']);
     }
 
     public function test_form_manual_bulan_aktif_tetap_tersimpan(): void
