@@ -193,11 +193,6 @@ class LaporanController extends Controller
             return to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode']));
         }
         $dasar = $this->dasar($toko);
-        if (! isset($foto['baca'])) {
-            // Unggahan dari sebelum pembaca AI dipasang: baca sekali, lalu simpan.
-            $foto = [...$foto, 'baca' => $this->bacaDariDisk($dasar['baris'], $foto['berkas'])];
-            FotoSementara::simpan((int) auth()->id(), $toko, $foto);
-        }
 
         return Inertia::render('Laporan/Foto', [
             ...$dasar,

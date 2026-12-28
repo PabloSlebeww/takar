@@ -74,7 +74,6 @@ class PasswordResetTest extends TestCase
         });
     }
 
-    /** Lupa kata sandi biasanya karena perangkat hilang atau dipinjam: semua sesi lama berakhir setelah diatur ulang. */
     /** Tabel sesi di koneksi lain (SESSION_CONNECTION): sesi di sana yang diakhiri. */
     public function test_atur_ulang_kata_sandi_memakai_koneksi_sesi(): void
     {
@@ -88,6 +87,7 @@ class PasswordResetTest extends TestCase
         $this->assertSame(0, DB::connection('sesi')->table('sessions')->where('user_id', $user->id)->count());
     }
 
+    /** Lupa kata sandi biasanya karena perangkat hilang atau dipinjam: semua sesi lama berakhir setelah diatur ulang. */
     public function test_atur_ulang_kata_sandi_mengakhiri_semua_sesi(): void
     {
         config(['session.driver' => 'database']);

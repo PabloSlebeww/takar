@@ -42,7 +42,7 @@ Route::middleware('auth')->prefix('mulai')->name('orientasi.')->controller(Orien
 Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function () {
     Route::get('/beranda', DashboardController::class)->name('dashboard');
 
-    // Data master (PRD F0). Tahap frontend: disimpan di sesi lewat Gudang.
+    // Data master (PRD F0), disimpan lewat Gudang.
     Route::controller(ProdukController::class)->prefix('produk')->name('produk.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
@@ -76,7 +76,8 @@ Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function (
     });
 
     // Siklus tagihan (PRD F1, F2).
-    // Rute yang menulis data foto di sesi dikunci per sesi (block): dua tab yang menyimpan bersamaan tidak saling menimpa.
+    // Rute foto dikunci per sesi (block): dua tab pada toko yang sama diantrekan. Data foto yang belum disimpan ada di
+    // tabel foto_sementara per akun dan toko; perangkat lain yang mengganti fotonya ditangkap lewat nama berkas.
     // Kunci 45 detik > batas waktu AI (30 detik) + unggah/simpan berkas; yang menunggu juga sampai 45 detik.
     Route::controller(LaporanController::class)->prefix('laporan')->name('laporan.')->group(function () {
         Route::get('/', 'index')->name('index');

@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Hapus foto nota yang tidak dipakai laporan mana pun: unggahan yang ditinggalkan sebelum disimpan,
- * atau sisa hapus akun saat penyimpanan putus. Foto berumur kurang dari sehari dilewati karena
- * mungkin masih menunggu di sesi pemiliknya. Dijalankan harian.
+ * atau sisa hapus akun saat penyimpanan putus. Foto berumur kurang dari sehari dan foto unggahan yang belum
+ * disimpan (foto_sementara) dilewati. Dijalankan harian.
  */
 class BersihkanFoto extends Command
 {
