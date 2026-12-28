@@ -11,6 +11,7 @@ use App\Support\Siklus;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\SegarkanDatabase;
 use Tests\TestCase;
@@ -135,7 +136,7 @@ class PeriodeAktifTest extends TestCase
 
         $this->post(route('laporan.simpan', $toko), ['item' => $this->isiNol($toko, '2027-01'), 'sumber' => 'foto', 'berkas' => 'des.jpg'])
             ->assertRedirect(route('laporan.isi', ['toko' => $toko, 'periode' => '2026-12']))
-            ->assertSessionHas('toast', 'Foto ini diunggah untuk laporan Desember, yang sudah dikunci. Fotonya tidak disimpan.');
+            ->assertSessionHas('toast', 'Foto ini diunggah untuk laporan Desember, yang sudah dikunci. Angka dari halaman ini tidak disimpan.');
         $this->assertSame(0, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $toko)->where('periode', '2027-01')->count());
     }
 
@@ -215,12 +216,29 @@ class PeriodeAktifTest extends TestCase
         $toko = (int) DB::table('invoices')->where('user_id', $this->u->id)->where('periode', '2026-12')->where('status', 'approved')->value('store_id');
         $this->unggahanDesember($toko);
         $form = route('laporan.isi', ['toko' => $toko, 'periode' => '2026-12']);
-        $pesan = sprintf(LaporanController::FOTO_BULAN_TERKUNCI, 'Desember');
+        // Benar juga bila foto ini sudah tersimpan di laporan itu (kembali lalu simpan lagi setelah disetujui).
+        $pesan = 'Foto ini diunggah untuk laporan Desember, yang sudah dikunci. Angka dari halaman ini tidak disimpan.';
 
         $this->get(route('laporan.foto', ['toko' => $toko, 'periode' => '2026-12', 'berkas' => 'des.jpg']))->assertRedirect($form)->assertSessionHas('toast', $pesan);
         // Halaman yang terbuka sebelum tagihannya disetujui: simpan diarahkan ke form, bukan 409 ("Koneksi terputus").
         $this->post(route('laporan.simpan', ['toko' => $toko, 'periode' => '2026-12']), ['item' => $this->isiNol($toko, '2026-12'), 'sumber' => 'foto', 'berkas' => 'des.jpg'])
             ->assertRedirect($form)->assertSessionHas('toast', $pesan);
+    }
+
+    public function test_baca_ulang_di_bulan_yang_terkunci_tidak_memakai_kuota_ai(): void
+    {
+        config(['takar.llm.key' => 'kunci-uji']);
+        Http::fake(['*/chat/completions' => Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => '{"baris":[]}']]]])]);
+        $this->selesaikanDesember();
+        $toko = (int) DB::table('invoices')->where('user_id', $this->u->id)->where('periode', '2026-12')->where('status', 'approved')->value('store_id');
+        $this->unggahanDesember($toko);
+
+        $this->post(route('laporan.baca-ulang', ['toko' => $toko, 'periode' => '2026-12']), ['berkas' => 'des.jpg'])
+            ->assertRedirect(route('laporan.isi', ['toko' => $toko, 'periode' => '2026-12']))
+            ->assertSessionHas('toast', sprintf(LaporanController::FOTO_BULAN_TERKUNCI, 'Desember'));
+        Http::assertNothingSent();
+        $this->assertSame(0, (int) DB::table('ai_usages')->where('user_id', $this->u->id)->sum('jumlah'));
+        $this->assertSame(0, FotoSementara::ambil($this->u->id, $toko)['ulang']);
     }
 
     public function test_unggahan_lama_tanpa_bulan_tetap_tersimpan_ke_bulan_form(): void

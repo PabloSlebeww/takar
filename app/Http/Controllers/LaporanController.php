@@ -39,8 +39,8 @@ class LaporanController extends Controller
     /** %s = nama bulan foto diunggah. Halaman tanpa bulan di alamat dikirim setelah bulan aktif berganti. */
     public const FOTO_BULAN_LAIN = 'Foto ini diunggah untuk laporan %s. Cek angkanya lalu simpan di sini.';
 
-    /** Alasan kuncinya (disetujui, terkirim, lunas) sudah ada di spanduk form, jadi tidak diulang di sini. */
-    public const FOTO_BULAN_TERKUNCI = 'Foto ini diunggah untuk laporan %s, yang sudah dikunci. Fotonya tidak disimpan.';
+    /** Alasan kuncinya sudah ada di spanduk form. Tentang angka, bukan foto: fotonya bisa sudah tersimpan di laporan itu. */
+    public const FOTO_BULAN_TERKUNCI = 'Foto ini diunggah untuk laporan %s, yang sudah dikunci. Angka dari halaman ini tidak disimpan.';
 
     /** Bulan foto tidak ada di pilihan bulan (bulan tanpa kiriman yang sudah lewat, atau bulan aktif mundur ke bulan lalu). */
     public const FOTO_BULAN_TUTUP = 'Foto ini diunggah untuk laporan %s, yang saat ini tidak bisa diisi. Fotonya tidak disimpan.';
@@ -265,7 +265,12 @@ class LaporanController extends Controller
         if (isset($foto['periode']) && $foto['periode'] !== $this->gudang->periodeKonteks()) {
             return $this->fotoBulanLain($toko, $foto, $this->gudang->periodeKonteks());
         }
-        $baca = $this->bacaDariDisk($this->dasar($toko)['baris'], $foto['berkas']);
+        // Bulan yang sudah dikunci (disetujui di tab lain) tidak dibaca lagi: kuota AI tidak terpakai sia-sia.
+        $dasar = $this->dasar($toko);
+        if ($dasar['terkunci']) {
+            return $this->fotoBulanTerkunci($toko, $dasar['periode']['kode']);
+        }
+        $baca = $this->bacaDariDisk($dasar['baris'], $foto['berkas']);
         $alamat = $this->halamanFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks(), $foto['berkas']);
         // Baca ulang yang gagal (kuota habis, layanan AI mati) tidak membuang bacaan sebelumnya yang berhasil.
         if (isset($baca['galat']) && ($foto['baca']['baris'] ?? []) !== []) {
