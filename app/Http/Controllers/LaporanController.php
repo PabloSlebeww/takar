@@ -31,6 +31,8 @@ class LaporanController extends Controller
 
     public const FOTO_HILANG = 'Foto nota sudah tidak tersimpan. Unggah ulang fotonya.';
 
+    public const FOTO_DIGANTI = 'Foto toko ini baru diganti dari perangkat lain. Cek hasil bacanya sebelum menyimpan.';
+
     public function __construct(private readonly Gudang $gudang) {}
 
     public function index(Request $request, Ringkasan $ringkasan): Response
@@ -108,6 +110,7 @@ class LaporanController extends Controller
             'item.*.sisa' => ['required', 'integer', 'min:0', 'max:9999'],
             'item.*.retur' => ['required', 'integer', 'min:0', 'max:9999'],
             'sumber' => ['required', 'in:form,foto'],
+            'berkas' => ['nullable', 'string', 'max:255'],
         ], [
             'item.*.sisa.required' => 'Isi sisa untuk semua produk.',
             'item.*.retur.required' => 'Isi retur untuk semua produk (0 jika tidak ada).',
@@ -120,7 +123,11 @@ class LaporanController extends Controller
             $item[$pid] = $isi['item'][$pid];
         }
 
-        $foto = $isi['sumber'] === 'foto' ? (FotoSementara::ambil((int) auth()->id(), $toko, termasukLama: true)['berkas'] ?? null) : null;
+        $unggahan = $isi['sumber'] === 'foto' ? FotoSementara::ambil((int) auth()->id(), $toko, termasukLama: true) : null;
+        if ($diganti = $this->fotoDiganti($unggahan, $isi['berkas'] ?? null, $toko)) {
+            return $diganti;
+        }
+        $foto = $unggahan['berkas'] ?? null;
         // Halaman foto dari sebelum foto pindah dari sesi: angka yang sudah dicek pemilik tetap disimpan, fotonya tidak ikut.
         $tanpaFoto = $isi['sumber'] === 'foto' && $foto === null;
         // Laporan tidak boleh menunjuk foto yang sudah tidak ada (mis. berkas yang hilang dari penyimpanan).
@@ -194,7 +201,7 @@ class LaporanController extends Controller
 
         return Inertia::render('Laporan/Foto', [
             ...$dasar,
-            'foto' => ['url' => route('laporan.berkas', $foto['berkas']), 'nama' => $foto['nama'], 'ulang' => $foto['ulang']],
+            'foto' => ['url' => route('laporan.berkas', $foto['berkas']), 'berkas' => $foto['berkas'], 'nama' => $foto['nama'], 'ulang' => $foto['ulang']],
             'baca' => $foto['baca'],
         ]);
     }
@@ -205,6 +212,9 @@ class LaporanController extends Controller
         if ($foto === null) {
             // Halaman foto dibiarkan terbuka sampai unggahannya kedaluwarsa: kembali ke layar unggah, bukan 404.
             return to_route('laporan.isi', ['cara' => 'foto', ...$this->alamatFoto($toko, $this->gudang->periodeKonteks())])->with('toast', self::FOTO_HILANG);
+        }
+        if ($diganti = $this->fotoDiganti($foto, request()->string('berkas')->toString() ?: null, $toko)) {
+            return $diganti;
         }
         $baca = $this->bacaDariDisk($this->dasar($toko)['baris'], $foto['berkas']);
         $alamat = to_route('laporan.foto', $this->alamatFoto($toko, $foto['periode'] ?? $this->gudang->periodeKonteks()));
@@ -249,6 +259,20 @@ class LaporanController extends Controller
 
             return ['baris' => [], 'galat' => 'Foto belum bisa dibuka dari penyimpanan. Coba lagi.'];
         }
+    }
+
+    /**
+     * Halaman foto mengirim nama berkas yang sedang ditampilkannya. Bila toko yang sama sudah diunggah ulang dari perangkat
+     * lain, angka bacaan foto lama tidak disimpan atau dibaca ulang dengan foto baru: kembali ke halaman foto yang baru.
+     * Tanpa nama berkas (halaman dari sebelum pemeriksaan ini) tidak diperiksa.
+     */
+    private function fotoDiganti(?array $unggahan, ?string $dikirim, int $toko): ?RedirectResponse
+    {
+        if ($unggahan === null || $dikirim === null || $dikirim === $unggahan['berkas']) {
+            return null;
+        }
+
+        return to_route('laporan.foto', $this->alamatFoto($toko, $unggahan['periode'] ?? $this->gudang->periodeKonteks()))->with('toast', self::FOTO_DIGANTI);
     }
 
     /** Parameter rute halaman foto; bulan aktif tanpa kueri. */

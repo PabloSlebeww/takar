@@ -11,6 +11,7 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\UnableToCheckExistence;
@@ -143,6 +144,60 @@ class FotoPrivatTest extends TestCase
         $this->get(route('laporan.foto', ['toko' => $this->toko, 'periode' => $lalu]))
             ->assertRedirect(route('laporan.isi', ['toko' => $this->toko, 'cara' => 'foto', 'periode' => $lalu]))
             ->assertSessionHas('toast', LaporanController::FOTO_HILANG);
+    }
+
+    private function isiNol(): array
+    {
+        $belum = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2026-12'))->firstWhere('tokoId', $this->toko);
+
+        return collect($belum['baris'])->mapWithKeys(fn ($b) => [$b['produkId'] => ['sisa' => 0, 'retur' => 0]])->all();
+    }
+
+    private function fotoDiBaris(string $berkas): void
+    {
+        Storage::fake('laporan')->put($berkas, 'x');
+        FotoSementara::simpan($this->u->id, $this->toko, ['berkas' => $berkas, 'nama' => 'nota.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => ['baris' => []]]);
+    }
+
+    /** Toko yang sama dibuka di dua perangkat: angka bacaan foto lama tidak boleh tersimpan bersama foto yang baru diunggah perangkat lain. */
+    public function test_simpan_foto_yang_sudah_diganti_perangkat_lain_ditolak(): void
+    {
+        $this->fotoDiBaris('baru.jpg');
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'lama.jpg'])
+            ->assertRedirect(route('laporan.foto', $this->toko))
+            ->assertSessionHas('toast', LaporanController::FOTO_DIGANTI);
+
+        $this->assertSame(0, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->count());
+    }
+
+    public function test_baca_ulang_foto_yang_sudah_diganti_perangkat_lain_kembali_ke_foto(): void
+    {
+        $this->fotoDiBaris('baru.jpg');
+        Http::fake();
+
+        $this->post(route('laporan.baca-ulang', $this->toko), ['berkas' => 'lama.jpg'])
+            ->assertRedirect(route('laporan.foto', $this->toko))
+            ->assertSessionHas('toast', LaporanController::FOTO_DIGANTI);
+
+        Http::assertNothingSent();
+        $this->assertSame(0, FotoSementara::ambil($this->u->id, $this->toko)['ulang']);
+    }
+
+    public function test_simpan_dengan_berkas_yang_sama_tetap_tersimpan(): void
+    {
+        $this->fotoDiBaris('sama.jpg');
+
+        $this->post(route('laporan.simpan', $this->toko), ['item' => $this->isiNol(), 'sumber' => 'foto', 'berkas' => 'sama.jpg'])->assertRedirect(route('laporan.index', ['sorot' => $this->toko]));
+
+        $this->assertSame('sama.jpg', DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $this->toko)->where('periode', '2026-12')->value('foto_path'));
+    }
+
+    public function test_halaman_foto_mengirim_nama_berkas(): void
+    {
+        $this->fotoDiBaris('tampil.jpg');
+
+        $this->get(route('laporan.foto', $this->toko))->assertInertia(fn ($p) => $p->where('foto.berkas', 'tampil.jpg'));
     }
 
     /** Foto di sesi yang berkasnya sudah tidak ada (sesi sangat lama, disapu pembersih) tidak boleh masuk laporan. */

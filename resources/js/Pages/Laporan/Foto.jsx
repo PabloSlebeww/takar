@@ -59,14 +59,14 @@ export default function LaporanFoto({ toko, periode, baris, foto, baca, berikut 
 
     const bacaLagi = () => {
         setUlang(true);
-        router.post(route('laporan.baca-ulang', { toko: toko.id, ...kp }), {}, { preserveScroll: true, onFinish: () => setUlang(false) });
+        router.post(route('laporan.baca-ulang', { toko: toko.id, ...kp }), { berkas: foto.berkas }, { preserveScroll: true, onFinish: () => setUlang(false) });
     };
 
     const atur = (i, ubah) => setRows((rs) => rs.map((r) => (r.i === i ? { ...r, ...ubah, fixed: true } : r)));
 
     const simpan = () => {
         if (!siap) return;
-        form.transform(() => ({ item, sumber: 'foto' }));
+        form.transform(() => ({ item, sumber: 'foto', berkas: foto.berkas }));
         kirim(form, 'post', route('laporan.simpan', { toko: toko.id, ...kp }), { preserveState: false });
     };
 
