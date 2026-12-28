@@ -45,6 +45,12 @@ class LaporanController extends Controller
     /** Bulan foto tidak ada di pilihan bulan (bulan tanpa kiriman yang sudah lewat, atau bulan aktif mundur ke bulan lalu). */
     public const FOTO_BULAN_TUTUP = 'Foto ini diunggah untuk laporan %s, yang saat ini tidak bisa diisi. Fotonya tidak disimpan.';
 
+    /** Form yang terbuka sebelum tagihannya disetujui; alasan kuncinya ada di spanduk form. */
+    public const ISIAN_TIDAK_DISIMPAN = 'Isian tadi tidak disimpan.';
+
+    /** %s = bulan di alamat form yang sudah tidak ada di pilihan bulan. */
+    public const LAPORAN_BULAN_TUTUP = 'Laporan %s saat ini tidak bisa diisi. Isian tadi tidak disimpan.';
+
     public const LAPORAN_SUDAH_BERFOTO = 'Laporan toko ini sudah tersimpan dengan foto lain. Cek angkanya sebelum menyimpan lagi.';
 
     public function __construct(private readonly Gudang $gudang) {}
@@ -116,6 +122,12 @@ class LaporanController extends Controller
 
     public function simpan(Request $request, int $toko): RedirectResponse
     {
+        // Form membawa bulan yang ditampilkannya. Bulan itu sudah tidak bisa dipilih: ke form bulan aktif, bukan 404.
+        $minta = $request->query('periode');
+        if (is_string($minta) && preg_match('/^\d{4}-\d{2}$/', $minta) && ! in_array($minta, $this->gudang->periodeTersedia(), true)) {
+            return to_route('laporan.isi', $this->alamatFoto($toko, $this->gudang->periodeAktif()))
+                ->with('toast', sprintf(self::LAPORAN_BULAN_TUTUP, Siklus::namaBulan($minta)));
+        }
         $dasar = $this->dasar($toko);
         $isi = $request->validate([
             'item' => ['required', 'array'],
@@ -138,10 +150,10 @@ class LaporanController extends Controller
             return $this->fotoBulanLain($toko, $unggahan, $dasar['periode']['kode']);
         }
         if ($dasar['terkunci']) {
-            // Halaman foto yang terbuka sebelum tagihannya disetujui; form yang terkunci tidak punya tombol simpan.
-            abort_if($isi['sumber'] !== 'foto', 409, 'Laporan ini sudah dikunci karena tagihannya sudah disetujui.');
-
-            return $this->fotoBulanTerkunci($toko, $dasar['periode']['kode']);
+            // Halaman yang terbuka sebelum tagihannya disetujui (form yang terkunci tidak punya tombol simpan).
+            return $isi['sumber'] === 'foto'
+                ? $this->fotoBulanTerkunci($toko, $dasar['periode']['kode'])
+                : to_route('laporan.isi', $this->alamatFoto($toko, $dasar['periode']['kode']))->with('toast', self::ISIAN_TIDAK_DISIMPAN);
         }
         $item = [];
         foreach (array_column($dasar['baris'], 'produkId') as $pid) {

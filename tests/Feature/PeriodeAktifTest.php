@@ -179,6 +179,58 @@ class PeriodeAktifTest extends TestCase
         $this->assertSame(0, DB::table('stock_reports')->where('user_id', $this->u->id)->where('foto_path', 'jan.jpg')->count());
     }
 
+    /** Isi seragam (sisa $n) untuk semua produk toko di bulan itu. */
+    private function isiSisa(int $toko, string $periode, int $n): array
+    {
+        return array_map(fn ($b) => ['sisa' => $n, 'retur' => 0], Siklus::rekapToko(Gudang::untuk($this->u)->semua(), $toko, $periode)['baris']);
+    }
+
+    public function test_form_manual_bulan_terkunci_diarahkan_ke_form_dengan_alasan(): void
+    {
+        $this->selesaikanDesember();
+        $toko = (int) DB::table('invoices')->where('user_id', $this->u->id)->where('periode', '2026-12')->where('status', 'approved')->value('store_id');
+
+        // Form Desember yang terbuka sebelum tagihannya disetujui: bukan 409 ("Koneksi terputus").
+        $this->post(route('laporan.simpan', ['toko' => $toko, 'periode' => '2026-12']), ['item' => $this->isiSisa($toko, '2026-12', 7), 'sumber' => 'form'])
+            ->assertRedirect(route('laporan.isi', ['toko' => $toko, 'periode' => '2026-12']))
+            ->assertSessionHas('toast', 'Isian tadi tidak disimpan.');
+        $this->assertSame(0, DB::table('stock_report_items')->join('stock_reports', 'stock_reports.id', '=', 'stock_report_items.stock_report_id')
+            ->where('stock_reports.user_id', $this->u->id)->where('stock_reports.store_id', $toko)->where('qty_sisa', 7)->count());
+    }
+
+    public function test_form_manual_bulan_yang_tidak_bisa_diisi_diarahkan_ke_bulan_aktif(): void
+    {
+        $this->selesaikanDesember();
+        $toko = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2027-01'))->search(fn ($r) => $r['status'] !== 'kosong');
+        $this->assertNotFalse($toko);
+        $isi = $this->isiSisa($toko, '2027-01', 1);
+        Carbon::setTestNow('2027-02-01 08:00:00');
+        $this->assertNotContains('2027-01', Gudang::untuk($this->u)->periodeTersedia());
+
+        $this->post(route('laporan.simpan', ['toko' => $toko, 'periode' => '2027-01']), ['item' => $isi, 'sumber' => 'form'])
+            ->assertRedirect(route('laporan.isi', ['toko' => $toko]))
+            ->assertSessionHas('toast', 'Laporan Januari saat ini tidak bisa diisi. Isian tadi tidak disimpan.');
+        $this->assertSame(0, DB::table('stock_reports')->where('user_id', $this->u->id)->where('periode', '2027-01')->count());
+    }
+
+    public function test_periode_yang_bukan_bulan_tetap_404(): void
+    {
+        $toko = (int) DB::table('stores')->where('user_id', $this->u->id)->value('id');
+        $this->post(route('laporan.simpan', ['toko' => $toko, 'periode' => 'abc']), ['item' => [], 'sumber' => 'form'])->assertNotFound();
+    }
+
+    public function test_form_manual_bulan_aktif_tetap_tersimpan(): void
+    {
+        $this->selesaikanDesember();
+        $toko = collect(Siklus::rekap(Gudang::untuk($this->u)->semua(), '2027-01'))->search(fn ($r) => $r['status'] !== 'kosong');
+        $this->assertNotFalse($toko);
+
+        // Halaman bulan aktif sekarang selalu mengirim bulannya: tetap tersimpan, dan daftar dibuka tanpa ?periode.
+        $this->post(route('laporan.simpan', ['toko' => $toko, 'periode' => '2027-01']), ['item' => $this->isiSisa($toko, '2027-01', 1), 'sumber' => 'form'])
+            ->assertRedirect(route('laporan.index', ['sorot' => $toko]));
+        $this->assertSame(1, DB::table('stock_reports')->where('user_id', $this->u->id)->where('store_id', $toko)->where('periode', '2027-01')->count());
+    }
+
     public function test_foto_bulan_yang_tidak_bisa_dibuka_lagi_tidak_disimpan(): void
     {
         $this->selesaikanDesember();

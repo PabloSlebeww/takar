@@ -111,7 +111,8 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
     const simpan = (e) => {
         e?.preventDefault();
         if (!lengkap || hanyaBaca) return;
-        kirim(form, 'post', route('laporan.simpan', { toko: toko.id, ...kp }), { preserveState: false });
+        // Selalu dengan bulan halaman: tab yang terbuka lama tetap menyimpan ke bulan yang ditampilkannya, bukan bulan aktif saat itu.
+        kirim(form, 'post', route('laporan.simpan', { toko: toko.id, periode: periode.kode }), { preserveState: false });
     };
     const belum = baris.length - diisi.size;
 
