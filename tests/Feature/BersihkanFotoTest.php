@@ -51,6 +51,51 @@ class BersihkanFotoTest extends TestCase
         $this->assertSame(['baru.jpg'], FotoSementara::berkasMilik($u->id));
     }
 
+    /** Laporan disimpan tepat di antara dua bacaan pembersih (unggahan pindah ke laporan): berkasnya harus tetap terhitung dipakai. */
+    public function test_simpan_di_antara_dua_kueri_pembersih_tidak_menyapu_berkasnya(): void
+    {
+        $disk = Storage::fake(LaporanController::DISK);
+        $u = $this->masukDenganDataContoh();
+        [$a, $b] = DB::table('stock_reports')->where('user_id', $u->id)->limit(2)->pluck('id')->all();
+        DB::table('stock_reports')->where('id', $a)->update(['foto_path' => 'dipakai.jpg']);
+        $toko = (int) DB::table('stores')->where('user_id', $u->id)->value('id');
+        FotoSementara::simpan($u->id, $toko, ['berkas' => 'pindah.jpg', 'nama' => 'n.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
+        foreach (['dipakai.jpg', 'pindah.jpg'] as $berkas) {
+            $disk->put($berkas, 'x');
+            touch($disk->path($berkas), now()->subDays(3)->getTimestamp());
+        }
+        $sudah = false;
+        DB::listen(function ($q) use (&$sudah, $u, $toko, $b) {
+            if ($sudah || ! str_starts_with(strtolower($q->sql), 'select') || ! preg_match('/foto_sementara|stock_reports/', $q->sql)) {
+                return;
+            }
+            $sudah = true;
+            FotoSementara::lupa($u->id, $toko);
+            DB::table('stock_reports')->where('id', $b)->update(['foto_path' => 'pindah.jpg']);
+        });
+
+        $this->artisan('takar:bersihkan-foto')->assertSuccessful();
+
+        $disk->assertExists('pindah.jpg');
+    }
+
+    /** Baca ulang memperbarui baris tanpa memperbarui umur berkas: berkas lama dari unggahan yang masih ada tidak disapu. */
+    public function test_berkas_lama_dengan_baris_yang_baru_diperbarui_selamat(): void
+    {
+        $disk = Storage::fake(LaporanController::DISK);
+        $u = $this->masukDenganDataContoh();
+        DB::table('stock_reports')->where('user_id', $u->id)->limit(1)->update(['foto_path' => 'dipakai.jpg']);
+        FotoSementara::simpan($u->id, (int) DB::table('stores')->where('user_id', $u->id)->value('id'), ['berkas' => 'dibaca-ulang.jpg', 'nama' => 'n.jpg', 'ulang' => 1, 'periode' => '2026-12', 'baca' => []]);
+        foreach (['dipakai.jpg', 'dibaca-ulang.jpg'] as $berkas) {
+            $disk->put($berkas, 'x');
+            touch($disk->path($berkas), now()->subDays(3)->getTimestamp());
+        }
+
+        $this->artisan('takar:bersihkan-foto')->assertSuccessful();
+
+        $disk->assertExists('dibaca-ulang.jpg');
+    }
+
     /** Database kosong (layanan baru, migrate:fresh, tengah pemulihan) tidak boleh berarti semua foto yatim. */
     public function test_tidak_menghapus_apa_pun_bila_tidak_ada_laporan_berfoto(): void
     {

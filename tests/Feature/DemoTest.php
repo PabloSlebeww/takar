@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\LaporanController;
 use App\Models\User;
+use App\Support\FotoSementara;
 use App\Support\Gudang;
 use App\Support\IsiDemo;
 use App\Support\Ringkasan;
@@ -114,6 +115,18 @@ class DemoTest extends TestCase
         $this->actingAs($u)->post(route('demo.ulang'))->assertRedirect(route('dashboard'));
 
         $this->assertSame([15], $tokoSaatHapus);
+    }
+
+    public function test_mulai_ulang_demo_menghapus_foto_yang_belum_disimpan(): void
+    {
+        $u = User::factory()->create(['is_demo' => true]);
+        IsiDemo::isi($u, now());
+        Storage::fake(LaporanController::DISK)->put('belum.jpg', 'x');
+        FotoSementara::simpan($u->id, (int) DB::table('stores')->where('user_id', $u->id)->value('id'), ['berkas' => 'belum.jpg', 'nama' => 'n.jpg', 'ulang' => 0, 'periode' => '2026-12', 'baca' => []]);
+
+        $this->actingAs($u)->post(route('demo.ulang'))->assertRedirect(route('dashboard'));
+
+        Storage::disk(LaporanController::DISK)->assertMissing('belum.jpg');
     }
 
     public function test_bersihkan_demo_lebih_dari_tujuh_hari(): void

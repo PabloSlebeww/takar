@@ -208,6 +208,14 @@ class FotoPrivatTest extends TestCase
         $this->assertSame('aman.jpg', FotoSementara::ambil($this->u->id, $this->toko)['berkas']);
     }
 
+    public function test_akun_lain_tidak_bisa_membuka_foto_yang_belum_disimpan(): void
+    {
+        $this->fotoDiBaris('punya-a.jpg');
+        $this->get(route('laporan.berkas', 'punya-a.jpg'))->assertOk();
+
+        $this->actingAs(User::factory()->create(['is_demo' => true]))->get(route('laporan.berkas', 'punya-a.jpg'))->assertNotFound();
+    }
+
     /** Foto di sesi yang berkasnya sudah tidak ada (sesi sangat lama, disapu pembersih) tidak boleh masuk laporan. */
     public function test_simpan_dengan_foto_sesi_yang_sudah_hilang_ditolak(): void
     {
