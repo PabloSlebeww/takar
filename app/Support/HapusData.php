@@ -16,15 +16,9 @@ final class HapusData
 {
     public const DISK_FOTO = LaporanController::DISK;
 
-    /** Data usaha lalu foto notanya (mulai ulang data demo: akunnya tetap ada). */
-    public static function akun(User $user): void
-    {
-        self::hapusSemua(self::data($user));
-    }
-
     /**
-     * Hapus data usaha satu akun tanpa menyentuh penyimpanan. Pemanggil yang menghapus akunnya sekalian
-     * menghapus baris user dulu, baru berkasnya (hapusSemua): penyimpanan yang menggantung tidak meninggalkan akun kosong.
+     * Hapus data usaha satu akun tanpa menyentuh penyimpanan. Pemanggil menyelesaikan urusan databasenya dulu (hapus
+     * akun, atau isi ulang demo), baru menghapus berkasnya (hapusSemua): penyimpanan yang menggantung tidak meninggalkan akun kosong.
      *
      * @return list<string> berkas foto yang perlu dihapus
      */

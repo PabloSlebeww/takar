@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\LaporanController;
 use App\Models\User;
 use App\Support\Gudang;
 use App\Support\IsiDemo;
 use App\Support\Ringkasan;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -92,6 +94,26 @@ class DemoTest extends TestCase
         $this->assertCount(15, Gudang::untuk($u)->toko(false));
         $this->assertCount(15, Gudang::untuk($u)->toko());
         $this->assertSame(1, User::count());
+    }
+
+    /** Penyimpanan foto yang menggantung saat mulai ulang tidak boleh meninggalkan demo kosong: data sudah terisi lagi sebelum berkas disentuh. */
+    public function test_mulai_ulang_demo_mengisi_data_sebelum_berkas_dihapus(): void
+    {
+        $u = User::factory()->create(['is_demo' => true]);
+        IsiDemo::isi($u, now());
+        DB::table('stock_reports')->where('user_id', $u->id)->limit(1)->update(['foto_path' => 'nota-demo.jpg']);
+        $tokoSaatHapus = [];
+        $disk = \Mockery::mock(FilesystemAdapter::class);
+        $disk->shouldReceive('delete')->andReturnUsing(function () use ($u, &$tokoSaatHapus) {
+            $tokoSaatHapus[] = DB::table('stores')->where('user_id', $u->id)->count();
+
+            return true;
+        });
+        Storage::set(LaporanController::DISK, $disk);
+
+        $this->actingAs($u)->post(route('demo.ulang'))->assertRedirect(route('dashboard'));
+
+        $this->assertSame([15], $tokoSaatHapus);
     }
 
     public function test_bersihkan_demo_lebih_dari_tujuh_hari(): void

@@ -44,8 +44,10 @@ class DemoController extends Controller
         $user = $request->user();
         abort_unless($user->is_demo, 403);
 
-        HapusData::akun($user);
+        // Data diisi ulang dulu, baru berkas foto lama dihapus: penyimpanan yang menggantung tidak meninggalkan demo kosong.
+        $foto = HapusData::data($user);
         IsiDemo::isi($user, now());
+        HapusData::hapusSemua($foto);
         app()->forgetInstance(Gudang::class);
 
         return to_route('dashboard')->with('toast', 'Data demo kembali seperti awal.');
