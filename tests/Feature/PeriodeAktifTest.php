@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\LaporanController;
 use App\Models\User;
 use App\Support\FotoSementara;
 use App\Support\Gudang;
@@ -80,6 +81,26 @@ class PeriodeAktifTest extends TestCase
         Gudang::untuk($this->u)->ubahStatusTagihan(array_map(fn ($t) => [$t['tokoId'], '2026-12'], $draf), 'approved');
 
         $this->assertSame('2026-12', Gudang::untuk($this->u)->periodeAktif());
+    }
+
+    /** Foto disimpan dari tab lain, lalu bulannya ditutup: muat ulang, baca ulang, dan simpan di halaman lama menuju laporan bulan foto itu. */
+    public function test_foto_yang_tersimpan_di_bulan_lalu_dikenali_setelah_bulan_berganti(): void
+    {
+        $g = Gudang::untuk($this->u);
+        $r = collect(Siklus::rekap($g->semua(), '2026-12'))->firstWhere('status', 'belum_lapor');
+        $isi = array_map(fn ($b) => ['sisa' => 0, 'retur' => 0], $r['baris']);
+        $g->simpanLaporan($r['tokoId'], '2026-12', $isi, 'foto', 'x.jpg');
+        $this->selesaikanDesember();
+        $this->assertSame('2027-01', Gudang::untuk($this->u)->periodeAktif());
+        $form = route('laporan.isi', ['toko' => $r['tokoId'], 'periode' => '2026-12']);
+
+        $this->get(route('laporan.foto', ['toko' => $r['tokoId'], 'berkas' => 'x.jpg']))
+            ->assertRedirect($form)->assertSessionHas('toast', LaporanController::FOTO_SUDAH_DISIMPAN);
+        $this->post(route('laporan.baca-ulang', $r['tokoId']), ['berkas' => 'x.jpg'])
+            ->assertRedirect($form)->assertSessionHas('toast', LaporanController::FOTO_SUDAH_DISIMPAN);
+        $this->post(route('laporan.simpan', $r['tokoId']), ['item' => $isi, 'sumber' => 'foto', 'berkas' => 'x.jpg'])
+            ->assertRedirect($form)->assertSessionHas('toast', LaporanController::FOTO_SUDAH_DISIMPAN);
+        $this->assertSame(0, DB::table('stock_reports')->where('user_id', $this->u->id)->where('periode', '2027-01')->count());
     }
 
     public function test_alur_foto_bulan_pilihan_tetap_di_bulan_itu(): void

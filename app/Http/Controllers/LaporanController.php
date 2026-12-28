@@ -306,7 +306,7 @@ class LaporanController extends Controller
 
     /**
      * Foto yang dipegang halaman ($berkas) sudah tidak berlaku. Tujuan dan alasannya: unggahan pengganti yang masih tampil →
-     * halaman foto; foto ini sudah tersimpan di laporan → form laporan; laporan bulan itu sudah tersimpan dengan foto
+     * halaman foto; foto ini sudah tersimpan di laporan bulan mana pun → form laporan bulan itu; laporan bulan ini sudah tersimpan dengan foto
      * lain → form laporan; selain itu (unggahan sudah disapu) → layar unggah.
      */
     private function fotoTidakBerlaku(int $toko, string $periode, string $berkas): RedirectResponse
@@ -315,10 +315,12 @@ class LaporanController extends Controller
         if ($pengganti !== null && $pengganti['berkas'] !== $berkas) {
             return $this->halamanFoto($toko, $pengganti['periode'] ?? $periode, $pengganti['berkas'])->with('toast', self::FOTO_DIGANTI);
         }
-        $fotoLaporan = $this->fotoLaporan($toko, $periode);
-        if ($fotoLaporan === $berkas) {
-            return to_route('laporan.isi', $this->alamatFoto($toko, $periode))->with('toast', self::FOTO_SUDAH_DISIMPAN);
+        // Dicari di semua bulan: bulannya bisa sudah ditutup sejak foto ini disimpan, dan alamat bulan aktif tidak membawa kueri.
+        $tersimpanDi = DB::table('stock_reports')->where('user_id', auth()->id())->where('store_id', $toko)->where('foto_path', $berkas)->value('periode');
+        if ($tersimpanDi !== null) {
+            return to_route('laporan.isi', $this->alamatFoto($toko, $tersimpanDi))->with('toast', self::FOTO_SUDAH_DISIMPAN);
         }
+        $fotoLaporan = $this->fotoLaporan($toko, $periode);
         // Laporan berfoto lain (disimpan di tempat lain, atau fotonya sudah diganti): ke form, bukan unggah ulang foto lama
         // yang bisa menimpa foto yang lebih baru. Kalimatnya benar juga bila unggahan halaman ini sudah disapu.
         if ($fotoLaporan !== null && $fotoLaporan !== $berkas) {
@@ -333,7 +335,6 @@ class LaporanController extends Controller
         return DB::table('stock_reports')->where('user_id', auth()->id())->where('store_id', $toko)->where('periode', $periode)->value('foto_path');
     }
 
-    /** Parameter rute halaman foto; bulan aktif tanpa kueri. */
     /** Halaman foto untuk unggahan $berkas; nama berkas di alamat membuat muat ulang tahu foto mana yang sedang dibuka. */
     private function halamanFoto(int $toko, string $periode, string $berkas): RedirectResponse
     {
@@ -348,6 +349,7 @@ class LaporanController extends Controller
         return is_string($b) && preg_match('/^[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/', $b) === 1 ? $b : null;
     }
 
+    /** Parameter rute halaman foto; bulan aktif tanpa kueri. */
     private function alamatFoto(int $toko, string $periode): array
     {
         return ['toko' => $toko, ...($periode === $this->gudang->periodeAktif() ? [] : ['periode' => $periode])];
