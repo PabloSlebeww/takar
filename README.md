@@ -36,7 +36,29 @@ Halaman pendukung:
 
 ## Agen AI
 
-Agen berjalan di antrean latar, jadi tetap bekerja walau halamannya ditutup. Agen hanya bisa memakai delapan alat yang sudah ditentukan, misalnya ambil kiriman, ambil laporan sisa, hitung rekap, cek selisih, buat draf tagihan, dan ajukan persetujuan. Semua angka dihitung oleh kode aplikasi, bukan dikarang model. Model hanya memilih langkah dan menulis ringkasan.
+Agen berjalan di antrean latar, jadi tetap bekerja walau halamannya ditutup. Agen hanya bisa memakai sembilan alat yang sudah ditentukan:
+
+| Alat | Kegunaan |
+|---|---|
+| `ambil_pengiriman` | Mengambil kiriman pada satu bulan. |
+| `ambil_laporan_sisa` | Mengambil laporan sisa dan daftar toko yang belum lapor. |
+| `hitung_rekap` | Menghitung barang terjual dan nilai tagihan. |
+| `cek_selisih` | Menandai toko yang sisa dan returnya melebihi stok. |
+| `buat_draf_invoice` | Membuat draf tagihan. |
+| `ajukan_persetujuan` | Menyerahkan draf ke pemilik untuk diperiksa. |
+| `hitung_rekomendasi` | Menghitung usulan jumlah kiriman berikutnya. |
+| `rincian_toko` | Melihat angka dan status tagihan per toko. |
+| `ringkas` | Menulis kalimat hasil untuk pemilik. |
+
+Semua angka dihitung oleh kode aplikasi, bukan dikarang model. Model hanya memilih langkah dan menulis ringkasan.
+
+Contoh perintah yang bisa diketik di halaman Agen:
+
+- "Rekap dan tagih bulan November, tapi jangan tagih Kantin SMPN 3"
+- "Tagih Kantin SMPN 3 saja bulan November"
+- "Toko mana yang penjualannya paling tinggi bulan November?"
+
+Bila nama toko di perintah tidak dikenali, agen berhenti tanpa membuat draf.
 
 Bila layanan AI gagal atau lambat, agen berhenti dengan pesan yang jelas dan tombol **Jalankan lagi**. Tagihan yang sudah dibuat tidak ikut terhapus. Model memakai API yang kompatibel dengan format OpenAI (DeepSeek di production).
 
@@ -57,16 +79,52 @@ Dokumen lain:
 
 ## Menjalankan di komputer sendiri
 
+### Prasyarat
+
+- PHP 8.3 atau lebih baru, dengan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `dom`, dan `curl`. Tes juga memerlukan `pdo_sqlite`.
+- Composer 2.
+- Node.js 20.19 ke atas, atau 22.12 ke atas, beserta npm.
+- MySQL 8.
+- Kunci API layanan AI yang kompatibel dengan format OpenAI (bawaannya DeepSeek). Hanya untuk agen dan baca foto nota; bagian lain berjalan tanpa kunci ini.
+
+### Pemasangan
+
+1. Buat database kosong bernama `takar` di MySQL.
+2. Pasang paket dan siapkan berkas `.env`:
+
+   ```bash
+   composer install
+   npm install
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+3. Di `.env`, sesuaikan `DB_USERNAME` dan `DB_PASSWORD`, lalu isi `LLM_API_KEY`.
+4. Buat tabel beserta data contoh, lalu jalankan:
+
+   ```bash
+   php artisan migrate --seed
+   composer run dev
+   ```
+
+5. Buka http://localhost:8000.
+
+Di Windows, `composer run dev` tidak bisa dipakai karena penampil log (Pail) memerlukan ekstensi `pcntl`. Jalankan tiga perintah ini di terminal terpisah:
+
 ```bash
-composer install
-npm install
-cp .env.example .env
-php artisan key:generate
-php artisan migrate --seed
-composer run dev
+php artisan serve
+php artisan queue:listen --tries=1 --timeout=0
+npm run dev
 ```
 
-Tes: `php artisan test` (SQLite) atau `DB_CONNECTION=mysql DB_DATABASE=takar_test php artisan test`.
+### Masuk ke akun demo
+
+- Tekan **Coba demo** di halaman masuk untuk membuat akun demo baru, sama seperti di versi online.
+- Atau masuk dengan akun yang dibuat `migrate --seed`: email `demo@takar.test`, kata sandi `takar-demo`. Akun ini hanya ada di komputer sendiri, tidak di versi online.
+
+### Tes
+
+`php artisan test` memakai SQLite di memori. Untuk MySQL, buat dulu database `takar_test`, lalu jalankan `DB_CONNECTION=mysql DB_DATABASE=takar_test php artisan test`. Isi database itu dihapus oleh tes.
 
 ## Deploy (Railway)
 
@@ -144,3 +202,7 @@ RAILPACK_DEPLOY_APT_PACKAGES=default-mysql-client   # mysqldump untuk cadangan
 - `APP_URL` harus alamat publik HTTPS. Tautan nota di pesan WhatsApp ditandatangani tanpa domain, jadi tetap sah bila domain berganti, tapi tautan yang dibuat dari antrean atau perintah memakai `APP_URL`.
 - Galat tercatat di log Railway (stderr) dengan `user_id` akun yang sedang masuk.
 - Cadangan dan pemulihan: lihat `docs/PEMULIHAN.md`.
+
+## Lisensi
+
+Kode Takar memakai lisensi MIT. Lihat [LICENSE](LICENSE).
