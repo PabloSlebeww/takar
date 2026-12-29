@@ -18,7 +18,7 @@ use Inertia\Response;
 class DashboardController extends Controller
 {
     /** Toko yang sudah lapor dan tagihannya tidak ditolak: dasar angka penjualan. */
-    private const SIAP = ['siap', 'ok', 'kirim', 'lunas'];
+    private const SIAP = ['siap', 'ok', 'kirim', 'lunas', 'dilewati'];
 
     public function __invoke(Gudang $gudang, Ringkasan $ringkasan): Response
     {
@@ -30,8 +30,10 @@ class DashboardController extends Controller
         $harga = array_column($d['produk'], 'hargaSetor', 'id');
         $modal = array_column($d['produk'], 'hargaModal', 'id');
 
-        $siapDitagih = array_sum(array_map(fn ($t) => $t['rekap']['total'], $siap));
-        $siapLalu = array_sum(array_map(fn ($tid) => $d['tagihan'][$tid.'|'.$lalu]['total'] ?? 0, array_keys($siap)));
+        // Toko yang dilewati tetap dihitung penjualannya, tapi tidak masuk angka siap ditagih.
+        $ditagih = array_filter($siap, fn ($t) => $t['status'] !== 'dilewati');
+        $siapDitagih = array_sum(array_map(fn ($t) => $t['rekap']['total'], $ditagih));
+        $siapLalu = array_sum(array_map(fn ($tid) => $d['tagihan'][$tid.'|'.$lalu]['total'] ?? 0, array_keys($ditagih)));
         $terbuka = $ringkasan->tagihanTerbuka();
         $telat = array_values(array_filter($terbuka, fn ($t) => $t['keadaan'] === 'telat'));
         // Kepala Beranda: hanya tagihan yang masih menunggu persetujuan (status siap), bukan yang sudah disetujui atau dikirim.
@@ -77,7 +79,7 @@ class DashboardController extends Controller
             'periode' => ['kode' => $periode, 'nama' => Siklus::namaBulan($periode)],
             'ringkasan' => [
                 'siapDitagih' => $siapDitagih,
-                'tokoSiap' => count($siap),
+                'tokoSiap' => count($ditagih),
                 'perubahanPersen' => $siapLalu ? (int) round(($siapDitagih - $siapLalu) / $siapLalu * 100) : 0,
                 'terjualPcs' => $totalTerjual,
                 'untung' => array_sum(array_filter(array_column($perProduk, 'untung'), fn ($u) => $u !== null)),

@@ -130,6 +130,7 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
                     buat_draf_invoice: 'Membuat draf tagihan…',
                     ajukan_persetujuan: `Mengajukan tagihan ke ${panggil}…`,
                     hitung_rekomendasi: 'Menghitung usulan kiriman tiap toko…',
+                    rincian_toko: 'Melihat angka per toko…',
                     ringkas: 'Menulis ringkasan…',
                 }[l.tool] ?? 'Bekerja…'
             );
@@ -137,6 +138,8 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
         if (!selesai) return 'Siap bekerja.';
         if (tugas.jenis === 'umum') return tugas.hasil;
         if (tugas.jenis === 'rekomendasi') return `Selesai. Usulan kiriman ${namaBulanDepan(tugas.periode)} siap ${panggil} periksa.`;
+        // Tidak ada draf yang dibuat sejak awal (misalnya toko yang diminta belum lapor): tampilkan alasannya.
+        if (!serah.draf && tugas.langkah.findLast((l) => l.tool === 'buat_draf_invoice')?.output?.dibuat === 0) return tugas.hasil;
         return serah.draf ? `Selesai. ${serah.draf} tagihan menunggu keputusan ${panggil}.` : 'Selesai. Semua tagihan sudah diputuskan.';
     })();
     const keadaanBot = gagal ? 'warn' : running ? 'work' : selesai && (serah.draf === 0 || tugas.jenis !== 'tagih') ? 'happy' : selesai ? 'wait' : 'idle';
@@ -150,7 +153,7 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
         agErr,
         cur,
         lane: lanes,
-        st: toko.map((x) => (x.tolak ? 'tolak' : '')),
+        st: toko.map((x) => (x.tolak ? 'tolak' : x.luar ? 'luar' : '')),
         n: toko.map((x) => x.nama),
         shop: WARUNG,
         bub:
@@ -480,6 +483,19 @@ function Karya({ l }) {
                     </span>
                 </div>
             );
+        case 'rincian_toko': {
+            const atas = (o.rincian ?? []).filter((r) => r.total != null).slice(0, 3);
+            return atas.length > 1 ? (
+                <div className="art">
+                    {atas.map((r) => (
+                        <span key={r.toko}>
+                            <b>{rupiah(r.total)}</b>
+                            {r.toko}
+                        </span>
+                    ))}
+                </div>
+            ) : null;
+        }
         case 'hitung_rekomendasi':
             return (
                 <div className="art">

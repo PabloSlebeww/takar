@@ -24,6 +24,7 @@ const IKON_AKSI = {
     'tagihan.draf': 'file-text',
     'tagihan.hitung': 'file-text',
     'tagihan.tahan': 'triangle-alert',
+    'tagihan.tarik': 'undo-2',
     'laporan.konfirmasi': 'clipboard-check',
     'laporan.ubah': 'pencil',
     'kiriman.catat': 'motorbike',

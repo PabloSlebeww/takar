@@ -5,6 +5,7 @@ import { Link, router } from '@inertiajs/react';
 
 export const STATUS_TEKS = {
     siap: 'sudah lapor, draf tagihan siap',
+    dilewati: 'sudah lapor, belum dibuatkan tagihan',
     belum_lapor: 'belum lapor sisa',
     janggal: 'selisih janggal, tagihan ditahan',
 };

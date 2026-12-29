@@ -69,6 +69,32 @@ class AlatAgenTest extends TestCase
         }
     }
 
+    public function test_rincian_toko_urut_dan_jumlahnya_sama_dengan_rekap(): void
+    {
+        $r = AlatAgen::jalankan('rincian_toko', $this->d, ['periode' => '2026-12'])['output']['rincian'];
+        $total = array_filter(array_column($r, 'total'), fn ($v) => $v !== null);
+        $urut = $total;
+        rsort($urut);
+
+        $this->assertCount(15, $r);
+        $this->assertSame($urut, array_values($total));
+        $this->assertSame([412, 5038000], [array_sum(array_column($r, 'terjual')), array_sum($total)]);
+        $this->assertNull(collect($r)->firstWhere('toko', 'Warung Bu Sari')['terjual']);
+        $this->assertArrayNotHasKey('produk', $r[0]);
+
+        $satu = AlatAgen::jalankan('rincian_toko', $this->d, ['periode' => '2026-12', 'toko' => 'Kantin SMPN 3'])['output']['rincian'];
+        $this->assertCount(1, $satu);
+        $this->assertSame($satu[0]['terjual'], array_sum(array_column($satu[0]['produk'], 'terjual')));
+    }
+
+    public function test_usulan_kiriman_bisa_untuk_satu_toko(): void
+    {
+        $h = AlatAgen::jalankan('hitung_rekomendasi', $this->d, ['periode' => '2027-01', 'toko' => ['Kantin SMPN 3']]);
+
+        $this->assertSame([1, 'Kantin SMPN 3'], [$h['output']['toko'], $h['output']['rincian'][0]['toko']]);
+        $this->assertSame($h['output']['pcs'], $h['output']['rincian'][0]['usul']);
+    }
+
     public function test_skema_tools_untuk_model(): void
     {
         $skema = AlatAgen::skema();
@@ -78,7 +104,8 @@ class AlatAgenTest extends TestCase
             $this->assertSame('function', $s['type']);
             $wajib = $s['function']['name'] === 'ringkas' ? ['kalimat'] : ['periode'];
             $this->assertSame($wajib, $s['function']['parameters']['required']);
-            $this->assertSame($wajib, array_keys($s['function']['parameters']['properties']));
+            $pilihan = in_array($s['function']['name'], ['hitung_rekap', 'cek_selisih', 'buat_draf_invoice', 'hitung_rekomendasi', 'rincian_toko'], true) ? ['toko', 'kecuali'] : [];
+            $this->assertSame([...$wajib, ...$pilihan], array_keys($s['function']['parameters']['properties']));
         }
     }
 

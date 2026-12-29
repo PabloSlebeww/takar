@@ -54,14 +54,29 @@ final class AgenTakar
      * Kalimat hasil tugas rekap dan tagih: jumlah draf, toko yang ditahan karena selisih janggal, dan toko yang
      * belum lapor (dihitung dari data, bukan dari model).
      */
-    public static function kalimatTagih(array $d, string $periode, int $dibuat): string
+    public static function kalimatTagih(array $d, string $periode, int $dibuat, ?array $cakupan = null): string
     {
-        $panggil = Ringkasan::panggil($d['pengaturan'] ?? []);
+        return $dibuat.' tagihan '.Siklus::namaBulan($periode).' siap '.Ringkasan::panggil($d['pengaturan'] ?? []).' periksa.'.self::catatanTagih($d, $periode, $cakupan);
+    }
+
+    /**
+     * Toko yang tidak ditagih dan sebabnya, diawali spasi (kosong bila tidak ada).
+     *
+     * @param  ?array  $cakupan  hasil AlatAgen::cakupan(); null = semua toko
+     */
+    public static function catatanTagih(array $d, string $periode, ?array $cakupan = null): string
+    {
         $nama = fn (int $id) => $d['toko'][$id]['nama'] ?? 'Toko #'.$id;
         $rekap = Siklus::rekap($d, $periode);
+        if ($cakupan !== null) {
+            $rekap = array_intersect_key($rekap, array_flip($cakupan['ids']));
+        }
         $janggal = array_map($nama, array_keys(array_filter($rekap, fn ($r) => $r['status'] === 'janggal')));
         $belum = array_map($nama, array_keys(array_filter($rekap, fn ($r) => in_array($r['status'], ['belum_lapor', 'data_kurang'], true))));
         $catatan = [];
+        if ($cakupan['kecuali'] ?? []) {
+            $catatan[] = implode(', ', array_map($nama, $cakupan['kecuali'])).' saya lewati sesuai perintah';
+        }
         if ($janggal) {
             $catatan[] = implode(', ', $janggal).' saya tahan karena sisa + retur melebihi stok';
         }
@@ -69,6 +84,6 @@ final class AgenTakar
             $catatan[] = implode(' dan ', $belum).' belum lapor sisa, jadi belum ditagih';
         }
 
-        return $dibuat.' tagihan '.Siklus::namaBulan($periode).' siap '.$panggil.' periksa.'.($catatan ? ' '.ucfirst(implode('. ', $catatan)).'.' : '');
+        return $catatan ? ' '.ucfirst(implode('. ', $catatan)).'.' : '';
     }
 }

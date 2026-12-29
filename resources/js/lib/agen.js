@@ -16,6 +16,7 @@ export const IKON_ALAT = {
     buat_draf_invoice: 'receipt-text',
     ajukan_persetujuan: 'stamp',
     hitung_rekomendasi: 'truck',
+    rincian_toko: 'store',
     ringkas: 'message-square-text',
 };
 
@@ -28,5 +29,6 @@ export const LABEL_ALAT = {
     buat_draf_invoice: 'Buat draf tagihan',
     ajukan_persetujuan: 'Minta persetujuan',
     hitung_rekomendasi: 'Hitung usulan',
+    rincian_toko: 'Lihat rincian toko',
     ringkas: 'Tulis ringkasan',
 };

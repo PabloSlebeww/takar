@@ -22,9 +22,12 @@ final class Ringkasan
         $periode ??= $this->periode();
         $d = $this->gudang->semua();
         $hasil = [];
+        $adaTagihan = in_array($periode, array_column($d['tagihan'], 'periode'), true);
         foreach (Siklus::rekap($d, $periode) as $tid => $r) {
             $t = $d['tagihan'][$tid.'|'.$periode] ?? null;
-            $hasil[$tid] = ['rekap' => $r, 'tagihan' => $t, 'status' => Siklus::statusLayar($r, $t)];
+            $status = Siklus::statusLayar($r, $t);
+            // Toko lain sudah ditagih, yang ini tidak punya draf (misalnya dikecualikan dari perintah agen): tidak ada yang bisa disetujui.
+            $hasil[$tid] = ['rekap' => $r, 'tagihan' => $t, 'status' => $status === 'siap' && $t === null && $adaTagihan ? 'dilewati' : $status];
         }
 
         return $hasil;

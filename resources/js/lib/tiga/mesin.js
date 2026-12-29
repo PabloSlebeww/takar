@@ -226,7 +226,7 @@ A.sync=function(){if(act!==A)return;const first=!snap;snap=A.ambil();const {runn
   WG.forEach((o,i)=>{const hid=i>=n.length;if(o.hid!==hid){o.hid=hid;upd(i);R.shadowMap.needsUpdate=true}pins[i].hidden=hid;if(hid)return;const k=laneKey(lane[i],st[i]);
     if(o.c!=k){if(!first&&running&&k!='w')ring(i,RING[k]);paint(i,k,first?-1:running?0:botP.distanceTo(o.g.position)*10)}
     const p=pins[i],cl='kp l'+lane[i]+(st[i]=='tolak'?' rj':'')+(snap.agErr>=0&&cur==i?' er':'')+(cur==i?' vis':'');if(p.className!=cl)p.className=cl;if(!p.firstChild)p.innerHTML=snap.shop;
-    p.dataset.tip=`${n[i]} · ${['belum dicek','siap ditagih','perlu dicek','belum lapor'][lane[i]]}`});
+    p.dataset.tip=`${n[i]} · ${st[i]=='luar'?'di luar perintah':['belum dicek','siap ditagih','perlu dicek','belum lapor'][lane[i]]}`});
   if(bub){if(bub.k!=kbKey){kbKey=bub.k;kbI=cur;kb.classList.remove('on');kb.innerHTML=bub.h;kb.className='kbub '+bub.t;kbW=kb.offsetWidth;kbH=kb.offsetHeight;TF.delete(kb);place();kb.classList.add('on')}}
   else if(kbKey){kbKey='';kb.classList.remove('on')}
   dirty=true;go()};

@@ -686,7 +686,8 @@ final class Gudang
     /**
      * buat_draf_invoice sungguhan. Data dibaca ulang di dalam transaksi yang mengunci akun; tagihan yang sudah
      * disetujui, terkirim, atau lunas dilewati, begitu juga yang ditolak pemilik sejak tugas ini dimulai
-     * (penolakan yang lebih lama boleh dibuatkan draf baru, seperti rekap ulang).
+     * (penolakan yang lebih lama boleh dibuatkan draf baru, seperti rekap ulang). Draf lama milik toko yang dikecualikan
+     * pemilik ditarik, supaya tidak ikut disetujui; tagihannya bisa dibuat lagi kapan saja.
      *
      * @return array langkah AlatAgen dengan angka yang benar-benar ditulis
      *
@@ -698,17 +699,25 @@ final class Gudang
             $this->tugasMasihJalan($nomor);
             $periode = AlatAgen::periode($argumen);
             $d = $this->muat();
+            $cakupan = AlatAgen::cakupan($d, $argumen);
+            $boleh = $cakupan['ids'] ?? array_keys($d['toko']);
             $mulai = (string) DB::table('agent_tasks')->where('user_id', $this->uid())->where('nomor', $nomor)->value('mulai_at');
             $ditahan = array_values(array_map(fn ($t) => $t['tokoId'], array_filter($d['tagihan'],
-                fn ($t) => $t['periode'] === $periode && $t['status'] === 'rejected' && (string) $t['diputuskan'] >= $mulai)));
-            $hasil = Siklus::buatDrafTagihan($d, $periode, $nomor, $this->sekarang(), array_values(array_diff(array_keys($d['toko']), $ditahan)));
+                fn ($t) => $t['periode'] === $periode && $t['status'] === 'rejected' && (string) $t['diputuskan'] >= $mulai && in_array($t['tokoId'], $boleh, true))));
+            $hasil = Siklus::buatDrafTagihan($d, $periode, $nomor, $this->sekarang(), array_values(array_diff($boleh, $ditahan)));
+            $ditarik = array_values(array_filter($cakupan['kecuali'] ?? [], fn ($tid) => ($d['tagihan'][$tid.'|'.$periode]['status'] ?? null) === 'draft'));
+            $hasil['dihapus'] = [...$hasil['dihapus'], ...$ditarik];
             $this->terapkanDraf($periode, $hasil);
+            if ($ditarik) {
+                $this->catat('agen', 'tagihan.tarik', 'Menarik draf tagihan '.Siklus::namaBulan($periode).' '.implode(', ', array_map(fn ($tid) => $d['toko'][$tid]['nama'], $ditarik)).' sesuai perintah',
+                    ['jenis' => 'tugas', 'id' => $nomor, 'label' => 'Tugas #'.$nomor], [], null, $nomor);
+            }
             if ($hasil['dibuat']) {
                 $this->catat('agen', 'tagihan.draf', 'Membuat '.count($hasil['dibuat']).' draf tagihan '.Siklus::namaBulan($periode).', menunggu persetujuan',
                     ['jenis' => 'tugas', 'id' => $nomor, 'label' => 'Tugas #'.$nomor], [], null, $nomor);
             }
 
-            return AlatAgen::ringkasDraf($d, $periode, $hasil, count($ditahan));
+            return AlatAgen::ringkasDraf($d, $periode, $hasil, count($ditahan), $cakupan);
         });
     }
 

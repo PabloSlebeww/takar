@@ -10,8 +10,8 @@ import NotaTagihan, { useCetakNota } from '@/Components/Takar/NotaTagihan';
 import AgentMascot from '@/Components/Takar/AgentMascot';
 import { geraknyaDikurangi, rupiah, usePanggil } from '@/lib/format';
 
-const GRUP = { janggal: 0, belum_lapor: 0, siap: 1, ok: 2, kirim: 2, lunas: 2, tolak: 2 };
-const NAMA_GRUP = ['Perlu dicek dulu', 'Siap disetujui', 'Sudah diputuskan'];
+const GRUP = { janggal: 0, belum_lapor: 0, siap: 1, ok: 2, kirim: 2, lunas: 2, tolak: 2, dilewati: 3 };
+const NAMA_GRUP = ['Perlu dicek dulu', 'Siap disetujui', 'Sudah diputuskan', 'Belum dibuatkan tagihan'];
 const STEMPEL = { ok: 'ok', kirim: 'kirim', lunas: 'lunas', tolak: 'tolak' };
 const ALASAN = [
     { q: 'Jumlah tidak cocok dengan catatan saya', ikon: 'scale', b: 'Jumlah tidak cocok', s: 'Angka di nota beda dengan catatan pengiriman' },
@@ -165,6 +165,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
         const sub = {
             janggal: 'Selisih janggal',
             belum_lapor: 'Belum lapor',
+            dilewati: 'Tidak ikut ditagih',
             tolak: `Ditolak: ${t.tagihan?.alasanTolak ?? ''}`,
             ok: 'Disetujui, belum dikirim',
             kirim: 'Terkirim lewat WA',
@@ -269,7 +270,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                             {daftar.length === 0 ? (
                                 <p className="emp2 mt-2.5">Tidak ada tagihan di sini.</p>
                             ) : tab === 'semua' ? (
-                                [0, 1, 2].map((g) => {
+                                [0, 1, 2, 3].map((g) => {
                                     const r = daftar.filter((t) => GRUP[t.status] === g);
                                     return r.length ? (
                                         <div key={g} className={`grp g${g}`}>
@@ -339,6 +340,12 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                                             Perbaiki laporan
                                         </Link>
                                     </>
+                                )}
+                                {x.status === 'dilewati' && (
+                                    <button type="button" className="btn w grow" onClick={() => router.post(route('agen.store'), { instruksi: `Tagih ${x.nama} saja bulan ${periode.nama}` })}>
+                                        <Ikon nama="play" />
+                                        Minta agen menagih toko ini
+                                    </button>
                                 )}
                                 {x.status === 'belum_lapor' && (
                                     <>
@@ -456,6 +463,12 @@ function Meja({ x, toko, periode, berikutnya, geser, jatuh }) {
                                     Sisa + retur {x.lapor} pcs, padahal stok awal + kirim cuma {x.stok} pcs.
                                     <br />
                                     Perbaiki laporannya, drafnya dihitung ulang otomatis.
+                                </span>
+                            ) : x.status === 'dilewati' ? (
+                                <span>
+                                    Laporan sisanya sudah masuk.
+                                    <br />
+                                    Toko ini belum dibuatkan tagihan.
                                 </span>
                             ) : (
                                 <span>

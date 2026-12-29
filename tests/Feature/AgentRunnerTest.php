@@ -81,7 +81,7 @@ class AgentRunnerTest extends TestCase
         $this->assertStringContainsString('Ibu', $sistem);
         $this->assertSame(['role' => 'user', 'content' => 'Berapa toko yang dikirimi bulan Desember?'], $kirim[0]['messages'][1]);
         $this->assertSame(['type' => 'disabled'], $kirim[0]['thinking']);
-        $this->assertCount(8, $kirim[0]['tools']);
+        $this->assertCount(9, $kirim[0]['tools']);
         // Pesan assistant masuk riwayat utuh (termasuk reasoning_content), lalu hasil tool untuk id yang sama.
         $this->assertSame('cek kiriman dulu', $kirim[1]['messages'][2]['reasoning_content']);
         $this->assertSame(['role' => 'tool', 'tool_call_id' => $kirim[1]['messages'][2]['tool_calls'][0]['id']], array_intersect_key($kirim[1]['messages'][3], ['role' => 1, 'tool_call_id' => 1]));
@@ -110,6 +110,109 @@ class AgentRunnerTest extends TestCase
         $this->assertSame(['selesai', 'umum', '2026-12', 'Total Desember Rp 5.038.000 dari 12 toko.'], [$t->status, $t->jenis, $t->periode, $t->hasil]);
         // Pilihan "Rekap dan tagih Desember" tetap menunjuk tugas tagih #24, bukan pertanyaan ini.
         $this->get(route('agen.index'))->assertInertia(fn ($page) => $page->where('pilihan.tagih.0.tugas.id', 24));
+    }
+
+    /** Jalur tagih dengan argumen toko/kecuali di tool yang mendukungnya. */
+    private static function jalurPilih(array $pilih): array
+    {
+        return array_map(fn ($t) => self::tool($t, ['periode' => '2026-12'] + (in_array($t, ['hitung_rekap', 'cek_selisih', 'buat_draf_invoice'], true) ? $pilih : [])),
+            ['ambil_pengiriman', 'ambil_laporan_sisa', 'hitung_rekap', 'cek_selisih', 'buat_draf_invoice', 'ajukan_persetujuan']);
+    }
+
+    private function idToko(string $nama): int
+    {
+        return (int) DB::table('stores')->where('user_id', $this->uid)->where('nama', $nama)->value('id');
+    }
+
+    public function test_toko_yang_dikecualikan_tidak_ditagih_dan_draf_lamanya_ditarik(): void
+    {
+        $smpn = $this->idToko('Kantin SMPN 3');
+        $this->assertSame('draft', $this->tagihan('2026-12')[$smpn]->status); // draf dari tugas sebelumnya
+        $this->palsuAgen(self::jalurPilih(['kecuali' => ['Kantin SMPN 3']]));
+        $this->mulai('Rekap dan tagih bulan Desember, tapi jangan tagih Kantin SMPN 3');
+
+        $t = $this->tugas();
+        $this->assertSame(['menunggu', null], [$t->status, $t->galat]);
+        $this->assertStringStartsWith('11 tagihan Desember siap Ibu periksa. Kantin SMPN 3 saya lewati sesuai perintah.', $t->hasil);
+        $des = $this->tagihan('2026-12');
+        $this->assertArrayNotHasKey($smpn, $des);
+        $this->assertCount(11, array_filter($des, fn ($v) => $v->status === 'draft'));
+        $this->assertTrue(DB::table('audit_logs')->where('agent_task_id', $t->id)->where('aksi', 'tagihan.tarik')->exists());
+
+        $this->get(route('agen.show', 25))->assertInertia(fn ($page) => $page->where('serah.draf', 11)->where('legenda.0', 'Di luar perintah')
+            ->where('toko', fn ($toko) => collect($toko)->where('luar', true)->pluck('id')->all() === [$smpn]));
+        // Toko siap tanpa draf tidak bisa dicentang atau dihitung menunggu persetujuan.
+        $this->get(route('persetujuan.index'))->assertInertia(fn ($page) => $page->where('aplikasi.badge.persetujuan', 11)
+            ->where('toko', fn ($toko) => collect($toko)->firstWhere('id', $smpn)['status'] === 'dilewati' && collect($toko)->where('status', 'siap')->every(fn ($x) => $x['tagihan'] !== null)));
+        $this->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('ringkasan.tokoSiap', 11)->where('ringkasan.tokoMenunggu', 11)->where('ringkasan.terjualPcs', 412));
+    }
+
+    public function test_tagihan_yang_sudah_disetujui_tidak_ditarik_oleh_pengecualian(): void
+    {
+        $smpn = $this->idToko('Kantin SMPN 3');
+        DB::table('invoices')->where('user_id', $this->uid)->where('periode', '2026-12')->where('store_id', $smpn)->update(['status' => 'approved']);
+        $this->palsuAgen(self::jalurPilih(['kecuali' => ['smpn 3']]));
+        $this->mulai('Tagih Desember kecuali SMPN 3');
+
+        $this->assertSame('approved', $this->tagihan('2026-12')[$smpn]->status);
+        $this->assertSame('menunggu', $this->tugas()->status);
+    }
+
+    public function test_hanya_toko_yang_diminta_dibuatkan_draf(): void
+    {
+        $smpn = $this->idToko('Kantin SMPN 3');
+        $lama = array_map(fn ($v) => $v->agent_task_id, $this->tagihan('2026-12'));
+        $this->palsuAgen(self::jalurPilih(['toko' => ['Kantin SMPN 3']]));
+        $this->mulai('Tagih Kantin SMPN 3 saja bulan Desember');
+
+        $t = $this->tugas();
+        $this->assertSame('1 tagihan Desember siap Ibu periksa.', $t->hasil);
+        // Draf toko lain tidak disentuh.
+        $this->assertSame([$smpn => $t->id] + $lama, array_map(fn ($v) => $v->agent_task_id, $this->tagihan('2026-12')) + []);
+    }
+
+    public function test_toko_yang_diminta_belum_lapor_dijelaskan(): void
+    {
+        $this->palsuAgen(self::jalurPilih(['toko' => ['Bu Sari']]));
+        $this->mulai('Tagih Bu Sari saja bulan Desember');
+
+        $this->assertSame(['selesai', 'Tidak ada tagihan Desember yang perlu diputuskan lagi. Warung Bu Sari belum lapor sisa, jadi belum ditagih.'], [$this->tugas()->status, $this->tugas()->hasil]);
+    }
+
+    public function test_pilihan_toko_yang_hilang_atau_salah_menghentikan_agen_tanpa_menulis_draf(): void
+    {
+        $sebelum = $this->tagihan('2026-12');
+        $beda = self::jalurPilih(['kecuali' => ['Kantin SMPN 3']]);
+        $beda[4] = self::tool('buat_draf_invoice', ['periode' => '2026-12']);
+        $kasus = [
+            ['Tagih Desember, jangan tagih kantin smpn 3', self::jalurTagih('2026-12'), 'Perintah menyebut Kantin SMPN 3'],
+            ['Tagih Desember kecuali kantin sekolah itu', $beda, 'berbeda dari yang dihitung'],
+            ['Tagih Desember kecuali Toko Antah', self::jalurPilih(['kecuali' => ['Toko Antah']]), 'tidak ditemukan'],
+            ['Tagih Desember kecuali Kantin', self::jalurPilih(['kecuali' => ['Kantin']]), 'cocok dengan'],
+        ];
+        // Satu Http::fake untuk semua kasus: tiap kasus berhenti sebelum jalurnya habis.
+        $antre = [];
+        config(['takar.llm.key' => 'kunci-uji']);
+        Http::fake(['*/chat/completions' => function () use (&$antre) {
+            return Http::response(array_shift($antre));
+        }]);
+        foreach ($kasus as $i => [$perintah, $jalur, $pesan]) {
+            $antre = $jalur;
+            $this->post(route('agen.store'), ['instruksi' => $perintah]);
+            $t = $this->tugas(25 + $i);
+            $this->assertSame('gagal', $t->status, $perintah);
+            $this->assertStringContainsString($pesan, $t->galat);
+        }
+        $this->assertEquals($sebelum, $this->tagihan('2026-12'));
+    }
+
+    public function test_pertanyaan_per_toko_memakai_rincian(): void
+    {
+        $this->palsuAgen([self::tool('rincian_toko', ['periode' => '2026-12']), self::tool('ringkas', ['kalimat' => 'Kantin Kampus Itenas paling laris.'])]);
+        $this->mulai('Toko mana yang penjualannya paling tinggi bulan Desember?');
+
+        $this->assertSame(['selesai', 'umum'], [$this->tugas()->status, $this->tugas()->jenis]);
+        $this->get(route('agen.show', 25))->assertInertia(fn ($page) => $page->has('tugas.langkah.0.output.rincian', 15));
     }
 
     public function test_tanpa_draf_baru_tugas_tagih_selesai_dengan_kalimat_jujur(): void
