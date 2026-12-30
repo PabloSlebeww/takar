@@ -119,8 +119,8 @@ const sky=(a,b)=>qtex(4,64,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.a
  const lf=new THREE.IcosahedronGeometry(.5,0),lm=mat(0xA9BCA3,.85,{flatShading:true});[[0,1,0,1],[.32,1.35,.1,.7],[-.3,1.25,-.05,.75]].forEach(([a,b,c,s])=>{const l=new THREE.Mesh(lf,lm);l.position.set(x1-1.3+a,y0+b,ZB+.7+c);l.scale.setScalar(s);l.castShadow=true;KS.add(l)})}
 /* papan tulis: daftar kerja bulan ini. "Muat ke motor" tercentang saat draf dibuat */
 const FONT=getComputedStyle(document.body).fontFamily,bdC=document.createElement('canvas');bdC.width=512;bdC.height=304;
-const bdT=new THREE.CanvasTexture(bdC);bdT.colorSpace=THREE.SRGBColorSpace;bdT.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());let bdDone=null;
-function bdDraw(done){bdDone=done;const x=bdC.getContext('2d');x.fillStyle='#FBFBFD';x.fillRect(0,0,512,304);x.fillStyle='#111214';x.font=`700 40px ${FONT}`;x.fillText('Kiriman Januari',32,64);
+const bdT=new THREE.CanvasTexture(bdC);bdT.colorSpace=THREE.SRGBColorSpace;bdT.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());let bdDone=null,bdBulan='';
+function bdDraw(done){bdDone=done;const x=bdC.getContext('2d');x.fillStyle='#FBFBFD';x.fillRect(0,0,512,304);x.fillStyle='#111214';x.font=`700 40px ${FONT}`;x.fillText(`Kiriman ${bdBulan}`.trim(),32,64);
   x.font=`600 27px ${FONT}`;['Hitung usulan','Kemas peti','Muat ke motor'].forEach((s,k)=>{const y=130+k*54,on=k<2||done;x.lineWidth=3.5;x.strokeStyle=on?'#2F5BEA':'#A3A8B3';x.beginPath();x.roundRect?x.roundRect(32,y-25,28,28,6):x.rect(32,y-25,28,28);x.stroke();
     if(on){x.beginPath();x.moveTo(39,y-11);x.lineTo(45,y-5);x.lineTo(54,y-18);x.stroke()}x.fillStyle=on?'#111214':'#737882';x.fillText(s,76,y)});bdT.needsUpdate=true}
 bdDraw(false);
@@ -329,7 +329,7 @@ function kApply(mode){const sn=K.snap,now=performance.now(),I=mode=='inst',IN=mo
     else{const up=c.pose.t===1,dl=up?(nPrev-1-c.lk)*90:0;st(c.pose,0,620,dl,eIO);st(c.lid,0,260,up?dl+560:0)}
     st(c.sel,tb&&i===sn.sel&&!load?1:0,240)});
   st(hlT,done?1:0,500,done?420+loadL.length*120+320:0);
-  if(ok&&done!==bdDone)bdDraw(done);
+  if(ok&&(done!==bdDone||sn.tujuan!==bdBulan)){bdBulan=sn.tujuan;bdDraw(done)}
   K.wasDone=done}
 /* label peti (tanda gantung): tombol untuk memilih toko; peti tanpa laporan hanya keterangan */
 function kTags(){const sn=K.snap,ok=!!sn&&sn.state=='ok';
@@ -340,7 +340,7 @@ function kTags(){const sn=K.snap,ok=!!sn&&sn.state=='ok';
     const cl='kpk'+(wt?' wait':it.kind=='stop'?' stop':'')+(sel?' sel':'')+(e.classList.contains('off')?' off':'');if(e.className!=cl)e.className=cl;
     const nm=sel?it.name:'',tx=wt?'?':it.kind=='stop'?'Berhenti':String(it.q);
     if(e.firstChild.textContent!=nm){e.firstChild.textContent=nm;e._w=0}e.firstChild.hidden=!sel;if(e.lastChild.textContent!=tx){e.lastChild.textContent=tx;e._w=0}
-    const lb=wt?`${it.name}: belum bisa dihitung, laporannya belum ada atau ditahan`:it.kind=='stop'?`${it.name}: berhenti titip, peti kosong`:`${it.name}: ${it.q} pcs Januari, Desember ${it.des} pcs`;
+    const lb=wt?`${it.name}: belum bisa dihitung, laporannya belum ada atau ditahan`:it.kind=='stop'?`${it.name}: berhenti titip, peti kosong`:`${it.name}: ${it.q} pcs ${sn.tujuan}, ${sn.sumber} ${it.des} pcs`;
     if(e.dataset.tip!=lb){e.dataset.tip=lb;if(!wt)e.setAttribute('aria-label',lb+'. Pilih untuk melihat detail toko.')}
     if(!wt&&e.getAttribute('aria-pressed')!=String(sel))e.setAttribute('aria-pressed',sel);
     e.style.zIndex=sel?400:100+Math.round(c.sx+c.sz+40)});

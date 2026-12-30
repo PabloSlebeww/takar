@@ -136,7 +136,7 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
     });
     const selI = Math.max(0, items.findIndex((x) => x.id === aktif?.t.id));
     const snap = useRef(null);
-    snap.current = { state: 'ok', items, sel: selI, done: dibuat, total: items.reduce((a, x) => a + x.q, 0) };
+    snap.current = { state: 'ok', items, sel: selI, done: dibuat, total: items.reduce((a, x) => a + x.q, 0), sumber: periode.sumber, tujuan: periode.tujuan };
     const pilihRef = useRef(null);
     pilihRef.current = (i) => items[i] && items[i].kind !== 'wait' && pilihToko(items[i].id);
 
