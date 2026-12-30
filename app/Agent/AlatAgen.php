@@ -291,8 +291,8 @@ final class AlatAgen
         $janggal = array_filter($berisi, fn ($r) => $r['status'] === 'janggal');
 
         return self::hasil('Memeriksa selisih', ['periode' => $periode],
-            ['janggal' => array_values(array_map(fn ($r) => ['toko' => $nama($r['tokoId']), 'lapor' => $r['lapor'], 'stok' => $r['stok']], $janggal)), 'belumLapor' => count(self::belum($berisi))],
-            $janggal ? count($janggal).' toko ditahan: '.implode(', ', array_map(fn ($r) => $nama($r['tokoId']).' (sisa + retur '.$r['lapor'].', stok '.$r['stok'].')', $janggal)).'.' : 'Tidak ada selisih janggal.');
+            ['janggal' => array_values(array_map(fn ($r) => ['toko' => $nama($r['tokoId']), 'produk' => $r['selisih']['produk'], 'lapor' => $r['selisih']['lapor'], 'stok' => $r['selisih']['stok']], $janggal)), 'belumLapor' => count(self::belum($berisi))],
+            $janggal ? count($janggal).' toko ditahan: '.implode(', ', array_map(fn ($r) => $nama($r['tokoId']).' ('.$r['selisih']['produk'].' produk: sisa + retur '.$r['selisih']['lapor'].', stok '.$r['selisih']['stok'].')', $janggal)).'.' : 'Tidak ada selisih janggal.');
     }
 
     /**

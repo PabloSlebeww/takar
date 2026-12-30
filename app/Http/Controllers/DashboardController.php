@@ -148,7 +148,7 @@ class DashboardController extends Controller
         foreach ($toko as $tid => $t) {
             if ($t['status'] === 'janggal') {
                 $tugas[] = ['id' => 'janggal-'.$tid, 'jenis' => 'janggal', 'toko' => $ringkas($tid, 'janggal'), 'judul' => 'Periksa selisih', 'ikon' => 'scale',
-                    'keterangan' => 'Sisa + retur lebih '.($t['rekap']['lapor'] - $t['rekap']['stok']).' pcs dari stok', 'ikonKeterangan' => 'triangle-alert', 'label' => 'Tagihan ditahan',
+                    'keterangan' => 'Sisa + retur lebih '.$t['rekap']['selisih']['lebih'].' pcs dari stok', 'ikonKeterangan' => 'triangle-alert', 'label' => 'Tagihan ditahan',
                     'href' => route('persetujuan.index', ['toko' => $tid])];
             }
         }

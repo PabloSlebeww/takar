@@ -236,7 +236,7 @@ final class ContohData
 
     /**
      * Laporan sisa Kedai Mang Ujang Desember: sisa + retur 62 pcs, padahal stok awal + kirim 55 pcs.
-     * Tiga produk terjual negatif, jadi toko ini ditahan (selisih janggal).
+     * Tiga produk terjual negatif, jadi toko ini ditahan (selisih janggal): di tiga produk itu sisa + retur 37, stok 28.
      */
     public static function laporanJanggal(): array
     {

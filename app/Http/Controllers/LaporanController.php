@@ -93,7 +93,7 @@ class LaporanController extends Controller
                 'terjual' => $r['status'] === 'siap' ? $r['pcs'] : null,
                 'sisa' => $r['laporan'] ? array_sum(array_map(fn ($b) => $b['sisa'] ?? 0, $r['baris'])) : null,
                 'retur' => $r['laporan'] ? array_sum(array_map(fn ($b) => $b['retur'] ?? 0, $r['baris'])) : null,
-                'lebih' => $r['status'] === 'janggal' ? $r['lapor'] - $r['stok'] : null,
+                'lebih' => $r['selisih']['lebih'] ?? null,
                 'persen' => $r['status'] === 'siap' && $r['stok'] > 0 ? (int) round($r['pcs'] / $r['stok'] * 100) : null,
                 'item' => $item,
                 'sumber' => $r['laporan']['sumber'] ?? null,

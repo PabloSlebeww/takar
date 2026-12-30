@@ -54,13 +54,14 @@
                     "janggal": [
                         {
                             "toko": "Kedai Mang Ujang",
-                            "lapor": 62,
-                            "stok": 55
+                            "produk": 3,
+                            "lapor": 37,
+                            "stok": 28
                         }
                     ],
                     "belumLapor": 2
                 },
-                "ringkas": "1 toko ditahan: Kedai Mang Ujang (sisa + retur 62, stok 55)."
+                "ringkas": "1 toko ditahan: Kedai Mang Ujang (3 produk: sisa + retur 37, stok 28)."
             },
             {
                 "tool": "buat_draf_invoice",

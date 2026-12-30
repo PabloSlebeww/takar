@@ -161,11 +161,11 @@ class AgenController extends Controller
                     in_array($tid, $luar, true) => [0, 'n', 'Di luar perintah ini', null],
                     $r['status'] === 'siap' && ($tg['status'] ?? null) === 'rejected' => [2, 'w', 'Tagihan ditolak: '.($tg['alasanTolak'] ?? 'perlu dicek'), $ditolak],
                     $r['status'] === 'siap' => [1, 'k', 'Laku '.$r['pcs'].' pcs · '.Rupiah::tulis($r['total']), null],
-                    $r['status'] === 'janggal' => [2, 'w', 'Sisa + retur '.$r['lapor'].', padahal stok awal + kirim cuma '.$r['stok'], 'Selisih janggal, tagihan ditahan'],
+                    $r['status'] === 'janggal' => [2, 'w', $r['selisih']['produk'].' produk: sisa + retur '.$r['selisih']['lapor'].', padahal stok awal + kirim cuma '.$r['selisih']['stok'], 'Selisih janggal, tagihan ditahan'],
                     default => [3, 'n', 'Belum lapor, tidak ikut ditagih', 'Belum lapor, stok tidak dianggap 0'],
                 };
                 $toko[] = ['id' => $tid, 'nama' => $nama($tid), 'lane' => $lane, 'luar' => $lane === 0, 'tolak' => $alasan === $ditolak, 'nada' => $nada, 'teks' => $teks,
-                    'alasan' => $alasan, 'pcs' => $r['pcs'], 'total' => $r['total'], 'lapor' => $r['lapor'], 'stok' => $r['stok'], 'status' => $r['status']];
+                    'alasan' => $alasan, 'pcs' => $r['pcs'], 'total' => $r['total'], 'lapor' => $r['selisih']['lapor'] ?? 0, 'stok' => $r['selisih']['stok'] ?? 0, 'status' => $r['status']];
             }
         } elseif ($t['jenis'] === 'rekomendasi') {
             $sumber = Siklus::geser($t['periode'], -1);

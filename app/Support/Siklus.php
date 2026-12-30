@@ -109,6 +109,12 @@ final class Siklus
             default => 'siap',
         };
 
+        // Selisih janggal dihitung dari produk yang salah saja: produk lain yang laku tidak boleh menutupi kelebihannya.
+        $salah = $status === 'janggal' ? array_filter($baris, fn ($b) => $b['terjual'] !== null && $b['terjual'] < 0) : [];
+        $lapor = array_sum(array_map(fn ($b) => $b['sisa'] + $b['retur'], $salah));
+        $stok = array_sum(array_map(fn ($b) => $b['stokAwal'] + $b['kirim'], $salah));
+        $selisih = $salah === [] ? null : ['produk' => count($salah), 'lapor' => $lapor, 'stok' => $stok, 'lebih' => $lapor - $stok];
+
         $harga = array_column($d['produk'], 'hargaSetor', 'id');
         $siap = $status === 'siap';
 
@@ -118,7 +124,7 @@ final class Siklus
             'status' => $status,
             'baris' => $baris,
             'stok' => array_sum(array_map(fn ($b) => ($b['stokAwal'] ?? 0) + $b['kirim'], $baris)),
-            'lapor' => array_sum(array_map(fn ($b) => ($b['sisa'] ?? 0) + ($b['retur'] ?? 0), $baris)),
+            'selisih' => $selisih,
             'pcs' => $siap ? array_sum(array_column($baris, 'terjual')) : 0,
             'total' => $siap ? array_sum(array_map(fn ($b) => $b['terjual'] * ($harga[$b['produkId']] ?? 0), $baris)) : 0,
             'laporan' => $laporan,

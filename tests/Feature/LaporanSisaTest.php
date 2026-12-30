@@ -42,7 +42,7 @@ class LaporanSisaTest extends TestCase
 
                 return $x['status'] === 'janggal'
                     && $x['persen'] === null
-                    && $x['lebih'] === 7
+                    && $x['lebih'] === 9
                     && collect($x['item'])->filter(fn ($i) => $i['terjual'] < 0)->pluck('produkId')->all() === [3, 5, 6];
             }));
     }

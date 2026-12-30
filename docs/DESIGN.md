@@ -290,7 +290,7 @@ Hasil visual per langkah:
 - `ambil_pengiriman`: chip angka "84 kiriman · 1.460 pcs · 15 toko".
 - `ambil_laporan_sisa`: batang kemajuan 13/15.
 - `hitung_rekap`: rumus sebagai chip `stok awal + kirim − sisa − retur = terjual` (hasil hitam).
-- `cek_selisih`: kotak merah lembut membandingkan dua batang (sisa + retur 62 vs stok + kirim 55) + kalimat sebabnya.
+- `cek_selisih`: kotak merah lembut membandingkan dua batang (produk yang janggal saja: sisa + retur 37 vs stok + kirim 28) + kalimat sebabnya.
 - `buat_draf_invoice`: chip "12 draf · Rp 5.038.000 total".
 
 Langkah yang belum jalan **dirangkum jadi satu baris** "4 langkah lagi" + kode tool-nya (simpul putus-putus), bukan diulang "Menunggu langkah sebelumnya".
@@ -430,7 +430,7 @@ supaya mata langsung ke warung dan warnanya. Arah gaya: maket tanah liat yang te
     lalu **gelembung hasil** muncul di kiri atas pin (layar sempit: di bawah pin kalau akan tertutup panel; tidak pernah keluar tepi panggung) (nama toko 13/600 + satu baris hasil dengan titik warna) selama 0,85 dtk, warung berganti warna sambil melompat kecil
     dengan cincin memudar di tanah, lalu lanjut ke toko berikutnya. Pin toko yang dikunjungi membesar halus ke 1,25.
     Isi gelembung: toko normal "Laku 45 pcs · Rp 501.000" (titik kobalt), belum lapor "Belum lapor, tidak ikut ditagih" (titik putih bergaris),
-    janggal "Sisa + retur 62, padahal stok awal + kirim cuma 55" (merah). Total tur 22,5 dtk, seluruh tayangan 27,5 dtk (ambil data 0,85 + hitung 0,85 + tur + buat draf dan selesai 1,7).
+    janggal "3 produk: sisa + retur 37, padahal stok awal + kirim cuma 28" (merah). Total tur 22,5 dtk, seluruh tayangan 27,5 dtk (ambil data 0,85 + hitung 0,85 + tur + buat draf dan selesai 1,7).
     Maskot berhenti di kanan pin; kalau di kanan tidak muat (toko di tepi kanan layar sempit), di kirinya.
   - **Gelembung terikat ke tokonya:** saat maskot berangkat, gelembung lama memudar di tempatnya (tidak ikut berpindah), gelembung baru baru muncul setelah maskot tiba.
   - galat: berhenti di samping toko yang gagal dibaca, titik merah, gelembung merah "Laporan gagal dibaca". "Coba lagi" melanjutkan tur dari toko itu.

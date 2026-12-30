@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Support\AgenTakar;
 use App\Support\Gudang;
+use App\Support\Siklus;
+use Illuminate\Support\Carbon;
 use Tests\PakaiDataContoh;
 use Tests\PalsuAgen;
 use Tests\SegarkanDatabase;
@@ -159,6 +161,35 @@ class SiklusTagihanTest extends TestCase
         $this->get('/kiriman/berikutnya')->assertInertia(fn ($page) => $page
             ->where('drafAda', 3)
             ->where('toko', fn ($t) => collect($t)->firstWhere('id', 1)['draf'] !== null));
+    }
+
+    /** Draf usulan yang dibuat saat bulannya sudah berjalan bertanggal hari itu, bukan tanggal 1 yang sudah lewat. */
+    public function test_draf_usulan_tidak_langsung_lewat_tanggal(): void
+    {
+        $bulan = $this->get('/kiriman/berikutnya')->viewData('page')['props']['periode']['kode'];
+        foreach (['-01' => '-01', '-15' => '-15'] as $hari => $harap) {
+            $this->travelTo(Carbon::parse($bulan.$hari.' 09:00', 'Asia/Jakarta'));
+            $toko = $hari === '-01' ? 1 : 2;
+            $this->post('/kiriman/berikutnya', ['toko' => [$toko => [['produkId' => 1, 'qty' => 5]]]])->assertRedirect();
+            $draf = collect(Gudang::akunMasuk()->kiriman())->first(fn ($k) => $k['tokoId'] === $toko && $k['status'] === 'draf' && str_starts_with($k['tanggal'], $bulan));
+            $this->assertSame($bulan.$harap, $draf['tanggal']);
+        }
+    }
+
+    /** Satu produk janggal di toko yang produk lainnya laku banyak: kelebihannya dihitung dari produk itu saja, tidak pernah minus. */
+    public function test_selisih_janggal_dihitung_dari_produk_yang_salah(): void
+    {
+        $d = [
+            'produk' => [['id' => 1, 'hargaSetor' => 9000], ['id' => 2, 'hargaSetor' => 8000]],
+            'toko' => [1 => ['saldoAwal' => null]],
+            'kiriman' => [['tokoId' => 1, 'status' => 'dikirim', 'tanggal' => '2026-11-02', 'item' => [['produkId' => 1, 'qty' => 8], ['produkId' => 2, 'qty' => 21]]]],
+            'laporan' => ['1|2026-11' => ['item' => [1 => ['sisa' => 8, 'retur' => 2], 2 => ['sisa' => 0, 'retur' => 0]]]],
+        ];
+        $r = Siklus::rekapToko($d, 1, '2026-11');
+        $this->assertSame('janggal', $r['status']);
+        $this->assertSame(['produk' => 1, 'lapor' => 10, 'stok' => 8, 'lebih' => 2], $r['selisih']);
+        $d['laporan']['1|2026-11']['item'][1]['sisa'] = 6;
+        $this->assertNull(Siklus::rekapToko($d, 1, '2026-11')['selisih']);
     }
 
     public function test_pengaturan_validasi_dan_simpan(): void

@@ -156,7 +156,7 @@ final class Ringkasan
         $notif = [];
         foreach ($toko as $tid => $t) {
             if ($t['status'] === 'janggal') {
-                $notif[] = ['id' => 'janggal-'.$tid, 'judul' => $d['toko'][$tid]['nama'].': selisih janggal', 'waktu' => 'Sisa + retur '.$t['rekap']['lapor'].', stok '.$t['rekap']['stok'], 'status' => 'janggal', 'href' => route('persetujuan.index', ['toko' => $tid])];
+                $notif[] = ['id' => 'janggal-'.$tid, 'judul' => $d['toko'][$tid]['nama'].': selisih janggal', 'waktu' => $t['rekap']['selisih']['produk'].' produk: sisa + retur '.$t['rekap']['selisih']['lapor'].', stok '.$t['rekap']['selisih']['stok'], 'status' => 'janggal', 'href' => route('persetujuan.index', ['toko' => $tid])];
             }
         }
         $belum = array_keys(array_filter($toko, fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)));

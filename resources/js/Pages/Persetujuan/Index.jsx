@@ -460,7 +460,7 @@ function Meja({ x, toko, periode, berikutnya, geser, jatuh }) {
                             <Ikon nama={x.status === 'janggal' ? 'triangle-alert' : 'clock'} />
                             {x.status === 'janggal' ? (
                                 <span>
-                                    Sisa + retur {x.lapor} pcs, padahal stok awal + kirim cuma {x.stok} pcs.
+                                    {x.selisih.produk} produk: sisa + retur {x.selisih.lapor} pcs, padahal stok awal + kirim cuma {x.selisih.stok} pcs.
                                     <br />
                                     Perbaiki laporannya, drafnya dihitung ulang otomatis.
                                 </span>

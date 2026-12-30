@@ -6,6 +6,7 @@ use App\Support\Gudang;
 use App\Support\Siklus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -97,7 +98,9 @@ class RekomendasiController extends Controller
             ));
         }
         $tujuan = Siklus::geser($gudang->periodeAktif(), 1);
-        $hasil = $gudang->jadikanDraf($tujuan, $tujuan.'-01', $perToko);
+        // Draf dijadwalkan awal bulan, atau hari ini bila bulannya sudah berjalan, supaya tidak langsung tertulis lewat tanggal.
+        $tanggal = min(max($tujuan.'-01', $gudang->hariIni()), Carbon::parse($tujuan.'-01')->endOfMonth()->toDateString());
+        $hasil = $gudang->jadikanDraf($tujuan, $tanggal, $perToko);
         $n = $hasil['dibuat'] + $hasil['diperbarui'];
         $bulan = Siklus::namaBulan($tujuan);
         $pesan = $n ? 'Draf kiriman '.$bulan.' dibuat: '.$n.' toko, '.$hasil['pcs'].' pcs' : '';
