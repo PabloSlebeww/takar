@@ -49,6 +49,26 @@ class DemoTest extends TestCase
         $this->actingAs($a)->get('/beranda')->assertOk();
     }
 
+    public function test_demo_dimulai_tanpa_draf_supaya_agen_dijalankan_pengunjung(): void
+    {
+        $u = $this->cobaDemo();
+        $periksa = function () use ($u) {
+            $this->assertSame([], Gudang::untuk($u)->tagihan('2026-11'));
+            $this->assertSame(15, DB::table('invoices')->where('user_id', $u->id)->where('periode', '2026-10')->where('status', '!=', 'draft')->count());
+            $this->assertSame(0, DB::table('agent_tasks')->where('user_id', $u->id)->where('status', 'menunggu')->where('periode', '2026-11')->count());
+            $this->actingAs($u)->get(route('dashboard'))->assertInertia(fn ($p) => $p
+                ->where('periode.nama', 'November')->where('periode.lalu', 'Oktober')->where('ringkasan.siapRekap', 12)->where('ringkasan.tokoMenunggu', 0)->where('agen.menunggu', 0)->where('agen.siapRekap', 12)
+                ->where('aplikasi.badge.persetujuan', 0)
+                ->where('aplikasi.notifikasi', fn ($n) => collect($n)->contains('id', 'rekap') && ! collect($n)->contains('id', 'setuju')));
+            $this->get(route('persetujuan.index'))->assertInertia(fn ($p) => $p->where('adaDraf', false));
+            $this->get(route('agen.index'))->assertInertia(fn ($p) => $p->where('awal', ['jenis' => 'tagih', 'periode' => '2026-11']));
+        };
+        $periksa();
+
+        $this->post(route('demo.ulang'))->assertRedirect(route('dashboard'));
+        $periksa();
+    }
+
     public function test_coba_demo_dibatasi_sepuluh_per_jam(): void
     {
         for ($i = 0; $i < 10; $i++) {

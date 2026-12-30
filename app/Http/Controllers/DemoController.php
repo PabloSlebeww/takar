@@ -28,7 +28,7 @@ class DemoController extends Controller
                 'password' => Hash::make(Str::random(40)),
                 'is_demo' => true,
             ]);
-            IsiDemo::isi($user, now());
+            IsiDemo::isi($user, now(), draf: false);
 
             return $user;
         });
@@ -46,7 +46,7 @@ class DemoController extends Controller
 
         // Data diisi ulang dulu, baru berkas foto lama dihapus: penyimpanan yang menggantung tidak meninggalkan demo kosong.
         $foto = HapusData::data($user);
-        IsiDemo::isi($user, now());
+        IsiDemo::isi($user, now(), draf: false);
         HapusData::hapusSemua($foto);
         app()->forgetInstance(Gudang::class);
 

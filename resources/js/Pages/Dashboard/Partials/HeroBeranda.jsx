@@ -17,8 +17,14 @@ export default function HeroBeranda({ ringkasan, periode }) {
                     {sapaan(aplikasi.hariIni.jam)}, {aplikasi.pemilik.nama}
                 </h1>
                 <p>
-                    {periode.kode < aplikasi.hariIni.iso.slice(0, 7) ? `Tagihan ${periode.nama} belum selesai.` : `${periode.nama} sedang berjalan.`} Ini yang
-                    perlu {panggil} tahu hari ini.
+                    {r.siapRekap > 0 ? (
+                        `${r.siapRekap} toko sudah lapor sisa ${periode.nama}. Tekan Rekap dan tagih, agen menyiapkan draf tagihannya untuk ${panggil} periksa.`
+                    ) : (
+                        <>
+                            {periode.kode < aplikasi.hariIni.iso.slice(0, 7) ? `Tagihan ${periode.nama} belum selesai.` : `${periode.nama} sedang berjalan.`} Ini yang
+                            perlu {panggil} tahu hari ini.
+                        </>
+                    )}
                 </p>
                 <div className="act">
                     <button
@@ -47,8 +53,8 @@ export default function HeroBeranda({ ringkasan, periode }) {
                             {r.perubahanPersen !== 0 && (
                                 <span
                                     className={`pl ${naik ? 'up' : 'gr'}`}
-                                    aria-label={`${naik ? 'naik' : 'turun'} ${Math.abs(r.perubahanPersen)}% dari November`}
-                                    data-tip={`${naik ? 'Naik' : 'Turun'} ${Math.abs(r.perubahanPersen)}% dibanding November untuk toko yang sama`}
+                                    aria-label={`${naik ? 'naik' : 'turun'} ${Math.abs(r.perubahanPersen)}% dari ${periode.lalu}`}
+                                    data-tip={`${naik ? 'Naik' : 'Turun'} ${Math.abs(r.perubahanPersen)}% dibanding ${periode.lalu} untuk toko yang sama`}
                                     tabIndex={0}
                                 >
                                     <Ikon nama={naik ? 'trending-up' : 'trending-down'} />

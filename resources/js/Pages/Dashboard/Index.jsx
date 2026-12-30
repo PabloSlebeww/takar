@@ -70,7 +70,7 @@ export default function Beranda({ periode, ringkasan, toko, titipan, produk, tug
             <div className="bgrid">
                 {/* Yang harus dikerjakan lebih dulu, angka bulan ini di bawahnya (§6.2) */}
                 <KartuPerluTindakan tugas={tugas} filter={filter} setFilter={setFilter} sorot={sorot} setSorot={gantiSorot} />
-                <KartuAgen agen={agen} />
+                <KartuAgen agen={agen} periode={periode} />
                 <KartuLaporanSisa toko={toko} periode={periode} sorot={sorot} setSorot={gantiSorot} adaTugas={adaTugas} keTugas={keTugas} />
                 <KartuTitipanTerjual titipan={titipan} />
                 <KartuPenjualanProduk produk={produk} />

@@ -4,7 +4,7 @@ import Ikon from '@/Components/Takar/Ikon';
 import { Link, router } from '@inertiajs/react';
 
 export const STATUS_TEKS = {
-    siap: 'sudah lapor, draf tagihan siap',
+    siap: 'sudah lapor, siap ditagih',
     dilewati: 'sudah lapor, belum dibuatkan tagihan',
     belum_lapor: 'belum lapor sisa',
     janggal: 'selisih janggal, tagihan ditahan',

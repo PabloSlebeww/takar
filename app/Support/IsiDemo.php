@@ -27,10 +27,20 @@ final class IsiDemo
 
     private const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
-    public static function isi(User $user, CarbonInterface $sekarang): void
+    /**
+     * @param  bool  $draf  false (akun demo): draf tagihan bulan terbaru dan tugas agen yang membuatnya tidak ikut,
+     *                      jadi pengunjung menjalankan agennya sendiri lewat "Rekap dan tagih"
+     */
+    public static function isi(User $user, CarbonInterface $sekarang, bool $draf = true): void
     {
         $d = IsiAwal::buat();
         unset($d['berikut']);
+        if (! $draf) {
+            $nomor = max(array_keys($d['tugas']));
+            unset($d['tugas'][$nomor]);
+            $d['tagihan'] = array_filter($d['tagihan'], fn ($t) => $t['tugasId'] !== $nomor);
+            $d['riwayat'] = array_values(array_filter($d['riwayat'], fn ($r) => $r['tugasId'] !== $nomor));
+        }
         $acuan = Carbon::instance($sekarang)->subMonthNoOverflow();
         $n = ($acuan->year * 12 + $acuan->month) - self::BULAN_DATA;
         if ($n !== 0) {

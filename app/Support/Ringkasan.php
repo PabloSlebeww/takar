@@ -163,7 +163,11 @@ final class Ringkasan
         if ($belum) {
             $notif[] = ['id' => 'belum', 'judul' => count($belum).' toko belum lapor sisa '.$bulan, 'waktu' => implode(', ', array_map(fn ($id) => $d['toko'][$id]['nama'], $belum)), 'status' => 'belum_lapor', 'href' => route('laporan.index')];
         }
-        $draf = $hitung('siap');
+        // Siap tanpa tagihan = agen belum merekap bulan ini: belum ada yang bisa disetujui.
+        $draf = count(array_filter($toko, fn ($t) => $t['status'] === 'siap' && $t['tagihan'] !== null));
+        if ($rekap = $hitung('siap') - $draf) {
+            $notif[] = ['id' => 'rekap', 'judul' => $rekap.' toko siap ditagih '.$bulan, 'waktu' => 'Minta agen membuat drafnya', 'status' => 'siap', 'href' => route('agen.index')];
+        }
         if ($draf) {
             $notif[] = ['id' => 'setuju', 'judul' => $draf.' tagihan '.$bulan.' menunggu persetujuan', 'waktu' => 'Dibuat agen', 'status' => 'siap', 'href' => route('persetujuan.index')];
         }

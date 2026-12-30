@@ -37,7 +37,8 @@ class DashboardController extends Controller
         $terbuka = $ringkasan->tagihanTerbuka();
         $telat = array_values(array_filter($terbuka, fn ($t) => $t['keadaan'] === 'telat'));
         // Kepala Beranda: hanya tagihan yang masih menunggu persetujuan (status siap), bukan yang sudah disetujui atau dikirim.
-        $menunggu = array_filter($toko, fn ($t) => $t['status'] === 'siap');
+        $menunggu = array_filter($toko, fn ($t) => $t['status'] === 'siap' && $t['tagihan'] !== null);
+        $siapRekap = count(array_filter($toko, fn ($t) => $t['status'] === 'siap' && $t['tagihan'] === null));
 
         // Penjualan per produk dan titipan terjual, hanya dari toko yang sudah lapor.
         $produk = array_values(array_filter($d['produk'], fn ($p) => $p['diarsipkan'] === null));
@@ -76,7 +77,7 @@ class DashboardController extends Controller
         }
 
         return Inertia::render('Dashboard/Index', [
-            'periode' => ['kode' => $periode, 'nama' => Siklus::namaBulan($periode)],
+            'periode' => ['kode' => $periode, 'nama' => Siklus::namaBulan($periode), 'lalu' => Siklus::namaBulan($lalu)],
             'ringkasan' => [
                 'siapDitagih' => $siapDitagih,
                 'tokoSiap' => count($ditagih),
@@ -90,6 +91,7 @@ class DashboardController extends Controller
                 'tagihanTerbuka' => count($terbuka),
                 'menungguRupiah' => array_sum(array_map(fn ($t) => $t['rekap']['total'], $menunggu)),
                 'tokoMenunggu' => count($menunggu),
+                'siapRekap' => $siapRekap, // sudah lapor, draf tagihannya belum dibuat agen
                 'belumLapor' => count(array_filter($toko, fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true))),
                 'janggal' => count(array_filter($toko, fn ($t) => $t['status'] === 'janggal')),
             ],
@@ -100,16 +102,16 @@ class DashboardController extends Controller
             ],
             'produk' => $perProduk,
             'tugas' => $this->tugas($d, $toko, $telat),
-            'agen' => $this->agen($gudang, $toko, $d),
+            'agen' => $this->agen($gudang, $toko, $d, $menunggu, $siapRekap),
         ]);
     }
 
     /** Kartu Agen: tugas tagih terakhir dan catatan singkatnya. */
-    private function agen(Gudang $gudang, array $toko, array $d): array
+    private function agen(Gudang $gudang, array $toko, array $d, array $antre, int $siapRekap): array
     {
         $tugas = array_values(array_filter($gudang->tugas(), fn ($t) => $t['jenis'] === 'tagih'))[0] ?? null;
         $hitung = fn (array $s) => count(array_filter($toko, fn ($t) => in_array($t['status'], $s, true)));
-        $catatan = [['jenis' => 'ok', 'teks' => $hitung(self::SIAP).' toko sudah direkap']];
+        $catatan = [['jenis' => 'ok', 'teks' => $hitung(self::SIAP).($siapRekap ? ' toko sudah lapor sisa' : ' toko sudah direkap')]];
         if ($n = $hitung(['janggal'])) {
             $catatan[] = ['jenis' => 'janggal', 'teks' => $n.' toko ditahan karena selisih janggal'];
         }
@@ -120,14 +122,13 @@ class DashboardController extends Controller
             $catatan[] = ['jenis' => 'janggal', 'teks' => $n.' toko belum lapor'];
         }
 
-        // Toko yang tagihannya menunggu persetujuan, urutan sama dengan daftar Persetujuan (toko pertama = yang dibuka pertama).
-        $antre = array_filter($toko, fn ($t) => $t['status'] === 'siap');
-
         return [
             'tugasId' => $tugas['id'] ?? null,
             'langkahTerpakai' => $tugas ? count($tugas['langkah']) : 0,
             'batasLangkah' => AgenTakar::BATAS_LANGKAH,
-            'menunggu' => $hitung(['siap']),
+            'menunggu' => count($antre),
+            'siapRekap' => $siapRekap,
+            // Toko yang tagihannya menunggu persetujuan, urutan sama dengan daftar Persetujuan (toko pertama = yang dibuka pertama).
             'antre' => array_map(fn ($tid) => ['id' => $tid, 'nama' => $d['toko'][$tid]['nama']], array_slice(array_keys($antre), 0, 3)),
             'catatan' => $catatan,
             'href' => $tugas ? route('agen.show', $tugas['id']) : route('agen.index'),

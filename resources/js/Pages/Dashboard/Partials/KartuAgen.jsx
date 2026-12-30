@@ -1,12 +1,12 @@
 import AgentMascot from '@/Components/Takar/AgentMascot';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { usePanggil } from '@/lib/format';
 
 const IKON = { ok: 'check', janggal: 'triangle-alert', turun: 'trending-down' };
 
 /** Kartu Agen (§4.8, ref 7 "Your Report"): hasil tugas terakhir agen dan jalan ke persetujuan. */
-export default function KartuAgen({ agen }) {
+export default function KartuAgen({ agen, periode }) {
     const panggil = usePanggil();
     const menunggu = agen.menunggu;
     // Dua baris tetap: nama toko pertama (boleh terpotong), lalu "dan 11 toko lain" (tidak pernah terpotong).
@@ -14,6 +14,8 @@ export default function KartuAgen({ agen }) {
     const sisa = menunggu - 1;
     // Akun baru: belum pernah ada tugas tagih.
     const kosong = !agen.tugasId && !menunggu;
+    // Laporan sudah masuk tapi draf bulan ini belum dibuat: ajak menjalankan agen.
+    const rekap = agen.siapRekap > 0 && !agen.jalan;
 
     return (
         <section className="card dark col agm b-ag" aria-labelledby="judul-agen">
@@ -41,7 +43,7 @@ export default function KartuAgen({ agen }) {
                     </li>
                 ))}
             </ul>
-            <h3>{menunggu ? `Menunggu persetujuan ${panggil}` : kosong ? 'Belum ada tugas' : 'Semua tagihan sudah diputuskan'}</h3>
+            <h3>{menunggu ? `Menunggu persetujuan ${panggil}` : rekap ? `${agen.siapRekap} toko siap ditagih` : kosong ? 'Belum ada tugas' : 'Semua tagihan sudah diputuskan'}</h3>
             {menunggu > 0 && pertama && (
                 <div className="agm-q">
                     <span className="agm-tum" aria-hidden="true">
@@ -55,7 +57,9 @@ export default function KartuAgen({ agen }) {
                     </p>
                 </div>
             )}
-            {kosong ? (
+            {rekap ? (
+                <p className="agm-k">Agen menghitung barang terjual lalu membuat draf tagihan {periode.nama}. {panggil} yang memutuskan.</p>
+            ) : kosong ? (
                 <p className="agm-k">Setelah laporan sisa masuk, minta agen merekap dan menyiapkan draf tagihan.</p>
             ) : (
                 <div className="agm-m">
@@ -70,7 +74,12 @@ export default function KartuAgen({ agen }) {
                 </div>
             )}
             <div className="rb">
-                {!kosong && (
+                {rekap && (
+                    <button type="button" className="btn acc agm-go" onClick={() => router.post(route('agen.store'), { instruksi: `Rekap dan tagih semua toko bulan ${periode.nama}` })}>
+                        Rekap dan tagih
+                    </button>
+                )}
+                {!kosong && !rekap && (
                     <Link className="btn acc agm-go" href={menunggu ? route('persetujuan.index') : agen.href}>
                         {menunggu ? 'Buka persetujuan' : `Lihat tugas #${agen.tugasId}`}
                     </Link>
@@ -82,7 +91,7 @@ export default function KartuAgen({ agen }) {
                         Lihat tugas #{agen.jalan}
                     </Link>
                 ) : (
-                    <Link className={kosong ? 'btn acc agm-go' : 'btn agm-baru'} href={route('agen.index')}>
+                    <Link className={kosong && !rekap ? 'btn acc agm-go' : 'btn agm-baru'} href={route('agen.index')}>
                         <Ikon nama="plus" />
                         Perintah baru
                     </Link>

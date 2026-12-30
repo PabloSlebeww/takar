@@ -94,6 +94,7 @@ function TutupBuku({ periode, tutup, sudah, janggal, belum, produk, lihat, perse
     const petak = [...sudah.map((t) => [t, 'ok']), ...janggal.map((t) => [t, 'bad']), ...belum.map((t) => [t, 'nb'])];
     const n = petak.length;
     const beres = antri.length === 0;
+    const adaTagihan = sudah.some((t) => t.tagihan);
     const [semua, setSemua] = useState(false);
     const BATAS = 5;
     const tampil = semua || antri.length <= BATAS + 1 ? antri : antri.slice(0, BATAS);
@@ -132,10 +133,10 @@ function TutupBuku({ periode, tutup, sudah, janggal, belum, produk, lihat, perse
             {beres ? (
                 <div className="tb-ok">
                     <Ikon nama="check-check" />
-                    <p>{persetujuan ? `${persetujuan} tagihan menunggu persetujuan ${panggil}.` : 'Tagihan bulan ini sudah dibuat dari laporan ini.'}</p>
-                    <Link href={route('persetujuan.index')} className="btn ink">
-                        <Ikon nama="stamp" />
-                        Buka persetujuan
+                    <p>{!adaTagihan ? `${sudah.length} toko siap ditagih. Minta agen membuat draf tagihannya.` : persetujuan ? `${persetujuan} tagihan menunggu persetujuan ${panggil}.` : 'Tagihan bulan ini sudah dibuat dari laporan ini.'}</p>
+                    <Link href={route(adaTagihan ? 'persetujuan.index' : 'agen.index')} className="btn ink">
+                        <Ikon nama={adaTagihan ? 'stamp' : 'play'} />
+                        {adaTagihan ? 'Buka persetujuan' : 'Buka agen'}
                     </Link>
                 </div>
             ) : (

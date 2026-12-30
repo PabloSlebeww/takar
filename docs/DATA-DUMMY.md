@@ -6,6 +6,7 @@
 
 - **Dari mana:** tombol **Coba demo** di layar masuk (`POST /demo`, `DemoController::mulai`). Setiap pengunjung mendapat akun sendiri, jadi juri tidak saling menimpa data. Batasnya 10 akun per jam per IP.
 - **Isi:** `IsiDemo::isi($user, now())` menulis data contoh `IsiAwal::buat()` ke tabel biasa (produk, toko, kiriman, laporan sisa, tagihan, tugas agen, pengaturan). Datanya digeser sehingga bulan tagihan terbaru = bulan lalu, dan tidak ada kejadian di masa depan.
+- **Tanpa draf bulan terbaru:** 12 toko sudah lapor, tetapi draf tagihannya belum ada (`draf: false`). Pengunjung menekan **Rekap dan tagih** supaya agen membuatnya. Tes memakai data lengkap dengan 12 draf.
 - **Mulai ulang:** menu akun, "Mulai ulang data demo" (`POST /demo/ulang`): hapus data akun (`HapusData::akun`), lalu isi lagi. Hanya untuk akun demo.
 - **Dihapus otomatis:** `takar:bersihkan-demo` tiap hari pukul 03.00 menghapus akun demo berumur lebih dari 7 hari, beserta data dan foto notanya.
 - **Penanda:** `users.is_demo = true`, email `demo-xxxxxxxxxx@demo.takar`, kata sandi acak yang tidak dipakai.

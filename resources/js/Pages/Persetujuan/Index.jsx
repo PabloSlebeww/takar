@@ -26,7 +26,7 @@ const ALASAN = [
 export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perintah, awal, pilihPeriode }) {
     const kp = useKueriPeriode();
     const panggil = usePanggil();
-    const siapIds = toko.filter((t) => t.status === 'siap').map((t) => t.id);
+    const siapIds = toko.filter((t) => t.status === 'siap' && t.tagihan).map((t) => t.id);
     const [tab, setTab] = useState('semua');
     const [sel, setSel] = useState(() => (toko.some((t) => t.id === awal) ? awal : (siapIds[0] ?? toko[0]?.id)));
     const [dipilih, setDipilih] = useState(() => new Set(siapIds));

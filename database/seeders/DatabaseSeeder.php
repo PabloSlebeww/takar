@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
             ['name' => $demo['nama'], 'password' => Hash::make($demo['password']), 'email_verified_at' => now(), 'is_demo' => true],
         );
         if (! Store::where('user_id', $user->id)->exists()) {
-            IsiDemo::isi($user, now());
+            IsiDemo::isi($user, now(), draf: false);
         }
     }
 }
