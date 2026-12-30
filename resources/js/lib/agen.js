@@ -17,6 +17,7 @@ export const IKON_ALAT = {
     ajukan_persetujuan: 'stamp',
     hitung_rekomendasi: 'truck',
     rincian_toko: 'store',
+    rincian_produk: 'package',
     ringkas: 'message-square-text',
 };
 
@@ -30,5 +31,6 @@ export const LABEL_ALAT = {
     ajukan_persetujuan: 'Minta persetujuan',
     hitung_rekomendasi: 'Hitung usulan',
     rincian_toko: 'Lihat rincian toko',
+    rincian_produk: 'Lihat rincian produk',
     ringkas: 'Tulis ringkasan',
 };

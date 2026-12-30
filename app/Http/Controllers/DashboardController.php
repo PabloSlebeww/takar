@@ -111,7 +111,7 @@ class DashboardController extends Controller
     {
         $tugas = array_values(array_filter($gudang->tugas(), fn ($t) => $t['jenis'] === 'tagih'))[0] ?? null;
         $hitung = fn (array $s) => count(array_filter($toko, fn ($t) => in_array($t['status'], $s, true)));
-        $catatan = [['jenis' => 'ok', 'teks' => $hitung(self::SIAP).($siapRekap ? ' toko sudah lapor sisa' : ' toko sudah direkap')]];
+        $catatan = [['jenis' => 'ok', 'teks' => $toko === [] ? 'Belum ada titipan bulan ini' : $hitung(self::SIAP).($siapRekap ? ' toko sudah lapor sisa' : ' toko sudah direkap')]];
         if ($n = $hitung(['janggal'])) {
             $catatan[] = ['jenis' => 'janggal', 'teks' => $n.' toko ditahan karena selisih janggal'];
         }

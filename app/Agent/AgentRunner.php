@@ -33,7 +33,9 @@ final class AgentRunner
         if (! $g->mulaiJalankanTugas($nomor)) {
             return;
         }
-        $pesan = [['role' => 'system', 'content' => $this->prompt($g)], ['role' => 'user', 'content' => $tugas->instruksi]];
+        // Bagian yang jelas di luar kemampuan agen (misalnya "hapus toko Berkah") dipisah dulu, supaya nama tokonya tidak dikira pengecualian tagihan.
+        ['bisa' => $perintah, 'tidak' => $luar] = AlatAgen::pisahPerintah($tugas->instruksi);
+        $pesan = [['role' => 'system', 'content' => $this->prompt($g)], ['role' => 'user', 'content' => $perintah]];
         $langkah = 0;
         $draf = null; // bulan draf tagihan yang sudah ditulis tugas ini
         $cakupan = $dihitung = null; // toko pilihan pada draf itu, dan pada hitung_rekap/cek_selisih sebelumnya
@@ -53,7 +55,7 @@ final class AgentRunner
                     }
                     if ($draf !== null) {
                         // Model lupa memanggil ajukan_persetujuan: draf sudah tertulis, jadi tetap menunggu keputusan pemilik.
-                        $this->akhiriTagih($userId, $nomor, $draf, $cakupan);
+                        $this->akhiriTagih($userId, $nomor, $draf, $cakupan, $tugas->instruksi, $luar);
 
                         return;
                     }
@@ -85,7 +87,7 @@ final class AgentRunner
                             $dihitung = AlatAgen::cakupan($g->semua(), $argumen) ?? $dihitung;
                         } elseif ($tool === 'buat_draf_invoice') {
                             $cakupan = AlatAgen::cakupan($g->semua(), $argumen);
-                            $this->jagaCakupan($g->semua(), $tugas->instruksi, $cakupan, $dihitung);
+                            $this->jagaCakupan($g->semua(), $perintah, $cakupan, $dihitung);
                         }
                         $h = match ($tool) {
                             'buat_draf_invoice' => Gudang::untuk($userId)->tulisDrafAgen($nomor, $argumen),
@@ -96,6 +98,9 @@ final class AgentRunner
                         throw new AgenBerhenti("Agen mengirim argumen yang salah untuk {$tool}: ".$e->getMessage());
                     }
 
+                    if ($tool === 'ajukan_persetujuan' && $luar === []) {
+                        $luar = AlatAgen::tidakDikerjakan($argumen);
+                    }
                     $langkah++;
                     $periode = $argumen['periode'] ?? null;
                     if ($tool === 'buat_draf_invoice') {
@@ -117,12 +122,12 @@ final class AgentRunner
                     $tanda = $kini;
 
                     if ($h['berhenti'] === 'menunggu') {
-                        $this->akhiriTagih($userId, $nomor, $draf, $cakupan);
+                        $this->akhiriTagih($userId, $nomor, $draf, $cakupan, $tugas->instruksi, $luar);
 
                         return;
                     }
                     if ($h['berhenti'] === 'selesai') {
-                        $g->akhiriTugas($nomor, 'selesai', $h['output']['kalimat'], null);
+                        $g->akhiriTugas($nomor, 'selesai', $h['output']['kalimat'].self::catatanLuar($luar), null);
 
                         return;
                     }
@@ -175,13 +180,23 @@ final class AgentRunner
     }
 
     /** Akhir tugas tagih: menunggu keputusan pemilik bila ada draf milik tugas ini; selain itu selesai dengan kalimat jujur. */
-    private function akhiriTagih(int $userId, int $nomor, string $periode, ?array $cakupan): void
+    private function akhiriTagih(int $userId, int $nomor, string $periode, ?array $cakupan, string $instruksi, array $luar): void
     {
         $g = Gudang::untuk($userId);
+        // Diminta menyetujui, mengirim, atau menandai lunas juga: katakan bahwa itu tetap keputusan pemilik.
+        $lebih = preg_match('/(?:s|ny)etuju|(?:k|ng)irim(?!an)|lunas(?:kan|in)|tandai|\b(?:wa|whatsapp)\b/iu', $instruksi) === 1
+            ? ' Saya tidak bisa menyetujui, mengirim, atau menandai lunas: itu tetap '.Ringkasan::panggil($g->semua()['pengaturan']).' yang lakukan.' : '';
+        $lebih .= self::catatanLuar($luar);
         $n = $this->drafMilik($userId, $nomor, $periode);
         $n > 0
-            ? $g->akhiriTugas($nomor, 'menunggu', AgenTakar::kalimatTagih($g->semua(), $periode, $n, $cakupan), null)
-            : $g->akhiriTugas($nomor, 'selesai', 'Tidak ada tagihan '.Siklus::namaBulan($periode).' yang perlu diputuskan lagi.'.($cakupan === null ? '' : AgenTakar::catatanTagih($g->semua(), $periode, $cakupan)), null);
+            ? $g->akhiriTugas($nomor, 'menunggu', AgenTakar::kalimatTagih($g->semua(), $periode, $n, $cakupan).$lebih, null)
+            : $g->akhiriTugas($nomor, 'selesai', 'Tidak ada tagihan '.Siklus::namaBulan($periode).' yang perlu diputuskan lagi.'.($cakupan === null ? '' : AgenTakar::catatanTagih($g->semua(), $periode, $cakupan)).$lebih, null);
+    }
+
+    /** @param  list<string>  $luar  bagian perintah yang tidak dikerjakan */
+    private static function catatanLuar(array $luar): string
+    {
+        return $luar === [] ? '' : ' Yang tidak bisa saya kerjakan: '.implode('; ', array_map(fn ($b) => '"'.$b.'"', $luar)).'.';
     }
 
     private function drafMilik(int $userId, int $nomor, string $periode): int
@@ -217,9 +232,12 @@ final class AgentRunner
         - Rekap dan tagih bulan X: ambil_pengiriman(X), ambil_laporan_sisa(X), hitung_rekap(X), cek_selisih(X), buat_draf_invoice(X), lalu akhiri dengan ajukan_persetujuan(X).
         - Bila pemilik mengecualikan toko, isi argumen kecuali dengan nama tokonya di hitung_rekap, cek_selisih, dan buat_draf_invoice. Bila pemilik hanya meminta toko tertentu, isi argumen toko di ketiganya. Pakai nama persis dari daftar nama toko. Tanpa permintaan itu, jangan isi keduanya.
         - Bila pemilik menyebut area, pilih semua toko di area itu dari daftar toko per area. Toko yang belum lapor atau selisihnya janggal sudah otomatis tidak ditagih, jadi jangan dimasukkan ke argumen kecuali, selain bila pemilik menyebut namanya.
-        - Bila ada permintaan yang tidak bisa dijalankan dengan tool yang ada, jangan abaikan dan jangan membuat draf: berhenti dan katakan bagian mana yang belum bisa.
+        - Menyetujui, mengirim, dan menandai lunas hanya dilakukan pemilik. Bila diminta bersama rekap atau tagih, tetap siapkan drafnya; sistem yang menambahkan penjelasannya.
+        - Bila pemilik memberi syarat atau batasan tagihan yang tidak bisa dijalankan dengan tool yang ada, jangan abaikan dan jangan membuat draf: berhenti dan katakan bagian mana yang belum bisa.
+        - Bila rekap atau tagih diminta bersama pekerjaan lain yang terpisah dan tidak ada toolnya (misalnya menelepon atau membuat poster), kerjakan tagihannya, lalu tulis pekerjaan lain itu di argumen tidak_dikerjakan pada ajukan_persetujuan.
         - Usulan kiriman untuk bulan Y: ambil_pengiriman dan ambil_laporan_sisa untuk bulan sebelum Y, hitung_rekomendasi(Y), lalu akhiri dengan ringkas.
-        - Pertanyaan tentang toko tertentu atau perbandingan antar toko (paling laris, paling sepi, siapa belum bayar): rincian_toko, lalu akhiri dengan ringkas.
+        - Pertanyaan tentang toko tertentu atau perbandingan antar toko (paling laris, paling sepi, siapa belum bayar): rincian_toko, lalu akhiri dengan ringkas. "Laris" dan "sepi" berarti jumlah terjual (pcs), bukan tagihan. Urutan toko disalin dari peringkat, jangan mengurutkan sendiri.
+        - Pertanyaan tentang produk (paling laris, paling sepi) atau untung: rincian_produk, lalu akhiri dengan ringkas. "Produk" bukan toko. Untung yang dihitung adalah untung kotor dari toko yang laporannya lengkap; sebutkan itu.
         - Pertanyaan lain tentang titipan, laporan sisa, atau tagihan: panggil tool ambil_* atau hitung_* yang perlu, lalu akhiri dengan ringkas.
         - Kalimat ringkas: satu atau dua kalimat bahasa Indonesia sederhana untuk {$panggil}, hanya memakai angka dari hasil tool.
         - Bila tool menunjukkan tidak ada titipan atau belum ada toko yang bisa dihitung, berhenti dengan ringkas yang menjelaskannya. Jangan membuat draf tagihan.

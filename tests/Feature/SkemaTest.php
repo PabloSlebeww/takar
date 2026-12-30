@@ -36,7 +36,7 @@ class SkemaTest extends TestCase
 
     public function test_isi_demo_menghasilkan_data_yang_sama_dengan_contoh(): void
     {
-        Carbon::setTestNow('2027-01-10 09:00:00');
+        Carbon::setTestNow('2027-01-02 09:00:00'); // draf kiriman berangkat dua hari lagi = 4 Januari, sama dengan contoh
         $u = User::factory()->create();
         IsiDemo::isi($u, now());
 

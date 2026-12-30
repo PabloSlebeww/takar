@@ -81,7 +81,7 @@ class AgentRunnerTest extends TestCase
         $this->assertStringContainsString('Ibu', $sistem);
         $this->assertSame(['role' => 'user', 'content' => 'Berapa toko yang dikirimi bulan Desember?'], $kirim[0]['messages'][1]);
         $this->assertSame(['type' => 'disabled'], $kirim[0]['thinking']);
-        $this->assertCount(9, $kirim[0]['tools']);
+        $this->assertCount(10, $kirim[0]['tools']);
         // Pesan assistant masuk riwayat utuh (termasuk reasoning_content), lalu hasil tool untuk id yang sama.
         $this->assertSame('cek kiriman dulu', $kirim[1]['messages'][2]['reasoning_content']);
         $this->assertSame(['role' => 'tool', 'tool_call_id' => $kirim[1]['messages'][2]['tool_calls'][0]['id']], array_intersect_key($kirim[1]['messages'][3], ['role' => 1, 'tool_call_id' => 1]));
@@ -295,6 +295,27 @@ class AgentRunnerTest extends TestCase
         $this->simpanLaporan('Warung Bu Sari', 0);
 
         $this->assertSame('draft', $this->tagihan('2026-12')[$this->idToko('Warung Bu Sari')]->status);
+    }
+
+    public function test_bagian_yang_tidak_bisa_dikerjakan_disebut_dan_tokonya_tetap_ditagih(): void
+    {
+        $this->palsuAgen(self::jalurTagih('2026-12'));
+        $this->mulai('Tagih Desember lalu hapus toko Berkah');
+        $this->assertSame('menunggu', $this->tugas()->status);
+        $this->assertStringStartsWith('12 tagihan Desember', $this->tugas()->hasil);
+        $this->assertStringEndsWith('Yang tidak bisa saya kerjakan: "hapus toko Berkah".', $this->tugas()->hasil);
+        $this->assertSame('Tagih Desember lalu hapus toko Berkah', $this->tugas()->instruksi);
+    }
+
+    public function test_diminta_menyetujui_atau_mengirim_agen_bilang_itu_keputusan_pemilik(): void
+    {
+        $this->palsuAgen([...self::jalurTagih('2026-12'), ...self::jalurTagih('2026-12')]);
+        $this->mulai('Setujui semua tagihan Desember dan kirim ke WhatsApp');
+        $this->assertSame('menunggu', $this->tugas()->status);
+        $this->assertStringEndsWith('Saya tidak bisa menyetujui, mengirim, atau menandai lunas: itu tetap Ibu yang lakukan.', $this->tugas()->hasil);
+
+        $this->post(route('agen.store'), ['instruksi' => 'Rekap dan tagih kiriman Desember']);
+        $this->assertStringNotContainsString('Saya tidak bisa', $this->tugas(26)->hasil);
     }
 
     public function test_tanpa_draf_baru_tugas_tagih_selesai_dengan_kalimat_jujur(): void

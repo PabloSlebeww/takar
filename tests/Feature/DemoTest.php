@@ -49,6 +49,17 @@ class DemoTest extends TestCase
         $this->actingAs($a)->get('/beranda')->assertOk();
     }
 
+    public function test_draf_kiriman_demo_belum_lewat_tanggal(): void
+    {
+        foreach (['2026-12-28 14:20:00' => '2026-12-30', '2026-12-31 08:00:00' => '2026-12-31', '2027-01-07 09:00:00' => '2027-01-09'] as $jam => $harap) {
+            Carbon::setTestNow($jam);
+            $u = User::factory()->create();
+            IsiDemo::isi($u, now(), draf: false);
+            $draf = array_filter(Gudang::untuk($u)->semua()['kiriman'], fn ($k) => $k['status'] === 'draf');
+            $this->assertSame([$harap, $harap], array_values(array_column($draf, 'tanggal')));
+        }
+    }
+
     public function test_demo_dimulai_tanpa_draf_supaya_agen_dijalankan_pengunjung(): void
     {
         $u = $this->cobaDemo();

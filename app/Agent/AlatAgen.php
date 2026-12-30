@@ -13,10 +13,10 @@ use InvalidArgumentException;
  */
 final class AlatAgen
 {
-    public const DAFTAR = ['ambil_pengiriman', 'ambil_laporan_sisa', 'hitung_rekap', 'cek_selisih', 'buat_draf_invoice', 'ajukan_persetujuan', 'hitung_rekomendasi', 'rincian_toko', 'ringkas'];
+    public const DAFTAR = ['ambil_pengiriman', 'ambil_laporan_sisa', 'hitung_rekap', 'cek_selisih', 'buat_draf_invoice', 'ajukan_persetujuan', 'hitung_rekomendasi', 'rincian_toko', 'rincian_produk', 'ringkas'];
 
     /** Tool yang bisa dibatasi ke sebagian toko lewat argumen toko dan kecuali. */
-    private const BISA_PILIH_TOKO = ['hitung_rekap', 'cek_selisih', 'buat_draf_invoice', 'hitung_rekomendasi', 'rincian_toko'];
+    private const BISA_PILIH_TOKO = ['hitung_rekap', 'cek_selisih', 'buat_draf_invoice', 'hitung_rekomendasi', 'rincian_toko', 'rincian_produk'];
 
     private const DESKRIPSI = [
         'ambil_pengiriman' => 'Ambil titipan yang dikirim ke toko pada satu bulan: jumlah toko, pengiriman, dan pcs.',
@@ -26,7 +26,8 @@ final class AlatAgen
         'buat_draf_invoice' => 'Buat draf tagihan untuk toko yang siap ditagih pada satu bulan. Tagihan yang sudah diputuskan pemilik dilewati.',
         'ajukan_persetujuan' => 'Minta pemilik memeriksa dan menyetujui draf tagihan bulan itu. Langkah terakhir tugas rekap dan tagih.',
         'hitung_rekomendasi' => 'Hitung usulan jumlah kiriman per toko untuk bulan tujuan, dari penjualan tiga bulan terakhir.',
-        'rincian_toko' => 'Lihat angka per toko pada satu bulan, urut dari tagihan terbesar: terjual, sisa, retur, persen laku, total, dan status tagihan. Untuk paling banyak 3 toko, rincian per produk ikut. Pakai untuk pertanyaan tentang toko tertentu atau perbandingan antar toko.',
+        'rincian_toko' => 'Lihat angka per toko pada satu bulan, urut dari tagihan terbesar: terjual, sisa, retur, persen laku, total, dan status tagihan. Hasil peringkat sudah mengurutkan toko menurut jumlah terjual, persen laku, dan tagihan: pakai itu untuk pertanyaan paling laris atau paling sepi. Untuk paling banyak 3 toko, rincian per produk ikut. Pakai untuk pertanyaan tentang toko tertentu atau perbandingan antar toko.',
+        'rincian_produk' => 'Lihat angka per produk pada satu bulan dari toko yang laporannya lengkap: terjual, sisa, persen laku, nilai tagihan, dan untung kotor, ditambah peringkat dan jumlah semuanya. Pakai untuk pertanyaan tentang produk atau untung.',
         'ringkas' => 'Tulis satu atau dua kalimat jawaban untuk pemilik dari hasil tool sebelumnya. Langkah terakhir untuk tugas selain rekap dan tagih.',
     ];
 
@@ -45,6 +46,9 @@ final class AlatAgen
                         ...(in_array($tool, self::BISA_PILIH_TOKO, true) ? [
                             'toko' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Nama toko yang dikerjakan. Isi hanya bila pemilik menyebut toko tertentu; kosongkan untuk semua toko.'],
                             'kecuali' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Nama toko yang tidak boleh ikut, sesuai perintah pemilik.'],
+                        ] : []),
+                        ...($tool === 'ajukan_persetujuan' ? [
+                            'tidak_dikerjakan' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Pekerjaan lain di perintah pemilik yang tidak ada toolnya, disalin singkat dari perintahnya. Kosongkan bila tidak ada. Menyetujui, mengirim, dan menandai lunas tidak perlu ditulis.'],
                         ] : []),
                     ], 'required' => ['periode']],
             ],
@@ -86,6 +90,7 @@ final class AlatAgen
             'ajukan_persetujuan' => self::ajukan($d, $periode),
             'hitung_rekomendasi' => self::rekomendasi($d, $periode, $nama, $cakupan),
             'rincian_toko' => self::rincianToko($d, $periode, $pilih($rekap($periode)), $nama),
+            'rincian_produk' => self::rincianProduk($d, $periode, $pilih($rekap($periode))),
         };
         if ($cakupan !== null && $tool !== 'buat_draf_invoice') {
             $h['input'] += self::inputCakupan($d, $cakupan);
@@ -185,6 +190,38 @@ final class AlatAgen
             fn ($k) => mb_strlen($k) >= 3 && ! in_array($k, self::KATA_UMUM, true));
 
         return array_intersect($kata($toko['nama'].' '.$toko['area']), $kata($instruksi)) !== [];
+    }
+
+    /**
+     * Pisahkan bagian perintah yang mengubah data (hapus, ubah, ganti, tambah, ...) dari yang bisa dikerjakan agen.
+     * "Hapus Berkah dari tagihan" berarti pengecualian, jadi tidak dipisah. Bila tidak ada bagian lain, perintah dibiarkan utuh.
+     *
+     * @return array{bisa:string,tidak:list<string>}
+     */
+    public static function pisahPerintah(string $instruksi): array
+    {
+        $ubah = '(?:tolong )?(?:(?:hapus|ubah|ganti|tambah|arsip|edit)(?:kan|in)?|(?:naik|turun)(?:kan|in)|tele?pon|hubungi|ingatkan)\b';
+        $lain = '(?:tolong )?(?:rekap|tagih|hitung|buat|siapkan|cek|periksa|lihat|setujui|kirim|tandai|berapa|toko mana|produk apa)';
+        $batas = '(?:kecuali|jangan|selain|tapi|tetapi)\b';
+        $dan = '(?:(?:dan|lalu|terus|kemudian|serta|sekalian|juga|setelah itu|habis itu)\s+)';
+        $potong = preg_split("/(?:\s*[,;.]\s+{$dan}*|\s+{$dan}+)(?={$ubah}|{$lain}|{$batas})|\s+(?={$batas})/iu", trim($instruksi)) ?: [$instruksi];
+        $bisa = $tidak = [];
+        foreach ($potong as $b) {
+            preg_match("/^{$ubah}/iu", $b) === 1 && preg_match('/\\bdari (?:daftar |draf |rekap )?(?:tagihan|rekap|daftar|draf)\\b/iu', $b) !== 1
+                ? $tidak[] = rtrim($b, " \t\n.,;!") : $bisa[] = $b;
+        }
+
+        return $bisa === [] || $tidak === [] ? ['bisa' => $instruksi, 'tidak' => []] : ['bisa' => implode(', ', $bisa), 'tidak' => $tidak];
+    }
+
+    /** @return list<string> pekerjaan lain yang menurut model tidak ada toolnya, paling banyak tiga */
+    public static function tidakDikerjakan(array $argumen): array
+    {
+        $isi = is_array($argumen['tidak_dikerjakan'] ?? null) ? $argumen['tidak_dikerjakan'] : [];
+        $isi = array_map(fn ($x) => is_string($x) ? mb_substr(trim($x, " \t\n.\"'"), 0, 100) : '', $isi);
+
+        // Menyetujui, mengirim, dan melunasi sudah punya kalimat sendiri di AgentRunner.
+        return array_slice(array_values(array_unique(array_filter($isi, fn ($x) => $x !== '' && preg_match('/(?:s|ny)etuju|(?:k|ng)irim|lunas/iu', $x) !== 1))), 0, 3);
     }
 
     private static function dalamCakupan(array $perToko, ?array $cakupan): array
@@ -326,11 +363,95 @@ final class AlatAgen
         $atas = $rincian[0] ?? null;
         $angka = $atas === null || $atas['terjual'] === null ? '' : $atas['toko'].', '.$atas['terjual'].' pcs, '.Rupiah::tulis($atas['total']).'.';
 
-        return self::hasil('Melihat rincian toko', ['periode' => $periode], ['rincian' => $rincian], match (true) {
+        $peringkat = self::peringkatToko($rincian);
+
+        return self::hasil('Melihat rincian toko', ['periode' => $periode], ($peringkat ? ['peringkat' => $peringkat] : []) + ['rincian' => $rincian], match (true) {
             $atas === null => 'Tidak ada titipan '.Siklus::namaBulan($periode).' di toko itu.',
             $angka === '' => count($rincian) === 1 ? $atas['toko'].' '.$atas['status'].'.' : 'Belum ada toko yang bisa dihitung.',
             count($rincian) === 1 => $angka,
-            default => count($rincian).' toko. Tagihan terbesar: '.$angka,
+            default => count($rincian).' toko. '.($peringkat ? 'Paling laris: '.substr($peringkat['terjualTerbanyak'][0], 3).'. ' : '').'Tagihan terbesar: '.$angka,
         });
+    }
+
+    /** Angka per produk, urut dari yang paling banyak terjual. Rumus untung sama dengan Beranda dan Produk; tanpa harga modal = null. */
+    private static function rincianProduk(array $d, string $periode, array $berisi): array
+    {
+        $siap = array_filter($berisi, fn ($r) => $r['status'] === 'siap');
+        $rincian = [];
+        foreach ($d['produk'] as $pid => $p) {
+            $baris = array_filter(array_map(fn ($r) => $r['baris'][$pid] ?? null, $siap));
+            if ($baris === []) {
+                continue;
+            }
+            $terjual = array_sum(array_column($baris, 'terjual'));
+            $sisa = array_sum(array_column($baris, 'sisa'));
+            $rincian[] = [
+                'produk' => $p['nama'],
+                'terjual' => $terjual,
+                'sisa' => $sisa,
+                'persenLaku' => $terjual + $sisa > 0 ? (int) round($terjual / ($terjual + $sisa) * 100) : null,
+                'total' => $terjual * $p['hargaSetor'],
+                'untung' => $p['hargaModal'] === null ? null : $terjual * ($p['hargaSetor'] - $p['hargaModal']),
+            ];
+        }
+        if ($rincian === []) {
+            return self::hasil('Melihat rincian produk', ['periode' => $periode], ['rincian' => []], 'Belum ada penjualan '.Siklus::namaBulan($periode).' yang bisa dihitung.');
+        }
+        usort($rincian, fn ($a, $b) => $b['terjual'] <=> $a['terjual']);
+        $untung = array_sum(array_column($rincian, 'untung'));
+        $tanpaModal = array_column(array_filter($rincian, fn ($r) => $r['untung'] === null), 'produk');
+        $peringkat = self::peringkat($rincian, 'produk', [
+            'terjualTerbanyak' => ['terjual', false], 'terjualTersedikit' => ['terjual', true], 'persenLakuTertinggi' => ['persenLaku', false],
+            'persenLakuTerendah' => ['persenLaku', true], 'untungTerbesar' => ['untung', false],
+        ]);
+
+        return self::hasil('Melihat rincian produk', ['periode' => $periode], [
+            'tokoDihitung' => count($siap),
+            'terjual' => array_sum(array_column($rincian, 'terjual')),
+            'total' => array_sum(array_column($rincian, 'total')),
+            'untungKotor' => $untung,
+            ...($tanpaModal ? ['untungBelumTermasuk' => $tanpaModal] : []),
+            'peringkat' => $peringkat,
+            'rincian' => $rincian,
+        ], count($rincian).' produk dari '.count($siap).' toko. Paling laris: '.$rincian[0]['produk'].', '.$rincian[0]['terjual'].' pcs. Untung kotor '.Rupiah::tulis($untung).'.');
+    }
+
+    /**
+     * Lima teratas per ukuran, sudah diurutkan di sini supaya model tidak mengurutkan angka sendiri. Nilai sama = nomor sama.
+     *
+     * @return array<string,list<string>> kosong bila kurang dari dua toko yang bisa dihitung
+     */
+    private static function peringkatToko(array $rincian): array
+    {
+        $ada = array_filter($rincian, fn ($r) => $r['terjual'] !== null);
+        if (count($ada) < 2) {
+            return [];
+        }
+
+        return self::peringkat($ada, 'toko', [
+            'terjualTerbanyak' => ['terjual', false], 'terjualTersedikit' => ['terjual', true],
+            'persenLakuTertinggi' => ['persenLaku', false], 'tagihanTerbesar' => ['total', false],
+        ]);
+    }
+
+    /**
+     * @param  array<string,array{0:string,1:bool}>  $ukuran  nama peringkat => [kunci angka, dari terkecil]
+     * @return array<string,list<string>>
+     */
+    private static function peringkat(array $rincian, string $nama, array $ukuran): array
+    {
+        return array_map(function (array $u) use ($rincian, $nama) {
+            [$kunci, $naik] = $u;
+            $isi = array_values(array_filter($rincian, fn ($r) => $r[$kunci] !== null));
+            usort($isi, fn ($a, $b) => $naik ? $a[$kunci] <=> $b[$kunci] : $b[$kunci] <=> $a[$kunci]);
+            $nilai = array_column($isi, $kunci);
+            $tulis = fn (int $n) => match ($kunci) {
+                'terjual' => $n.' pcs',
+                'persenLaku' => $n.'% dari stok',
+                default => Rupiah::tulis($n),
+            };
+
+            return array_map(fn ($r) => (array_search($r[$kunci], $nilai, true) + 1).'. '.$r[$nama].', '.$tulis($r[$kunci]), array_slice($isi, 0, 5));
+        }, $ukuran);
     }
 }

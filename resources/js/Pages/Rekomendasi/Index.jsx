@@ -23,7 +23,30 @@ const MAKS_PETI = 15;
  * Kiriman berikutnya (§6.12): usulan Januari per toko. Kiri: meja packing 3D + Daftar perubahan / Peta laku.
  * Kanan: panel toko dengan stepper per produk. Dock: satu aksi utama "Jadikan draf kiriman".
  */
-export default function RekomendasiIndex({ periode, produk, toko }) {
+export default function RekomendasiIndex(props) {
+    // Dipisah dari halaman isinya: meja 3D butuh elemen yang hanya ada bila ada toko yang bisa dihitung.
+    if (props.toko.some((t) => t.status === 'siap' && t.baris.length)) return <Usulan {...props} />;
+    const sudahKirim = props.toko.length > 0;
+    return (
+        <TakarLayout halaman="rekomendasi" judul="Kiriman berikutnya">
+            <KepalaHalaman judul="Kiriman berikutnya" atas={<KembaliKiriman />} />
+            <Kosong
+                ikon="motorbike"
+                judul="Belum ada toko yang bisa dihitung"
+                aksi={
+                    <Link href={route(sudahKirim ? 'laporan.index' : 'kiriman.create')} className="btn ink">
+                        <Ikon nama={sudahKirim ? 'scan-line' : 'plus'} />
+                        {sudahKirim ? 'Isi laporan sisa' : 'Catat kiriman'}
+                    </Link>
+                }
+            >
+                Usulan dihitung dari laporan sisa {props.periode.sumber}. {sudahKirim ? 'Isi laporan toko yang sudah dititipi dulu.' : 'Catat kiriman dan laporan sisa dulu.'}
+            </Kosong>
+        </TakarLayout>
+    );
+}
+
+function Usulan({ periode, produk, toko }) {
     const panggil = usePanggil();
     const P = useMemo(() => Object.fromEntries(produk.map((p) => [p.id, p])), [produk]);
     const bisa = useMemo(() => toko.filter((t) => t.status === 'siap' && t.baris.length), [toko]);
@@ -201,16 +224,6 @@ export default function RekomendasiIndex({ periode, produk, toko }) {
         if (sel.kind === 'stop') return `${sel.name}: berhenti titip, petinya kosong.`;
         return df ? `${sel.name}: ${sel.q} pcs, ${df > 0 ? 'naik' : 'turun'} ${Math.abs(df)} dari ${periode.sumber}.` : `${sel.name}: ${sel.q} pcs, sama seperti ${periode.sumber}.`;
     })();
-
-    if (!toko.length)
-        return (
-            <TakarLayout halaman="rekomendasi" judul="Kiriman berikutnya">
-                <KepalaHalaman judul="Kiriman berikutnya" atas={<KembaliKiriman />} />
-                <Kosong ikon="motorbike" judul="Belum ada toko yang bisa dihitung">
-                    Usulan dihitung dari laporan sisa {periode.sumber}. Catat kiriman dan laporan sisa dulu.
-                </Kosong>
-            </TakarLayout>
-        );
 
     return (
         <TakarLayout halaman="rekomendasi" judul="Kiriman berikutnya">

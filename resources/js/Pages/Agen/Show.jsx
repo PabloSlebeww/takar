@@ -131,6 +131,7 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
                     ajukan_persetujuan: `Mengajukan tagihan ke ${panggil}…`,
                     hitung_rekomendasi: 'Menghitung usulan kiriman tiap toko…',
                     rincian_toko: 'Melihat angka per toko…',
+                    rincian_produk: 'Melihat angka per produk…',
                     ringkas: 'Menulis ringkasan…',
                 }[l.tool] ?? 'Bekerja…'
             );
@@ -491,6 +492,19 @@ function Karya({ l }) {
                         <span key={r.toko}>
                             <b>{rupiah(r.total)}</b>
                             {r.toko}
+                        </span>
+                    ))}
+                </div>
+            ) : null;
+        }
+        case 'rincian_produk': {
+            const atas = (o.rincian ?? []).slice(0, 3);
+            return atas.length > 1 ? (
+                <div className="art">
+                    {atas.map((r) => (
+                        <span key={r.produk}>
+                            <b>{ribuan(r.terjual)} pcs</b>
+                            {r.produk}
                         </span>
                     ))}
                 </div>

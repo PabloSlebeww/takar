@@ -46,6 +46,15 @@ final class IsiDemo
         if ($n !== 0) {
             $d = self::geser($d, $n);
         }
+        // Draf kiriman selalu berangkat dua hari lagi (paling lambat akhir bulannya), bukan sudah lewat berminggu-minggu.
+        $berangkat = Carbon::instance($sekarang)->timezone('Asia/Jakarta')->addDays(2)->toDateString();
+        foreach ($d['kiriman'] as &$k) {
+            if ($k['status'] === 'draf') {
+                $bulan = substr($k['tanggal'], 0, 7);
+                $k['tanggal'] = max($bulan.'-01', min($berangkat, Carbon::parse($bulan.'-01')->endOfMonth()->toDateString()));
+            }
+        }
+        unset($k);
 
         DB::transaction(fn () => self::tulis($user, $d));
     }

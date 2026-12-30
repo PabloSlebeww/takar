@@ -20,7 +20,9 @@ export default function KartuLaporanSisa({ toko, periode, sorot, setSorot, adaTu
     const janggal = toko.filter((t) => t.status === 'janggal').length;
     const aktif = toko.find((t) => t.id === sorot);
 
-    const ringkasan = belum || janggal ? (
+    const ringkasan = toko.length === 0 ? (
+        <b>Belum ada titipan bulan ini.</b>
+    ) : belum || janggal ? (
         <>
             {belum > 0 && <b>{belum} belum lapor</b>}
             {belum > 0 && janggal > 0 && ', '}

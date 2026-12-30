@@ -81,6 +81,7 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
         return null;
     }, [pilihan, awal.jenis]);
 
+    const adaKerja = Object.keys(JENIS).some((j) => (pilihan[j] ?? []).length > 0);
     // Contoh perintah menunjukkan yang tidak ada di kartu: mengecualikan toko.
     const tagih = pilihan.tagih?.find((o) => o.periode === periode.tagih) ?? pilihan.tagih?.[0];
     const tokoContoh = aplikasi.toko?.[0]?.nama;
@@ -108,7 +109,7 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
             <section className="akm" aria-labelledby="akm-j">
                 <div className="akm-h">
                     <h2 id="akm-j">Minta agen mengerjakan</h2>
-                    <p>Tulis dengan kalimat {panggil} sendiri, atau pilih pekerjaan yang sudah siap di bawahnya.</p>
+                    <p>{adaKerja ? `Tulis dengan kalimat ${panggil} sendiri, atau pilih pekerjaan yang sudah siap di bawahnya.` : 'Pekerjaan siap pakai muncul di sini setelah ada kiriman dan laporan sisa.'}</p>
                 </div>
 
                 <TulisSendiri
@@ -122,7 +123,7 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
                     contoh={contoh}
                 />
 
-                <p className="akm-a">Atau pilih pekerjaan. Paling banyak {batas} langkah.</p>
+                {adaKerja && <p className="akm-a">Atau pilih pekerjaan. Paling banyak {batas} langkah.</p>}
 
                 <div className="akm-g">
                     {Object.keys(JENIS).map((j) =>

@@ -283,15 +283,21 @@ final class Gudang
     /**
      * Bulan yang sedang direkap: bulan lalu selama urusannya belum selesai (ada kiriman dikirim, dan ada toko
      * berstok yang belum lapor atau tagihan yang masih draf), selain itu bulan kalender. Dipakai Laporan sisa,
-     * Persetujuan, Beranda, Toko, Produk, Agen, dan usulan kiriman.
+     * Persetujuan, Beranda, Toko, Produk, Agen, dan usulan kiriman. Bila ada bulan yang terlewat tanpa titipan, bulan
+     * terakhir yang berisi tetap ditunggu sampai selesai atau sampai ada kiriman di bulan berjalan.
      */
     public function periodeAktif(): string
     {
         $bulan = $this->bulanKalender();
         $lalu = Siklus::geser($bulan, -1);
         $d = $this->semua();
-        if (! in_array($lalu, $this->bulanBerisi($d), true)) {
-            return $bulan;
+        $berisi = $this->bulanBerisi($d);
+        if (! in_array($lalu, $berisi, true)) {
+            $lama = array_filter($berisi, fn ($b) => $b < $lalu);
+            if ($lama === [] || in_array($bulan, $berisi, true)) {
+                return $bulan;
+            }
+            $lalu = max($lama);
         }
         // Setiap toko berstok bulan lalu harus punya tagihan yang sudah diputuskan (disetujui, terkirim, lunas,
         // atau ditolak). Belum lapor, janggal, belum dibuatkan tagihan, atau masih draf = bulan lalu belum selesai.

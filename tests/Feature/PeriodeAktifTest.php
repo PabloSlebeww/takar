@@ -449,6 +449,25 @@ class PeriodeAktifTest extends TestCase
         $this->get('/laporan')->assertInertia(fn ($page) => $page->where('periode.kode', '2027-01'));
     }
 
+    public function test_bulan_yang_belum_selesai_tetap_aktif_walau_ada_bulan_terlewat(): void
+    {
+        Carbon::setTestNow('2027-02-02 09:00:00'); // Januari tanpa kiriman, tagihan Desember masih draf
+        $this->assertSame('2026-12', Gudang::untuk($this->u)->periodeAktif());
+
+        // Titipan bulan berjalan sudah ada: bulan lama tidak menahan lagi, tetap bisa dipilih.
+        $draf = DB::table('shipments')->where('user_id', $this->u->id)->where('status', 'draf')->value('id');
+        DB::table('shipments')->where('id', $draf)->update(['tanggal' => '2027-02-01', 'periode' => '2027-02', 'status' => 'dikirim']);
+        $this->assertSame('2027-02', Gudang::untuk($this->u)->periodeAktif());
+        $this->assertContains('2026-12', Gudang::untuk($this->u)->periodeTersedia());
+    }
+
+    public function test_bulan_terlewat_dengan_urusan_lama_beres_pindah_ke_bulan_berjalan(): void
+    {
+        $this->selesaikanDesember();
+        Carbon::setTestNow('2027-02-02 09:00:00');
+        $this->assertSame('2027-02', Gudang::untuk($this->u)->periodeAktif());
+    }
+
     public function test_akhir_januari_dengan_desember_beres_tetap_januari(): void
     {
         $this->selesaikanDesember();

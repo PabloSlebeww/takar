@@ -36,7 +36,7 @@ Halaman pendukung:
 
 ## Agen AI
 
-Agen berjalan di antrean latar, jadi tetap bekerja walau halamannya ditutup. Agen hanya bisa memakai sembilan alat yang sudah ditentukan:
+Agen berjalan di antrean latar, jadi tetap bekerja walau halamannya ditutup. Agen hanya bisa memakai sepuluh alat yang sudah ditentukan:
 
 | Alat | Kegunaan |
 |---|---|
@@ -48,6 +48,7 @@ Agen berjalan di antrean latar, jadi tetap bekerja walau halamannya ditutup. Age
 | `ajukan_persetujuan` | Menyerahkan draf ke pemilik untuk diperiksa. |
 | `hitung_rekomendasi` | Menghitung usulan jumlah kiriman berikutnya. |
 | `rincian_toko` | Melihat angka dan status tagihan per toko. |
+| `rincian_produk` | Melihat penjualan dan untung kotor per produk. |
 | `ringkas` | Menulis kalimat hasil untuk pemilik. |
 
 Semua angka dihitung oleh kode aplikasi, bukan dikarang model. Model hanya memilih langkah dan menulis ringkasan.

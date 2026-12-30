@@ -198,9 +198,10 @@ final class ContohData
             }
         }
 
-        // Draf Januari yang sudah mulai disiapkan Ibu.
-        $hasil[] = ['id' => $id++, 'tokoId' => 13, 'tanggal' => '2027-01-04', 'status' => 'draf', 'item' => [['produkId' => 1, 'qty' => 24], ['produkId' => 2, 'qty' => 18], ['produkId' => 5, 'qty' => 16], ['produkId' => 6, 'qty' => 12]]];
-        $hasil[] = ['id' => $id++, 'tokoId' => 7, 'tanggal' => '2027-01-04', 'status' => 'draf', 'item' => [['produkId' => 1, 'qty' => 20], ['produkId' => 2, 'qty' => 15], ['produkId' => 5, 'qty' => 12]]];
+        // Draf Januari yang sudah disiapkan Ibu, sama dengan usulan agen (SDN Cibeunying naik karena Original laris).
+        $isi = fn (array $qty) => array_map(fn ($q, $j) => ['produkId' => $j + 1, 'qty' => $q], $qty, range(0, 5));
+        $hasil[] = ['id' => $id++, 'tokoId' => 13, 'tanggal' => '2027-01-04', 'status' => 'draf', 'item' => $isi([29, 20, 4, 4, 16, 15])];
+        $hasil[] = ['id' => $id++, 'tokoId' => 7, 'tanggal' => '2027-01-04', 'status' => 'draf', 'item' => $isi([22, 17, 2, 2, 17, 12])];
 
         return $hasil;
     }
