@@ -142,8 +142,6 @@ Tes dijalankan dengan `php artisan test` dan memakai SQLite di memori. Untuk men
 
 - [Deploy ke Railway](docs/DEPLOY.md)
 - [Cadangan dan pemulihan](docs/PEMULIHAN.md)
-- [Hasil uji di production](docs/QA-production.md)
-- [Data contoh akun demo](docs/DATA-DUMMY.md)
 - [Sistem desain](docs/DESIGN.md)
 
 ## Lisensi

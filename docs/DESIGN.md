@@ -562,7 +562,7 @@ Semua layar Takar butuh login (`auth`). Halaman: `Auth/Login.jsx`, gaya `takar-m
 - **Kanan:** kartu putih: "Masuk ke Takar" + "Pakai email dan kata sandi akun usaha Ibu.", Email (ikon surat), Kata sandi (ikon kunci, tombol mata tampil/sembunyi),
   kotak "Tetap masuk di perangkat ini", tombol utama tinta "Masuk" (lebar penuh), lalu pemisah "atau", tombol kobalt besar **"Coba demo"** (ikon sparkles;
   saat diproses "Menyiapkan demo…") dengan keterangan "Akun contoh berisi 15 toko, khusus untuk Anda. Terhapus otomatis setelah 7 hari.", dan "Belum punya akun? Daftar akun".
-  Coba demo membuat akun demo sendiri per pengunjung (`DemoController`, lihat `docs/DATA-DUMMY.md`); tidak ada email dan kata sandi demo yang ditampilkan.
+  Coba demo membuat akun demo sendiri per pengunjung (`DemoController`); tidak ada email dan kata sandi demo yang ditampilkan.
 - **Panggung malam, Warung Takar 3D** (`lib/tiga/warung.js`, hanya layar ≥ 900px; dimuat setelah halaman tampil, three.js dibagi dengan halaman 3D lain).
   Kios dilihat lurus dari depan di antara siluet bangunan tetangga: papan nama menyala (lencana T putih + "Takar · Mengukur dengan pas"), kanopi bergaris tinta/putih,
   **rolling door = takaran form** (terbuka setengah saat kosong, email benar +20%, kata sandi +20%), maskot agen §4.15 (gradasi kobalt menyala) menjaga di balik etalase dan mengintip dari celah pintu,
