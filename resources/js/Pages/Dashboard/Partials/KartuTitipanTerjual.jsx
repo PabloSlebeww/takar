@@ -10,7 +10,7 @@ const KUNCI = 'takar.waffle-diputar';
 const urutan = (k) => (9 - Math.floor(k / 10)) * 10 + (k % 10);
 
 /**
- * Titipan terjual (§4.3b, Arc waffle-chart): 10 × 10 titik, 1 titik = 1%.
+ * Titipan terjual (Arc waffle-chart): 10 × 10 titik, 1 titik = 1%.
  * Sekali per sesi tab, begitu angka persennya terlihat (bukan kisinya: di laptop pendek kisi bisa masih di bawah layar): titik terjual mengisi dari kiri bawah
  * (8 ms per titik) dan persen naik mengikutinya. Gerak dikurangi: langsung tampil.
  */

@@ -11,7 +11,7 @@ const FILTER = [
 const TITIK = { janggal: 'w', belum_lapor: 'n', telat: '' };
 
 /**
- * Perlu tindakan (§4.7): urutan janggal → belum lapor → telat bayar. Kartu pertama kobalt
+ * Perlu tindakan: urutan janggal → belum lapor → telat bayar. Kartu pertama kobalt
  * (satu-satunya kartu biru di Beranda). Kepala, tengah, dan kaki kartu sejajar lewat subgrid.
  */
 export default function KartuPerluTindakan({ tugas, filter, setFilter, sorot, setSorot }) {

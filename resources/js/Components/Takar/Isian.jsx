@@ -104,7 +104,7 @@ export function MasukanAngka({ value, onChange, maks = 9999, ...props }) {
 }
 
 /**
- * Stepper (§4.9): − angka +. Angka bisa diketik langsung; ↑ ↓ menambah/mengurangi 1, Shift = 10.
+ * Stepper: − angka +. Angka bisa diketik langsung; ↑ ↓ menambah/mengurangi 1, Shift = 10.
  */
 /** kosong: belum pernah diisi. Kotak tampil kosong (bukan 0) supaya "0 = habis" bisa diketik dan terbedakan dari belum diisi. */
 export function Stepper({ value, onChange, min = 0, max = 9999, label, kecil = false, peringatan = false, disabled = false, kosong }) {
@@ -139,7 +139,7 @@ export function Stepper({ value, onChange, min = 0, max = 9999, label, kecil = f
     );
 }
 
-/** Saklar (§4.9). */
+/** Saklar. */
 export function Saklar({ nyala, onChange, label, id }) {
     return (
         <button type="button" role="switch" id={id} aria-checked={nyala} aria-label={label} className="sw" onClick={() => onChange(!nyala)}>
@@ -148,7 +148,7 @@ export function Saklar({ nyala, onChange, label, id }) {
     );
 }
 
-/** Kotak galat simpan (§4.12): di atas tombol simpan, isian tetap utuh. */
+/** Kotak galat simpan: di atas tombol simpan, isian tetap utuh. */
 export function GagalSimpan({ jenis, onCobaLagi }) {
     if (!jenis) return null;
     const [judul, isi] = PESAN_GAGAL[jenis] ?? PESAN_GAGAL.jaringan;

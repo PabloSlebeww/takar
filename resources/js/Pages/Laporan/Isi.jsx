@@ -10,7 +10,7 @@ import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
 import { RingkasLaporan, hitungBaris } from './Partials/Ringkas';
 
 /**
- * Isi laporan sisa satu toko (§6.6): dua kartu pilihan "Isi manual" dan "Foto nota atau rak".
+ * Isi laporan sisa satu toko: dua kartu pilihan "Isi manual" dan "Foto nota atau rak".
  * Manual: stok awal + kirim (baca saja), stepper sisa dan retur, terjual dihitung langsung.
  * "Konfirmasi laporan" aktif setelah semua produk diisi.
  */

@@ -14,7 +14,7 @@ import {
     UserRoundPlus,
 } from 'lucide-react';
 
-// Nama ikon mengikuti nama Lucide (kebab-case) seperti di DESIGN.md §3.5, supaya data dari
+// Nama ikon mengikuti nama Lucide (kebab-case), supaya data dari
 // controller cukup mengirim nama, misalnya "scale" atau "scan-line".
 const PETA = {
     'arrow-right': ArrowRight, 'arrow-up-right': ArrowUpRight, bell: Bell, 'bell-ring': BellRing,
@@ -118,7 +118,7 @@ export default function Ikon({ nama, size, strokeWidth = 1.9, ...props }) {
     return <Komponen size={size} strokeWidth={strokeWidth} {...props} />;
 }
 
-/** Avatar toko: ikon warung di bulatan, warnanya mengikuti status (§3.2). */
+/** Avatar toko: ikon warung di bulatan, warnanya mengikuti status. */
 export function AvatarToko({ status, className = '', ...props }) {
     const warna = { janggal: 'w', belum_lapor: 'n', disetujui: 'k', terkirim: 'k' }[status] ?? '';
     return (

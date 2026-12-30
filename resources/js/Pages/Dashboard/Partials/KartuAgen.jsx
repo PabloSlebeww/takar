@@ -5,7 +5,7 @@ import { usePanggil } from '@/lib/format';
 
 const IKON = { ok: 'check', janggal: 'triangle-alert', turun: 'trending-down' };
 
-/** Kartu Agen (§4.8, ref 7 "Your Report"): hasil tugas terakhir agen dan jalan ke persetujuan. */
+/** Kartu Agen (ref 7 "Your Report"): hasil tugas terakhir agen dan jalan ke persetujuan. */
 export default function KartuAgen({ agen, periode }) {
     const panggil = usePanggil();
     const menunggu = agen.menunggu;

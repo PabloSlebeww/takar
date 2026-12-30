@@ -4,7 +4,7 @@ import Ikon from '@/Components/Takar/Ikon';
 import { ribuan, rupiah, tanggalPanjang } from '@/lib/format';
 
 /**
- * Surat jalan: kertas putih bertepi sobekan (gaya nota §4.10). Dipakai di lembar detail kiriman,
+ * Surat jalan: kertas putih bertepi sobekan (gaya nota). Dipakai di lembar detail kiriman,
  * sebagai pratinjau yang terisi langsung di form, dan saat dicetak.
  *
  * baris: [{ produk, qty }] hanya yang qty > 0.

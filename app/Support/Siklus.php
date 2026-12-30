@@ -5,7 +5,7 @@ namespace App\Support;
 use Carbon\CarbonImmutable;
 
 /**
- * Kalkulator siklus titipan (PRD "Aturan bisnis", rancangan skema §5). Semua angka dihitung di sini, bukan oleh LLM.
+ * Kalkulator siklus titipan (PRD "Aturan bisnis", rancangan skema). Semua angka dihitung di sini, bukan oleh LLM.
  *
  * Bekerja di atas data mentah Gudang (produk, toko, kiriman, laporan, tagihan) supaya saat backend
  * dibangun, isinya bisa dipindah ke RekapService/InvoiceService tanpa mengubah layar.

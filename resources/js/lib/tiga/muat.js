@@ -44,7 +44,7 @@ export const tandaiDiputar = (k) => {
 };
 
 /**
- * Panggung menunggu three.js paling lama 3,5 dtk (DESIGN §4.18 "Memuat"). Mengembalikan 'tiga' atau '2d'.
+ * Panggung menunggu three.js paling lama 3,5 dtk. Mengembalikan 'tiga' atau '2d'.
  * Kalau mesin tiba setelah batas waktu, onTerlambat(mesin) dipanggil supaya halaman bisa memasang pulau setelah tayangan selesai.
  */
 export function tungguMesin(onSiap, onTerlambat) {

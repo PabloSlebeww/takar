@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import Ikon from '@/Components/Takar/Ikon';
 
-/** Kepala halaman (§6, .ph): judul 32, satu kalimat penjelas, aksi di kanan. */
+/** Kepala halaman (.ph): judul 32, satu kalimat penjelas, aksi di kanan. */
 export function KepalaHalaman({ judul, children, aksi, atas }) {
     return (
         <div className="ph">
@@ -67,7 +67,7 @@ export function SegmenMaster({ aktif, jumlah }) {
 }
 
 /**
- * Sorotan (§4.3): satu hal yang paling penting di halaman ini (kiri, angka besar dan aksinya), lalu beberapa hal berikutnya (kanan).
+ * Sorotan: satu hal yang paling penting di halaman ini (kiri, angka besar dan aksinya), lalu beberapa hal berikutnya (kanan).
  * Bukan deretan angka sama rata: tiap halaman menjawab pertanyaannya sendiri. Tanpa daftar, kartu utama selebar penuh.
  * visual: panel gambar di kanan kartu utama (Visual.jsx) yang menjelaskan angka besarnya.
  * Saat ruang menyempit, kartu daftar (yang kurang penting) yang menyempit dulu, kartu utama dijaga; baru lalu daftar turun ke bawah.
@@ -162,7 +162,7 @@ export function KotakCari({ value, onChange, placeholder, label }) {
 }
 
 /**
- * Keadaan kosong (§4.12): ajakan bertindak, bukan suasana. Ikon, satu judul, satu kalimat, satu tombol.
+ * Keadaan kosong: ajakan bertindak, bukan suasana. Ikon, satu judul, satu kalimat, satu tombol.
  */
 export function Kosong({ ikon, judul, children, aksi, kecil = false }) {
     return (

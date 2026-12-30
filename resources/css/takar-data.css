@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════════
-   Takar: layar data (Produk §6.3, Toko §6.4, Kiriman §6.5).
-   Kepala halaman, tabel §4.6, lembar samping, isian, kalender, surat jalan.
+   Takar: layar data (Produk, Toko, Kiriman).
+   Kepala halaman, tabel, lembar samping, isian, kalender, surat jalan.
    ════════════════════════════════════════════════════════════════════ */
 
 /* ═══ Kepala halaman (.ph) dan angka utama ═══ */
@@ -19,7 +19,7 @@
     .pst { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
 }
 
-/* Segmen dengan angka (§4.1) dan segmen berisi tautan */
+/* Segmen dengan angka dan segmen berisi tautan */
 .seg > button > span, .seg > a > span { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 999px; background: rgba(17,18,20,.07); font-size: 11px; font-weight: 700; color: var(--ink2); display: inline-grid; place-items: center; }
 .seg > button[aria-selected=true], .seg > a[aria-current=page] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(17,18,20,.1), inset 0 -1px 0 rgba(17,18,20,.04); }
 .seg > button[aria-selected=true] > span, .seg > a[aria-current=page] > span { background: var(--acc-s); color: var(--acc-d); }
@@ -28,7 +28,7 @@
 .seg.nv { background: #E6E8EC; }
 .seg:has(.seg-glide) > button[aria-selected=true] { background: none; box-shadow: none; }
 
-/* ═══ Tabel (§4.6) ═══ */
+/* ═══ Tabel ═══ */
 .tcard { padding: 16px 20px 12px; }
 .tbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 12px; }
 .tbar .r { display: flex; align-items: center; gap: 8px; margin-left: auto; }
@@ -94,7 +94,7 @@
 @media (min-width: 1100px) and (max-width: 1359.98px) { .tbl.tp { --cols: minmax(0, 1.3fr) 128px 168px 108px 128px 36px; } }
 @media (max-width: 1099.98px) { .tbl.tp { --cols: minmax(0, 1.4fr) 120px 176px 108px 36px; } }
 
-/* ═══ Keadaan kosong (§4.12) ═══ */
+/* ═══ Keadaan kosong ═══ */
 .kos { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 44px 20px 40px; border-radius: 16px; background: var(--sunk); }
 .kos-i { width: 52px; height: 52px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: var(--sh-w); }
 .kos-i svg.lucide { width: 22px; height: 22px; }
@@ -107,7 +107,7 @@
 .kos.sm p { margin-top: 2px; }
 .kos-a { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 
-/* ═══ Lembar samping (§6.3: panel kanan 440, HP: lembar bawah) ═══ */
+/* ═══ Lembar samping (panel kanan 440, HP: lembar bawah) ═══ */
 .sh-back, .dl-back { position: fixed; inset: 0; z-index: 85; background: rgba(17,18,20,.36); transition: opacity .22s; }
 .sh-back[data-closed], .dl-back[data-closed] { opacity: 0; }
 /* Lembar samping: latar ikut irama panel (masuk .42, keluar .36, kurva sama). Selama panel masih ditutup (data-closed), latar tetap 0;
@@ -132,7 +132,7 @@
 .shf { display: flex; align-items: center; gap: 8px; padding: 14px 20px 18px; box-shadow: 0 -1px 0 var(--line2); background: var(--app); border-radius: 0 0 0 24px; }
 .shf .flex-1 { flex: 1; }
 
-/* ═══ Dialog konfirmasi (§4.14) ═══ */
+/* ═══ Dialog konfirmasi ═══ */
 .dl-wrap { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; }
 .dl { width: min(420px, 100%); background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 30px 60px -20px rgba(17,18,20,.5); transition: opacity .18s var(--ease), transform .2s var(--ease); }
 .dl[data-closed] { opacity: 0; transform: scale(.97); }
@@ -216,7 +216,7 @@
 .mgp.kos-t svg.lucide { width: 15px; height: 15px; flex: none; margin-top: 1px; }
 .sec-t { font-size: 12.5px; font-weight: 600; color: var(--ink3); margin: 6px 0 -6px; }
 
-/* Saklar dan stepper (§4.9) */
+/* Saklar dan stepper */
 .sw { width: 40px; height: 24px; border-radius: 999px; background: #D5D8DE; position: relative; flex: none; transition: background .2s var(--ease); }
 .sw i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(17,18,20,.25); transition: transform .22s var(--ease); }
 .sw[aria-checked=true] { background: var(--ink); }
@@ -271,7 +271,7 @@
 .takar .kal-d[aria-pressed=true] { background: var(--g-ink); color: #fff; box-shadow: var(--sh-3d); }
 .kal-f { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 
-/* Kotak galat (§4.12) */
+/* Kotak galat */
 .alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 14px 14px 16px; border-radius: 14px; background: var(--warn-s); color: var(--warn-t); font-size: 13.5px; line-height: 19px; }
 .alert > svg.lucide { width: 18px; height: 18px; flex: none; margin-top: 1px; }
 .alert > div { flex: 1; min-width: 0; }
@@ -334,7 +334,7 @@
     .sh, .dl, .sh-back, .dl-back { transition: none; }
 }
 
-/* ═══ Toko (§6.4): tabel + peta sebaran ═══ */
+/* ═══ Toko: tabel + peta sebaran ═══ */
 .tgrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 .tbl.tt { --cols: minmax(0, 1.5fr) 150px 168px 92px 36px; }
 .tr.lit { background: #F7F9FF; }
@@ -402,7 +402,7 @@
     .tr .wa .ib { opacity: 1; }
 }
 
-/* ═══ Kiriman (§6.5) ═══ */
+/* ═══ Kiriman ═══ */
 .btn.lg { height: 46px; padding: 0 20px; border-radius: 14px; font-size: 15px; }
 .pl.out { background: #fff; color: var(--ink2); box-shadow: inset 0 0 0 1px var(--line2); }
 .pl.sent { background: var(--acc-s); color: var(--acc-d); }
@@ -437,7 +437,7 @@
 .prep-l li.ok .prep-i { background: var(--g-ink); color: #fff; box-shadow: var(--sh-3d); }
 .prep-l li.ok b { color: var(--ink2); }
 
-/* Surat jalan: kertas bertepi sobekan (§4.10) */
+/* Surat jalan: kertas bertepi sobekan */
 .rcpt { background: var(--sunk); border-radius: 18px; padding: 14px; }
 .paper { position: relative; background: #fff; border-radius: 10px 10px 0 0; padding: 18px 18px 34px; box-shadow: 0 1px 2px rgba(17,18,20,.06);
     -webkit-mask: radial-gradient(circle 6px at 50% 100%, transparent 98%, #000) 0 0 / 16px 100% repeat-x;

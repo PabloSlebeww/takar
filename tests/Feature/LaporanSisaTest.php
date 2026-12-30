@@ -7,7 +7,7 @@ use Tests\SegarkanDatabase;
 use Tests\TestCase;
 
 /**
- * Papan Laporan sisa (§6.6): kartu "Menahan tagihan" dan rak sisa per produk.
+ * Papan Laporan sisa: kartu "Menahan tagihan" dan rak sisa per produk.
  */
 class LaporanSisaTest extends TestCase
 {

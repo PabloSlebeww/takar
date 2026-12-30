@@ -13,7 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Tagihan (DESIGN.md §6.11 "toples takar"): uang yang sudah masuk, menagih yang belum, mencatat yang dibayar.
+ * Tagihan ("toples takar"): uang yang sudah masuk, menagih yang belum, mencatat yang dibayar.
  * Status: draft → approved → sent → paid (rejected). Jatuh tempo = dikirim + n hari dari Pengaturan (asumsi).
  */
 class TagihanController extends Controller

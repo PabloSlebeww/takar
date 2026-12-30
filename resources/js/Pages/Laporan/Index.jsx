@@ -14,7 +14,7 @@ const URUT = [
 ];
 
 /**
- * Laporan sisa (§6.6): papan tutup buku bulan berjalan.
+ * Laporan sisa: papan tutup buku bulan berjalan.
  * Atas: kartu Tutup buku (berapa toko beres, hari tersisa, antrian toko yang belum beres).
  * Bawah: rak sisa, satu baris satu toko dan satu kolom satu produk, supaya terlihat barang apa yang tertinggal di mana.
  */

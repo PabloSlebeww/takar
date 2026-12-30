@@ -5,8 +5,8 @@
 .sticky{position:sticky;top:24px;align-self:start}
 @media (max-width:1099px){.c3{grid-column:span 6}}
 @media (max-width:767px){.c3{grid-column:span 12}}
-/* Port dari docs/design/sampel.html (DESIGN.md v3.9) untuk layar siklus tagihan. Dibuat sekali lewat skrip, lalu disunting tangan. */
-/* Port dari docs/design/sampel.html (DESIGN.md v3.9) untuk layar siklus tagihan. Dibuat sekali lewat skrip, lalu disunting tangan. */
+/* Layar siklus tagihan. */
+/* Layar siklus tagihan. */
 
 /* ═══ Kiriman berikutnya ═══ */
 .hm{display:grid;grid-template-columns:minmax(120px,1.5fr) repeat(6,minmax(0,1fr));gap:5px;align-items:center}

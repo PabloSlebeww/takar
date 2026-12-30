@@ -20,7 +20,7 @@ const ALASAN = [
 ];
 
 /**
- * Persetujuan (§6.10 ★ "meja nota"). Kiri: antrean dengan kotak centang. Kanan: nota bertumpuk dengan stempel.
+ * Persetujuan ("meja nota"). Kiri: antrean dengan kotak centang. Kanan: nota bertumpuk dengan stempel.
  * Aksi utama: dock "Setujui n tagihan". Menyetujui dari nota: stempel jatuh, kertas bergeser, nota berikutnya maju.
  */
 export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perintah, awal, pilihPeriode }) {

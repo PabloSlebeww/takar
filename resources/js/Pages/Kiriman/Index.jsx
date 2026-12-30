@@ -12,7 +12,7 @@ import { bulanTahun, ribuan, rupiah, singkat, tanggalPanjang, tanggalSedang } fr
 const BULAN_AWAL = 2;
 
 /**
- * Kiriman (§6.5): catatan titipan yang diantar ke toko, dikelompokkan per bulan.
+ * Kiriman: catatan titipan yang diantar ke toko, dikelompokkan per bulan.
  * Draf bisa diubah, dihapus, dan ditandai dikirim. Yang sudah dikirim hanya bisa dilihat, dicetak, dan disalin.
  * Draf tampil di Sorotan paling atas (yang berangkat berikutnya); tabel di bawahnya hanya riwayat yang sudah berangkat.
  */

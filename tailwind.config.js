@@ -2,7 +2,7 @@ import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
 
 /**
- * Token Takar (docs/DESIGN.md §3 dan §12).
+ * Token Takar.
  * Titik lebar 1100 (`dsk`) adalah batas navigasi atas vs navigasi bawah, jadi
  * daftar layar ditulis lengkap supaya urutannya di CSS tetap naik.
  *

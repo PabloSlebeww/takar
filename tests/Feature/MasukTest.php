@@ -8,7 +8,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Login Takar (DESIGN.md §6.1): layar terkunci, tanpa kredensial demo di layar, data akun tetap setelah keluar. */
+/** Login Takar: layar terkunci, tanpa kredensial demo di layar, data akun tetap setelah keluar. */
 class MasukTest extends TestCase
 {
     use RefreshDatabase;

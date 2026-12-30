@@ -1,5 +1,5 @@
 /**
- * Daftar layar (DESIGN.md §5). `route` diisi saat layarnya sudah dibangun;
+ * Daftar layar. `route` diisi saat layarnya sudah dibangun;
  * selama kosong, tombol menampilkan pesan "belum tersedia" (tidak ada tombol mati).
  * `grup` = kelompok di sidebar desktop (kerja, data, lain). `hp` = tampil di dock bawah HP; layar lain
  * di HP dibuka dari menu akun atau palet.

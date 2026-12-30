@@ -10,7 +10,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Kiriman titipan (layar 5 PRD, DESIGN.md §6.5).
+ * Kiriman titipan (layar 5 PRD).
  * Draf bisa diubah dan dihapus. Kiriman yang sudah dikirim hanya bisa dilihat dan dicetak,
  * karena jumlahnya sudah jadi dasar hitungan tagihan (aturan ini perlu dikonfirmasi, PRD belum mengatur).
  */

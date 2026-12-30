@@ -54,7 +54,7 @@ function tautan(s) {
 }
 
 /**
- * Riwayat (§6.13, PRD tabel audit_logs): siapa melakukan apa, kapan. Hanya ditambah, tidak pernah diubah.
+ * Riwayat (PRD tabel audit_logs): siapa melakukan apa, kapan. Hanya ditambah, tidak pernah diubah.
  * Dikelompokkan per hari, rel waktu di kiri: pemilik = avatar, agen = maskot kecil. Klik membuka "sebelum → sesudah".
  */
 export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {

@@ -6,7 +6,7 @@ import { Link } from '@inertiajs/react';
 import { rupiah, singkat, skalaBulat } from '@/lib/format';
 
 /**
- * Penjualan per produk (§4.4): 6 batang abu, satu batang hitam terpilih, pil persen laku di dalam batang
+ * Penjualan per produk: 6 batang abu, satu batang hitam terpilih, pil persen laku di dalam batang
  * (kobalt = paling laku, merah lembut = paling sepi, dibandingkan dari angka yang tampil supaya
  * dua produk yang sama-sama 66% sama-sama ditandai). Tooltip gelap hanya saat batangnya sendiri diarahkan atau diketuk, atau tombolnya difokus.
  */

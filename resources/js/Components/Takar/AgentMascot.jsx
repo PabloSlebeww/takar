@@ -1,7 +1,7 @@
 import { LOGO_T } from '@/lib/logo';
 
 /**
- * Maskot agen Takar (DESIGN.md §4.15): squircle gelas takar dengan dua mata bercahaya.
+ * Maskot agen Takar: squircle gelas takar dengan dua mata bercahaya.
  * state: idle | work | wait | warn | happy. fill: 0–1 (isi cairan = kemajuan tugas).
  * Pendar (glow) hanya untuk satu maskot besar per layar.
  */

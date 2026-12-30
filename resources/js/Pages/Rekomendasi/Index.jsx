@@ -20,7 +20,7 @@ const jenisPeti = (q, des) => (q === 0 ? 'stop' : q > des ? 'up' : q < des ? 'do
 const MAKS_PETI = 15;
 
 /**
- * Kiriman berikutnya (§6.12): usulan Januari per toko. Kiri: meja packing 3D + Daftar perubahan / Peta laku.
+ * Kiriman berikutnya: usulan Januari per toko. Kiri: meja packing 3D + Daftar perubahan / Peta laku.
  * Kanan: panel toko dengan stepper per produk. Dock: satu aksi utama "Jadikan draf kiriman".
  */
 export default function RekomendasiIndex(props) {

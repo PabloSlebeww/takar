@@ -37,7 +37,7 @@ Route::middleware('auth')->prefix('mulai')->name('orientasi.')->controller(Orien
     Route::post('/selesai', 'selesai')->name('selesai');
 });
 
-// Semua layar Takar butuh login (DESIGN.md §6.1) dan orientasi yang selesai. Data usaha per akun di database (Gudang).
+// Semua layar Takar butuh login dan orientasi yang selesai. Data usaha per akun di database (Gudang).
 // Nama route `dashboard` dipertahankan karena dipakai alur login Breeze dan test-nya.
 Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function () {
     Route::get('/beranda', DashboardController::class)->name('dashboard');
@@ -59,7 +59,7 @@ Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function (
         Route::post('/{id}/pulihkan', 'pulihkan')->whereNumber('id')->name('pulihkan');
     });
 
-    // Kiriman berikutnya (PRD F3, §6.12) didaftarkan sebelum /kiriman/{id} supaya tidak tertangkap pola id.
+    // Kiriman berikutnya (PRD F3) didaftarkan sebelum /kiriman/{id} supaya tidak tertangkap pola id.
     Route::controller(RekomendasiController::class)->prefix('kiriman/berikutnya')->name('rekomendasi.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'draf')->name('draf');

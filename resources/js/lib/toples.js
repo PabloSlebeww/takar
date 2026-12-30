@@ -1,5 +1,5 @@
 /**
- * Tata letak kaleng tagihan (DESIGN.md §4.17): dua lajur sama lebar, satu bungkus per toko,
+ * Tata letak kaleng tagihan: dua lajur sama lebar, satu bungkus per toko,
  * tinggi bungkus = rupiahnya. Dipakai bersama oleh adegan 3D (lib/tiga/mesin.js) dan cadangan 2D.
  *
  * Aturan:

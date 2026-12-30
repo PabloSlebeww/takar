@@ -10,7 +10,7 @@ import { ribuan, rupiah, tanggalPendek, usePanggil } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
 
 /**
- * Catat kiriman (§6.5): pilih toko + tanggal, isi jumlah tiap produk dengan stepper,
+ * Catat kiriman: pilih toko + tanggal, isi jumlah tiap produk dengan stepper,
  * surat jalan di kanan terisi saat angka berubah (total pcs, nilai setor). Satu tombol utama "Simpan kiriman".
  */
 export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAwal, awal }) {

@@ -11,7 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Kiriman berikutnya (layar 12 PRD, F3, DESIGN.md §6.12): usulan jumlah titip bulan depan dari penjualan bulan ini.
+ * Kiriman berikutnya (layar 12 PRD, F3): usulan jumlah titip bulan depan dari penjualan bulan ini.
  * Aturan usulan ada di Siklus::rekomendasi (laku > 85% naik 20%, 40–85% tetap, < 40% turun 20%, < 30% tiga bulan berhenti).
  * Pemilik tetap yang memutuskan: tiap toko bisa dipakai usulannya, diubah, atau tetap seperti bulan ini.
  */

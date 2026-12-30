@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
  * - Desember: 12 toko siap (draf tagihan dari tugas #24 pukul 14.05), Kedai Mang Ujang janggal, 2 toko belum lapor.
  * - Riwayat dibangun dari kejadian di atas supaya layar Riwayat tidak kosong.
  *
- * Seluruh isi ini dummy. Lihat docs/DATA-DUMMY.md.
+ * Seluruh isi ini dummy.
  */
 final class IsiAwal
 {

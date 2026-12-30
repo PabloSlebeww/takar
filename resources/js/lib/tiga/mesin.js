@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Adegan 3D Takar (DESIGN.md §4.18 pulau titipan, §4.19 meja packing, §4.17 kaleng tagihan); dua yang pertama dipindah dari docs/design/sampel.html.
+// Adegan 3D Takar (pulau titipan, meja packing, kaleng tagihan).
 // Satu renderer dan satu kanvas untuk tiga halaman: kanvas pindah ke halaman yang sedang dibuka.
 // Digambar hanya saat ada yang berubah; kualitas turun bertahap di perangkat lemah; berhenti saat panggung tak terlihat.
 // Data datang lewat fungsi ambil() dari React (pengganti window.agSnap / window.packSnap di sampel).
@@ -380,7 +380,7 @@ function kHit(e){const r=cv.getBoundingClientRect(),sn=K.snap;if(!sn||sn.state!=
 cv.addEventListener('click',e=>{if(act!==K)return;const i=kHit(e);if(i>=0)K.pilih?.(i)});
 cv.addEventListener('pointermove',e=>{if(act!==K||e.pointerType!='mouse')return;const t=performance.now();if(t-kHv<50)return;kHv=t;const c=kHit(e)>=0?'pointer':'';if(cv.style.cursor!=c)cv.style.cursor=c});
 
-/* ═══ Tagihan: kaleng kerupuk kaca di meja warung (§4.17). Adegan sendiri, dibangun saat halaman Tagihan pertama dibuka.
+/* ═══ Tagihan: kaleng kerupuk kaca di meja warung. Adegan sendiri, dibangun saat halaman Tagihan pertama dibuka.
    Satu bungkus per toko, tinggi = rupiahnya, dua lajur (lib/toples.js). Lunas: bungkus kobalt mengendap di bawah.
    Belum dibayar: bungkus pucat bergaris putus di atasnya; telat merah dan sedikit miring.
    Gerak hanya saat ada aksi: bungkus jatuh lewat mulut kaleng saat ditandai lunas, terangkat keluar saat dibatalkan,

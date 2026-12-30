@@ -50,7 +50,7 @@ function useHitung(nilai, kunci) {
 }
 
 /**
- * Tagihan (§6.11 ★ "kaleng tagihan"). Kiri: kaleng kerupuk kaca 3D, satu bungkus per toko setinggi rupiahnya;
+ * Tagihan ("kaleng tagihan"). Kiri: kaleng kerupuk kaca 3D, satu bungkus per toko setinggi rupiahnya;
  * lunas mengendap kobalt di bawah, yang belum dibayar menunggu di atasnya. Kanan: daftar menurut tindakan.
  * Aksi utama: "Tandai lunas" pada tagihan yang dipilih. Kaleng hanya gambar (aria-hidden); daftar adalah jalur papan ketik.
  */

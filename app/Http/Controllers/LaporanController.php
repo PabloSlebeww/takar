@@ -22,7 +22,7 @@ use League\Flysystem\FilesystemException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Laporan sisa (PRD F1, DESIGN.md §6.6) dan Konfirmasi foto (§6.7).
+ * Laporan sisa (PRD F1) dan Konfirmasi foto.
  * Hanya periode berjalan yang bisa diisi; laporan yang tagihannya sudah disetujui dikunci.
  */
 class LaporanController extends Controller

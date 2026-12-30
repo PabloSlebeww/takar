@@ -1,4 +1,4 @@
-/* ═══ Login (§6.1): panggung gelap dengan maskot agen besar; isi gelas = takaran form. Kartu putih "Masuk ke Takar" di kanan. ═══ */
+/* ═══ Login: panggung gelap dengan maskot agen besar; isi gelas = takaran form. Kartu putih "Masuk ke Takar" di kanan. ═══ */
 .msk { min-height: 100vh; min-height: 100dvh; display: grid; padding: 16px; background: var(--bg); }
 .msk-p { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 452px); gap: 40px; align-items: center;
     min-height: calc(100dvh - 32px); padding: 32px 56px 36px 40px; border-radius: 32px; color: #fff;

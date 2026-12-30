@@ -8,9 +8,9 @@ import KartuPerluTindakan from './Partials/KartuPerluTindakan';
 import KartuAgen from './Partials/KartuAgen';
 
 /**
- * Beranda (layar 2 PRD, DESIGN.md §6.2).
+ * Beranda (layar 2 PRD).
  * Baris 1: Laporan sisa (3) · Titipan terjual (3) · Penjualan per produk (6).
- * Baris 2: Perlu tindakan (9) · Agen (3). Urutan di layar sempit diatur CSS (§8).
+ * Baris 2: Perlu tindakan (9) · Agen (3). Urutan di layar sempit diatur CSS.
  *
  * Titik toko dan kartu tugas saling terhubung: mengarahkan ke salah satunya menyorot pasangannya,
  * dan mengklik titik toko bermasalah membawa fokus ke tombol tugasnya.
@@ -68,7 +68,7 @@ export default function Beranda({ periode, ringkasan, toko, titipan, produk, tug
         <TakarLayout halaman="beranda" judul="Beranda">
             <HeroBeranda ringkasan={ringkasan} periode={periode} />
             <div className="bgrid">
-                {/* Yang harus dikerjakan lebih dulu, angka bulan ini di bawahnya (§6.2) */}
+                {/* Yang harus dikerjakan lebih dulu, angka bulan ini di bawahnya */}
                 <KartuPerluTindakan tugas={tugas} filter={filter} setFilter={setFilter} sorot={sorot} setSorot={gantiSorot} />
                 <KartuAgen agen={agen} periode={periode} />
                 <KartuLaporanSisa toko={toko} periode={periode} sorot={sorot} setSorot={gantiSorot} adaTugas={adaTugas} keTugas={keTugas} />

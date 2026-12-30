@@ -16,7 +16,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Agen (layar 8 dan 9 PRD, DESIGN.md §6.8, §6.9): perintah satu kalimat, lalu detail tugas dengan pulau titipan 3D.
+ * Agen (layar 8 dan 9 PRD): perintah satu kalimat, lalu detail tugas dengan pulau titipan 3D.
  * Agen tahap frontend = AgenTakar (deterministik). Polling detail tiap 2 dtk selama tugas berjalan.
  */
 class AgenController extends Controller

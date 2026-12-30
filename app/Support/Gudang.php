@@ -522,7 +522,7 @@ final class Gudang
     }
 
     /**
-     * Ubah status tagihan. Transisi yang sah (skema §4): draft → approved/rejected, rejected → approved,
+     * Ubah status tagihan. Transisi yang sah (skema): draft → approved/rejected, rejected → approved,
      * approved → sent/paid, sent → paid, paid → (sent|approved) hanya untuk membatalkan lunas.
      *
      * @param  list<array{0:int,1:string}>  $kunci  pasangan [tokoId, periode]

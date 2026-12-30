@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Produk (layar 3 PRD, DESIGN.md §6.3). Produk tidak dihapus permanen, hanya diarsipkan. */
+/** Produk (layar 3 PRD). Produk tidak dihapus permanen, hanya diarsipkan. */
 class ProdukController extends Controller
 {
     public function __construct(private readonly Gudang $gudang) {}

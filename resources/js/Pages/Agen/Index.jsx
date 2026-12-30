@@ -36,7 +36,7 @@ const kecil = (s) => (s.startsWith('{p}') ? s : s.charAt(0).toLowerCase() + s.sl
 const pilihAwal = (opsi) => (opsi.find((o) => !o.tugas && !o.kosong) ?? opsi.find((o) => !o.tugas) ?? opsi[0])?.periode ?? null;
 
 /**
- * Agen (§6.8): meja kerja agen.
+ * Agen: meja kerja agen.
  * 1. Kabar dari agen: yang perlu pemilik tahu sekarang (hasil yang menunggu, tugas yang berjalan, atau tawaran pekerjaan).
  * 2. Kerjakan: tulis perintah dengan kalimat sendiri, atau pilih kartu pekerjaan (bulan, kesiapan data, langkah yang akan diambil).
  * 3. Riwayat tugas.

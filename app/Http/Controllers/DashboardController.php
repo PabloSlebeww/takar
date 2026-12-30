@@ -12,7 +12,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Beranda (layar 2 PRD, DESIGN.md §6.2). Semua angka dari Siklus lewat Ringkasan, jadi ikut berubah
+ * Beranda (layar 2 PRD). Semua angka dari Siklus lewat Ringkasan, jadi ikut berubah
  * begitu laporan disimpan, tagihan disetujui, atau ditandai lunas.
  */
 class DashboardController extends Controller
@@ -138,7 +138,7 @@ class DashboardController extends Controller
     }
 
     /**
-     * Kartu "Perlu tindakan" (§4.7): janggal, lalu belum lapor, lalu satu tagihan telat yang paling lama.
+     * Kartu "Perlu tindakan": janggal, lalu belum lapor, lalu satu tagihan telat yang paling lama.
      * `href` = layar tujuan di aplikasi; `tautan` = aksi di luar aplikasi (wa.me).
      */
     private function tugas(array $d, array $toko, array $telat): array

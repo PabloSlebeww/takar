@@ -34,7 +34,7 @@ function perhatian(t, bulan) {
 const namaBulanKode = (p) => `${BULAN[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4)}`;
 
 /**
- * Toko mitra (§6.4). Nama, pemilik, tipe, area, alamat, nomor WhatsApp (tujuan tagihan), titik lokasi untuk kurir,
+ * Toko mitra. Nama, pemilik, tipe, area, alamat, nomor WhatsApp (tujuan tagihan), titik lokasi untuk kurir,
  * dan titipan awal (barang yang sudah ada di toko saat mulai dicatat).
  * Toko tidak dihapus: "berhenti dititipi", riwayat tagihannya tetap ada.
  */

@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Warung Takar (DESIGN.md §6.1): kios malam dilihat lurus dari depan untuk layar login.
+// Warung Takar: kios malam dilihat lurus dari depan untuk layar login.
 // Rolling door = takaran form, maskot agen menjaga di balik etalase. Modul terpisah dari mesin.js
 // supaya login tidak ikut memuat pulau dan meja packing. Digambar hanya saat ada yang bergerak.
 import * as THREE from 'three';

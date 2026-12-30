@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 /**
  * Siklus bulanan (tahap frontend, data di sesi): laporan sisa → agen → persetujuan → tagihan,
- * plus kiriman berikutnya, riwayat, dan pengaturan. Angka kontrol mengikuti docs/DATA-DUMMY.md.
+ * plus kiriman berikutnya, riwayat, dan pengaturan. Angka kontrol mengikuti ContohData.
  */
 class SiklusTagihanTest extends TestCase
 {

@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import Ikon from '@/Components/Takar/Ikon';
 
 /**
- * Lembar samping (§6.3: panel kanan 440; HP: lembar bawah penuh). Headless UI Dialog:
+ * Lembar samping (panel kanan 440; HP: lembar bawah penuh). Headless UI Dialog:
  * fokus terkunci di dalam, Esc menutup, fokus kembali ke pemicunya.
  * `onSubmit` menjadikan isi lembar sebuah <form>, sehingga Enter di kolom ikut menyimpan.
  */
@@ -52,7 +52,7 @@ export default function Lembar({ buka, onTutup, onSubmit, lebar = 440, ...isi })
 }
 
 /**
- * Dialog konfirmasi (§4.14). Satu pertanyaan, akibatnya ditulis jelas, tombol memakai kata kerja yang sama
+ * Dialog konfirmasi. Satu pertanyaan, akibatnya ditulis jelas, tombol memakai kata kerja yang sama
  * dengan aksinya. `bahaya` = merah, hanya untuk yang tidak bisa dibatalkan.
  */
 export function Konfirmasi({ buka, onTutup, ikon = 'circle-alert', judul, children, aksi, onAksi, batal = 'Batal', bahaya = false, sibuk = false }) {

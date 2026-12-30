@@ -1,4 +1,4 @@
-// Kosakata agen yang dipakai halaman Agen (§6.8) dan detail tugas (§6.9).
+// Kosakata agen yang dipakai halaman Agen dan detail tugas.
 
 export const STATUS_TUGAS = {
     jalan: { kelas: 'up', ikon: 'loader-circle', label: 'Berjalan' },
@@ -7,7 +7,7 @@ export const STATUS_TUGAS = {
     gagal: { kelas: 'bad', ikon: 'triangle-alert', label: 'Berhenti' },
 };
 
-/** Ikon tool agen (DESIGN §3.5). */
+/** Ikon tool agen. */
 export const IKON_ALAT = {
     ambil_pengiriman: 'motorbike',
     ambil_laporan_sisa: 'clipboard-list',

@@ -3,7 +3,7 @@ import { Check, Info } from 'lucide-react';
 
 const ToastContext = createContext({ tampilkan: () => {} });
 
-/** Toast: pil gelap di atas tengah (§4.12). Kata kerjanya sama dengan tombol yang memicunya. */
+/** Toast: pil gelap di atas tengah. Kata kerjanya sama dengan tombol yang memicunya. */
 export function ToastProvider({ children }) {
     const [pesan, setPesan] = useState('');
     const [aktif, setAktif] = useState(false);

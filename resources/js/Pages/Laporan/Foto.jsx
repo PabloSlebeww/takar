@@ -12,7 +12,7 @@ import { useKirimForm } from '@/lib/kirim';
 import { RingkasLaporan, hitungBaris } from './Partials/Ringkas';
 
 /**
- * Konfirmasi foto (§6.7 ★). Kiri: salinan hasil baca berbentuk nota tulisan tangan, garis biru menyapu lalu
+ * Konfirmasi foto. Kiri: salinan hasil baca berbentuk nota tulisan tangan, garis biru menyapu lalu
  * penanda bernomor muncul (merah "?" = tidak dikenali atau ragu); foto aslinya bisa dibuka di sebelahnya.
  * Kanan: hasil baca agen per baris, stepper sisa/retur. Arahkan ke baris = baris yang sama di nota menyala.
  */
@@ -348,7 +348,7 @@ function PilihProduk({ r, pilihan, onPilih }) {
             value={null}
             onChange={(pid) => {
                 onPilih(pid);
-                // Setelah memilih, fokus pindah ke stepper Sisa di baris yang sama (§4.11).
+                // Setelah memilih, fokus pindah ke stepper Sisa di baris yang sama.
                 setTimeout(() => tombol.current?.closest('.rw')?.querySelector('.stp input')?.focus(), 60);
             }}
         >

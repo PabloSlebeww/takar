@@ -7,7 +7,7 @@ import { Kolom } from '@/Components/Takar/Isian';
 const batas = (n) => Math.max(-1, Math.min(1, n));
 
 /**
- * Login (DESIGN.md §6.1): panggung malam dengan Warung Takar 3D (lib/tiga/warung.js, layar ≥ 900px).
+ * Login: panggung malam dengan Warung Takar 3D (lib/tiga/warung.js, layar ≥ 900px).
  * Rolling door = takaran form, maskot agen menjaga di balik etalase dan menanggapi lewat gelembung ucapan.
  * Selama 3D dimuat, di HP/tablet, atau bila WebGL tidak ada: maskot 2D besar yang isinya naik seiring form terisi.
  * Kanan: kartu "Masuk ke Takar", lalu "Coba demo" (akun demo sendiri per pengunjung) dan tautan daftar akun.

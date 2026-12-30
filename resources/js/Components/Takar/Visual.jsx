@@ -2,7 +2,7 @@ import Ikon from '@/Components/Takar/Ikon';
 import { BULAN, HARI, ribuan, rupiah, singkat } from '@/lib/format';
 
 /*
- * Panel visual di kartu utama Sorotan (§4.3). Satu gambar per halaman yang menjelaskan angka besarnya:
+ * Panel visual di kartu utama Sorotan. Satu gambar per halaman yang menjelaskan angka besarnya:
  * Toko tali jemuran nota telat, Kiriman kalender sobek keberangkatan, Produk peta kotak untung.
  * Semua CSS biasa (tanpa kanvas atau pustaka grafik), lebarnya ikut kartu, isinya tidak pernah terlipat ulang.
  */

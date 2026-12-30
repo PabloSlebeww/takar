@@ -7,7 +7,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Riwayat / audit log (layar 13 PRD, DESIGN.md §6.13): siapa melakukan apa, kapan.
+ * Riwayat / audit log (layar 13 PRD): siapa melakukan apa, kapan.
  * Hanya ditambah, tidak pernah diubah. Tahap frontend: dari Gudang; nanti tabel audit_logs.
  */
 class RiwayatController extends Controller

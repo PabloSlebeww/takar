@@ -11,7 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Persetujuan (PRD F2 langkah 6, DESIGN.md §6.10 "meja nota"). Tidak ada tagihan terkirim sebelum disetujui;
+ * Persetujuan (PRD F2 langkah 6, "meja nota"). Tidak ada tagihan terkirim sebelum disetujui;
  * link WhatsApp hanya untuk tagihan yang sudah disetujui dan dibuat PHP, bukan LLM.
  */
 class PersetujuanController extends Controller

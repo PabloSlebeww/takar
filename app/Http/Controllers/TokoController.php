@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Toko mitra (layar 4 PRD, DESIGN.md §6.4). Toko tidak dihapus permanen, hanya berhenti dititipi. */
+/** Toko mitra (layar 4 PRD). Toko tidak dihapus permanen, hanya berhenti dititipi. */
 class TokoController extends Controller
 {
     public function __construct(private readonly Gudang $gudang) {}

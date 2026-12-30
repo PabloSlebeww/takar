@@ -1,4 +1,4 @@
-// Format angka sesuai DESIGN.md §7: uang tanpa desimal, sumbu grafik "1,2 jt" / "750 rb".
+// Format angka: uang tanpa desimal, sumbu grafik "1,2 jt" / "750 rb".
 import { usePage } from '@inertiajs/react';
 
 export const rupiah = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');

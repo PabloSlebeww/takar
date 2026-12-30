@@ -11,7 +11,7 @@ export const STATUS_TEKS = {
 };
 
 /**
- * Laporan sisa (§4.3a): 15 titik toko. Elemen khas Beranda: titik toko bermasalah
+ * Laporan sisa: 15 titik toko. Elemen khas Beranda: titik toko bermasalah
  * terhubung ke kartu tugasnya. Arahkan ke titik untuk menyorot tugasnya, klik untuk
  * melompat ke sana. Toko yang sudah beres tidak punya tugas, jadi kliknya menuju Persetujuan.
  */

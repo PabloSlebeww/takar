@@ -1,4 +1,4 @@
-/* ═══ Laporan sisa (§6.6): kartu "Menahan tagihan" dan rak sisa per produk ═══ */
+/* ═══ Laporan sisa: kartu "Menahan tagihan" dan rak sisa per produk ═══ */
 
 /* Tutup buku: berapa toko beres (petak per toko), hari tersisa, antrian toko yang belum beres. */
 .tb { margin-bottom: 16px; padding: 24px; }
@@ -174,7 +174,7 @@
     .lr-ft { padding: 14px 8px; }
 }
 
-/* ═══ Isi laporan (§6.6) ═══ */
+/* ═══ Isi laporan ═══ */
 .lk-cw { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
 .lk-cw small { font-size: 13px; color: var(--ink2); }
 .seg.lk-seg { background: #E6E8EC; }

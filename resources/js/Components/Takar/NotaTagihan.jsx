@@ -14,7 +14,7 @@ const STEMPEL = {
 };
 
 /**
- * Nota tagihan (§4.10): kertas putih bertepi gerigi, baris produk (qty × harga, subtotal), total.
+ * Nota tagihan: kertas putih bertepi gerigi, baris produk (qty × harga, subtotal), total.
  * Dipakai Persetujuan (meja nota), Tagihan (lembar nota), dan nota publik untuk toko (`usaha` diisi, tanpa login).
  * `stempel` = keadaan yang sudah diputuskan.
  */

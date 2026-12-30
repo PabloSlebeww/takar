@@ -33,7 +33,7 @@ const NAMA_IKON = {
 const KOSONG = { nama: '', namaPendek: '', ikon: 'package', hargaModal: '', hargaSetor: '', hargaJualSaran: '', masaSimpanHari: '' };
 
 /**
- * Produk (§6.3). Daftar produk yang dititipkan beserta harga modal (untung pemilik), harga setor (dasar tagihan),
+ * Produk. Daftar produk yang dititipkan beserta harga modal (untung pemilik), harga setor (dasar tagihan),
  * harga jual saran (untung toko) dan masa simpan. Diarsipkan, tidak pernah dihapus.
  */
 export default function ProdukIndex({ produk, ikonPilihan, bulan }) {

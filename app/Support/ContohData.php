@@ -7,7 +7,7 @@ use Carbon\CarbonImmutable;
 /**
  * Data contoh Fase 1 (frontend): skenario demo PRD untuk usaha fiktif Naffy.
  *
- * Semua angka di sini sintetis dan sama dengan docs/design/sampel.html.
+ * Semua angka di sini sintetis.
  * Saat integrasi (Fase 3), kelas ini diganti query ke database; bentuk props
  * yang dibangun controller dari data ini tidak berubah.
  */
@@ -106,7 +106,7 @@ final class ContohData
     }
 
     /**
-     * Isian data master produk yang tidak dipakai Beranda (layar Produk, §6.3).
+     * Isian data master produk yang tidak dipakai Beranda (layar Produk).
      * Kunci = id produk(). Harga jual saran boleh kosong (PRD: opsional).
      *
      * @return array<int, array{namaPendek:string,hargaJualSaran:?int,masaSimpanHari:int}>
@@ -124,7 +124,7 @@ final class ContohData
     }
 
     /**
-     * Isian data master toko (layar Toko, §6.4). Kunci = id toko().
+     * Isian data master toko (layar Toko). Kunci = id toko().
      * Alamat dan koordinat sintetis; koordinat sengaja kosong di beberapa toko (opsional di PRD).
      *
      * @return array<int, array{alamat:string,lat:?float,lng:?float,bergabung:string}>
@@ -251,7 +251,7 @@ final class ContohData
 
     /**
      * Tagihan yang sudah dikirim tetapi belum lunas, dari semua periode.
-     * Jatuh tempo = dikirim + 7 hari (asumsi DESIGN.md §6.11, PRD belum mengatur).
+     * Jatuh tempo = dikirim + 7 hari (asumsi, PRD belum mengatur).
      * September dan Oktober sudah lunas semua; Desember masih draf (belum dikirim).
      *
      * @return list<array{tokoId:int,toko:string,periode:string,jumlah:int,status:string,telatHari:int}>

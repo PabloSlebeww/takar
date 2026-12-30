@@ -3,7 +3,7 @@ import AgentMascot from '@/Components/Takar/AgentMascot';
 import Ikon from '@/Components/Takar/Ikon';
 import { rupiah, sapaan, usePanggil } from '@/lib/format';
 
-/** Kepala Beranda (§6.2.1): sapaan, dua tombol, dan tiga angka utama sejajar di kanan (§4.3). */
+/** Kepala Beranda: sapaan, dua tombol, dan tiga angka utama sejajar di kanan. */
 export default function HeroBeranda({ ringkasan, periode }) {
     const panggil = usePanggil();
     const { aplikasi } = usePage().props;
