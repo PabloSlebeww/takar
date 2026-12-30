@@ -60,6 +60,19 @@ final class AgenTakar
     }
 
     /**
+     * Kalimat hasil dicatat sekali saat tugas selesai. Begitu sebagian tagihannya diputuskan, awal kalimat
+     * mengikuti yang masih menunggu supaya cocok dengan total di sebelahnya.
+     */
+    public static function hasilKini(?string $hasil, int $menunggu): ?string
+    {
+        return preg_replace_callback(
+            '/^(\d+) (tagihan \S+) siap (.+?) periksa\./u',
+            fn ($m) => $menunggu === 0 || $menunggu === (int) $m[1] ? $m[0] : "{$menunggu} dari {$m[1]} {$m[2]} masih menunggu keputusan {$m[3]}.",
+            $hasil ?? '',
+        ) ?: $hasil;
+    }
+
+    /**
      * Toko yang tidak ditagih dan sebabnya, diawali spasi (kosong bila tidak ada).
      *
      * @param  ?array  $cakupan  hasil AlatAgen::cakupan(); null = semua toko

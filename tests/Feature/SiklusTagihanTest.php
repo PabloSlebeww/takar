@@ -134,6 +134,23 @@ class SiklusTagihanTest extends TestCase
             ->has('toko', 15));
     }
 
+    /** Kalimat di kartu Agen mengikuti tagihan yang masih menunggu, sama dengan total di sebelahnya. */
+    public function test_kalimat_kartu_agen_mengikuti_tagihan_yang_menunggu(): void
+    {
+        $kartu = fn () => collect($this->get('/agen')->viewData('page')['props']['tugas'])->firstWhere('id', 24);
+        $this->assertSame(12, $kartu()['draf']);
+        $this->assertStringStartsWith('12 tagihan Desember siap ', $kartu()['hasil']);
+
+        $this->post('/persetujuan/setujui', ['toko' => [1]])->assertRedirect();
+        $this->assertSame(11, $kartu()['draf']);
+        $this->assertStringStartsWith('11 dari 12 tagihan Desember masih menunggu keputusan ', $kartu()['hasil']);
+        $this->assertStringContainsString('Kedai Mang Ujang saya tahan', $kartu()['hasil']);
+        $this->get('/agen/24')->assertInertia(fn ($page) => $page->where('tugas.hasil', $kartu()['hasil']));
+
+        $this->assertSame('Kiriman Januari sebaiknya 790 pcs.', AgenTakar::hasilKini('Kiriman Januari sebaiknya 790 pcs.', 0));
+        $this->assertNull(AgenTakar::hasilKini(null, 0));
+    }
+
     public function test_agen_menolak_perintah_kosong(): void
     {
         $this->post('/agen', ['instruksi' => '  '])->assertSessionHasErrors('instruksi');

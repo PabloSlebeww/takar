@@ -101,7 +101,7 @@ class AgenController extends Controller
                     'alat' => array_column($t['langkah'], 'tool'),
                     'langkahSelesai' => $t['langkahSelesai'],
                     'mulai' => $t['mulai'],
-                    'hasil' => $t['status'] === 'gagal' ? $t['galat'] : $t['hasil'],
+                    'hasil' => $t['status'] === 'gagal' ? $t['galat'] : AgenTakar::hasilKini($t['hasil'], count($draf)),
                     'draf' => count($draf),
                     'total' => array_sum(array_column($draf, 'total')),
                 ];
@@ -218,7 +218,7 @@ class AgenController extends Controller
                 'langkah' => $t['langkah'],
                 'langkahSelesai' => $t['langkahSelesai'],
                 'mulai' => $t['mulai'],
-                'hasil' => $t['hasil'],
+                'hasil' => AgenTakar::hasilKini($t['hasil'], count($draf)),
                 'galat' => $t['galat'],
                 'batas' => AgenTakar::BATAS_LANGKAH,
             ],
