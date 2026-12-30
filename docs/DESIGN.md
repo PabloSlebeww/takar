@@ -16,7 +16,6 @@
 > kartu putih polos di latar abu muda), dengan detail komponen dari referensi 8 (tombol hitam timbul).
 > **Sampel interaktif:** `docs/design/sampel.html` (buka langsung di browser). Versi lama sudah dihapus; riwayatnya ada di git.
 > **Acuan perilaku dan data:** `PRD Agen Konsinyasi UMKM - Tech League 2026 (4).md`.
-> **Referensi gaya:** `docs/referensi-gambar-design/`.
 > **Sampel hidup:** `docs/design/sampel.html` (masih navigasi atas; aplikasi memakai sidebar sejak v3.11, lihat §5). Buka di browser, pindah layar lewat navigasi atas
 > (`#beranda`, `#foto`, `#agen`, `#persetujuan`, `#rekomendasi`). Semua data sintetis sesuai skenario demo PRD.
 > **Aturan untuk pembangun (manusia atau AI):** pakai token dan komponen di sini persis.
