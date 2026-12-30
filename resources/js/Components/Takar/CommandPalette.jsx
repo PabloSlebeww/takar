@@ -23,6 +23,7 @@ const daftarPerintah = (bulan) => {
 
 /**
  * Palet perintah (BeUI command-palette): Halaman, Perintah, dan Toko. Ctrl K atau "/" membuka.
+ * Kalimat (dua kata atau lebih) bisa diteruskan ke agen; selalu paling bawah, jadi Enter tetap memilih yang cocok dulu.
  * Nama yang cocok tampil sebelum yang hanya cocok di area. ↑ ↓ Enter Esc dari Combobox Headless UI.
  */
 export default function CommandPalette({ buka, setBuka }) {
@@ -56,10 +57,13 @@ export default function CommandPalette({ buka, setBuka }) {
         const namaCocok = toko.filter((t) => cocok(t.nama));
         const areaCocok = toko.filter((t) => !cocok(t.nama) && q && t.area.toLowerCase().includes(q));
         const daftarToko = [...namaCocok, ...areaCocok].map((t) => ({ jenis: 'toko', id: `t-${t.id}`, label: t.nama, t }));
+        const kalimat = cari.trim().replace(/\s+/g, ' ');
+        const tulis = kalimat.length >= 6 && kalimat.includes(' ') && !perintah.some((p) => p.label.toLowerCase() === q);
         return [
             ['Halaman', halaman],
             ['Perintah', perintah],
             ['Toko', daftarToko],
+            ['Minta agen', tulis ? [{ jenis: 'perintah', id: 'p-tulis', label: kalimat, agen: true }] : []],
         ].filter(([, isi]) => isi.length);
     }, [cari, toko, PERINTAH]);
 
@@ -112,6 +116,7 @@ export default function CommandPalette({ buka, setBuka }) {
                                 aria-label="Cari toko, halaman, atau perintah"
                                 placeholder="Cari toko, halaman, atau perintah"
                                 autoComplete="off"
+                                maxLength={200}
                                 spellCheck="false"
                                 onChange={(e) => setCari(e.target.value)}
                             />
@@ -119,7 +124,7 @@ export default function CommandPalette({ buka, setBuka }) {
                         </div>
                         {/* modal={false}: Dialog sudah modal, daftar hasil tidak perlu mengunci halaman lagi. */}
                         <ComboboxOptions static modal={false} className="cl" aria-label="Hasil pencarian">
-                            {hasil.length === 0 && <p className="cemp">Tidak ada yang cocok dengan “{cari}”. Coba nama toko atau area.</p>}
+                            {hasil.length === 0 && <p className="cemp">Tidak ada yang cocok dengan “{cari}”. Coba nama toko atau area, atau tulis perintah untuk agen.</p>}
                             {hasil.map(([grup, isi]) => (
                                 <div key={grup} role="group" aria-label={grup}>
                                     <p className="clh" aria-hidden="true">

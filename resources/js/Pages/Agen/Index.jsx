@@ -38,7 +38,7 @@ const pilihAwal = (opsi) => (opsi.find((o) => !o.tugas && !o.kosong) ?? opsi.fin
 /**
  * Agen (§6.8): meja kerja agen.
  * 1. Kabar dari agen: yang perlu pemilik tahu sekarang (hasil yang menunggu, tugas yang berjalan, atau tawaran pekerjaan).
- * 2. Kerjakan: satu kartu per pekerjaan, dengan bulan, kesiapan data, dan langkah yang akan diambil. Tulis sendiri di bawahnya.
+ * 2. Kerjakan: tulis perintah dengan kalimat sendiri, atau pilih kartu pekerjaan (bulan, kesiapan data, langkah yang akan diambil).
  * 3. Riwayat tugas.
  * Yang dikirim tetap satu kalimat `instruksi` (sama dengan Beranda dan palet perintah).
  */
@@ -81,6 +81,11 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
         return null;
     }, [pilihan, awal.jenis]);
 
+    // Contoh perintah menunjukkan yang tidak ada di kartu: mengecualikan toko.
+    const tagih = pilihan.tagih?.find((o) => o.periode === periode.tagih) ?? pilihan.tagih?.[0];
+    const tokoContoh = aplikasi.toko?.[0]?.nama;
+    const contoh = tagih && tokoContoh ? `Tagih semua toko bulan ${namaBulanDari(tagih.periode)} kecuali ${tokoContoh}` : tawaran?.o.kalimat;
+
     const riwayat = useMemo(() => {
         const g = [];
         for (const t of tugas) {
@@ -103,8 +108,21 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
             <section className="akm" aria-labelledby="akm-j">
                 <div className="akm-h">
                     <h2 id="akm-j">Minta agen mengerjakan</h2>
-                    <p>Pilih pekerjaan dan bulannya. Langkah agen terlihat sebelum dijalankan, paling banyak {batas} langkah.</p>
+                    <p>Tulis dengan kalimat {panggil} sendiri, atau pilih pekerjaan yang sudah siap di bawahnya.</p>
                 </div>
+
+                <TulisSendiri
+                    teks={teks}
+                    setTeks={setTeks}
+                    galat={form.errors.instruksi}
+                    clearErrors={() => form.clearErrors()}
+                    jalan={jalan}
+                    sibuk={form.processing && dari === 'tulis'}
+                    jalankan={() => jalankan(teks.trim(), 'tulis')}
+                    contoh={contoh}
+                />
+
+                <p className="akm-a">Atau pilih pekerjaan. Paling banyak {batas} langkah.</p>
 
                 <div className="akm-g">
                     {Object.keys(JENIS).map((j) =>
@@ -123,17 +141,6 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
                         ) : null,
                     )}
                 </div>
-
-                <TulisSendiri
-                    teks={teks}
-                    setTeks={setTeks}
-                    galat={form.errors.instruksi}
-                    clearErrors={() => form.clearErrors()}
-                    jalan={jalan}
-                    sibuk={form.processing && dari === 'tulis'}
-                    jalankan={() => jalankan(teks.trim(), 'tulis')}
-                    contoh={tawaran?.o.kalimat ?? pilihan.tagih?.[0]?.kalimat}
-                />
             </section>
 
             <section className="akr" aria-labelledby="akr-j">
@@ -418,9 +425,9 @@ function Langkah({ alat, akhir, berhenti }) {
                         </span>
                     </li>
                 ))}
-                <li className="z" style={{ '--i': alat.length }} title={akhir}>
+                <li className="z" style={{ '--i': alat.length }} title={sapa(akhir, panggil)}>
                     <AvatarPemilik />
-                    <span className="sr-only">{akhir}</span>
+                    <span className="sr-only">{sapa(akhir, panggil)}</span>
                 </li>
             </ol>
             <p aria-hidden="true">
@@ -437,7 +444,7 @@ function TulisSendiri({ teks, setTeks, galat, clearErrors, jalan, sibuk, jalanka
             <div className={`akt-f ${galat ? 'err' : ''}`}>
                 <Ikon nama="pencil" className="akt-i" />
                 <label htmlFor="akt-in" className="sr-only">
-                    Perintah lain untuk agen
+                    Perintah untuk agen
                 </label>
                 <input
                     id="akt-in"
@@ -451,12 +458,12 @@ function TulisSendiri({ teks, setTeks, galat, clearErrors, jalan, sibuk, jalanka
                         }
                     }}
                     maxLength={200}
-                    placeholder="Perintah lain? Tulis sendiri di sini"
+                    placeholder="Tulis perintah atau pertanyaan untuk agen"
                     aria-invalid={galat ? true : undefined}
                     aria-describedby="akt-st"
                     disabled={Boolean(jalan)}
                 />
-                <button type="button" className="btn w sm" onClick={jalankan} disabled={sibuk || Boolean(jalan) || !teks.trim()}>
+                <button type="button" className="btn ink sm" onClick={jalankan} disabled={sibuk || Boolean(jalan) || !teks.trim()}>
                     {sibuk ? <Ikon nama="loader-circle" className="pg-spin" /> : <Ikon nama="play" />}
                     Jalankan
                 </button>
