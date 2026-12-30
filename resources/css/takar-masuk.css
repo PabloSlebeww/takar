@@ -66,6 +66,8 @@
 .msk-isi { max-width: 32rem; }
 .msk-isi h2 { font-size: 48px; line-height: 54px; font-weight: 600; letter-spacing: -.045em; text-wrap: balance; }
 .msk-isi p { margin-top: 12px; font-size: 15.5px; line-height: 24px; color: rgba(255,255,255,.62); max-width: 38ch; }
+.msk-utuh { white-space: nowrap; } /* baris kedua utuh: "Anda yang memutuskan." */
+@media (min-width: 900px) and (max-width: 1199.98px) { .msk-utuh { white-space: normal; } } /* kolom kiri sempit: jangan sampai menyentuh kartu */
 
 /* Kanan: kartu putih melayang di atas panggung. */
 .msk-f { display: grid; place-items: center; min-width: 0; }
@@ -141,10 +143,10 @@
     .msk-uc { translate: 60px 0; max-width: 240px; }
     .msk-isi h2 { font-size: 38px; line-height: 44px; }
 }
-/* Tablet dan HP: logo, maskot + ucapan, kartu form, lalu kalimat Takar. */
+/* Tablet dan HP: logo, maskot + ucapan, kalimat Takar, lalu kartu form. Paragrafnya hanya di layar lebar. */
 @media (max-width: 899.98px) {
     .msk { padding: 12px; }
-    .msk-p { grid-template-columns: minmax(0, 1fr); grid-template-areas: "merk" "pg" "f" "isi"; gap: 20px; align-items: start; padding: 24px 20px; border-radius: 26px; }
+    .msk-p { grid-template-columns: minmax(0, 1fr); grid-template-areas: "merk" "pg" "isi" "f"; grid-template-rows: auto auto auto 1fr; gap: 20px; align-items: start; padding: 24px 20px; border-radius: 26px; }
     .msk-a { display: contents; }
     .msk-merk { grid-area: merk; }
     .msk-pg { grid-area: pg; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 16px; padding: 0; }
@@ -157,19 +159,19 @@
     .msk-bayang, .msk-tk { display: none; }
     .msk-f { grid-area: f; }
     .msk-k { max-width: 480px; }
-    .msk-isi { grid-area: isi; justify-self: center; text-align: center; }
-    .msk-isi h2 { font-size: 30px; line-height: 36px; }
-    .msk-isi p { margin-inline: auto; }
+    .msk-isi { grid-area: isi; justify-self: center; max-width: 24rem; margin-bottom: 4px; text-align: center; }
+    .msk-isi h2 { font-size: 30px; line-height: 36px; letter-spacing: -.035em; }
+    .msk-isi p { display: none; }
 }
 @media (max-width: 479.98px) {
     .msk { padding: 0; }
     .msk-p { min-height: 100dvh; border-radius: 0; padding: 20px 12px 28px; gap: 16px; }
-    .msk-bot .bot { --bs: 104px !important; }
+    .msk-bot .bot { --bs: 88px !important; }
     .msk-uc { width: 200px; max-width: 200px; min-height: 77px; font-size: 13.5px; line-height: 19px; padding: 10px 13px; } /* 77 = tiga baris, ucapan terpanjang */
     .msk-k { padding: 22px 18px; border-radius: 24px; }
     .msk-k h1 { font-size: 26px; line-height: 32px; }
-    .msk-isi h2 { font-size: 26px; line-height: 32px; }
-    .msk-isi p { font-size: 14px; line-height: 21px; }
+    .msk-isi { max-width: 18rem; }
+    .msk-isi h2 { font-size: 25px; line-height: 31px; letter-spacing: -.03em; }
     .msk-dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 6px 6px 12px; }
 }
 

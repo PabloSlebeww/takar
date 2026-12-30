@@ -168,7 +168,7 @@ export default function Login({ status, canResetPassword }) {
                     </div>
 
                     <div className="msk-isi">
-                        <h2 id="msk-kal">Takar menghitung, Anda yang memutuskan.</h2>
+                        <h2 id="msk-kal">Takar menghitung, <span className="msk-utuh">Anda yang memutuskan.</span></h2>
                         <p>Catatan titipan untuk usaha kue rumahan, dari sisa di rak toko sampai tagihan yang terkirim lewat WhatsApp.</p>
                     </div>
                 </section>
