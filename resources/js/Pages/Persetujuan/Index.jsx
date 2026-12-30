@@ -49,7 +49,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
     const x = toko.find((t) => t.id === sel) ?? toko[0];
     const masuk = (t) =>
         tab === 'semua' ||
-        (tab === 'siap' && ['siap', 'ok', 'kirim', 'lunas', 'tolak'].includes(t.status)) ||
+        (tab === 'siap' && t.status === 'siap') ||
         (tab === 'tahan' && t.status === 'janggal') ||
         (tab === 'belum' && t.status === 'belum_lapor');
     const daftar = toko.filter(masuk);
@@ -238,7 +238,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                             onChange={setTab}
                             options={[
                                 { value: 'semua', label: <>Semua<span>{toko.length}</span></> },
-                                { value: 'siap', label: <>Siap<span>{hitung((t) => ['siap', 'ok', 'kirim', 'lunas', 'tolak'].includes(t.status))}</span></> },
+                                { value: 'siap', label: <>Siap<span>{hitung((t) => t.status === 'siap')}</span></> },
                                 { value: 'tahan', label: <>Ditahan<span>{hitung((t) => t.status === 'janggal')}</span></> },
                                 { value: 'belum', label: <>Belum lapor<span>{hitung((t) => t.status === 'belum_lapor')}</span></> },
                             ]}

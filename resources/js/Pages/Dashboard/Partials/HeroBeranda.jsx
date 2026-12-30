@@ -18,7 +18,7 @@ export default function HeroBeranda({ ringkasan, periode }) {
                 </h1>
                 <p>
                     {r.siapRekap > 0 ? (
-                        `${r.siapRekap} toko sudah lapor sisa ${periode.nama}. Tekan Rekap dan tagih, agen menyiapkan draf tagihannya untuk ${panggil} periksa.`
+                        `${r.siapRekap} toko siap ditagih untuk ${periode.nama}. Tekan Rekap dan tagih, agen menyiapkan draf tagihannya untuk ${panggil} periksa.`
                     ) : (
                         <>
                             {periode.kode < aplikasi.hariIni.iso.slice(0, 7) ? `Tagihan ${periode.nama} belum selesai.` : `${periode.nama} sedang berjalan.`} Ini yang

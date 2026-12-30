@@ -715,7 +715,7 @@ Tujuan: melihat agen bekerja lalu menyerahkan keputusan ke Ibu. Aksi utama: "Buk
 
 ### 6.10 Persetujuan ★ ("meja nota")
 Tujuan: memutuskan tagihan Desember. Aksi utama: "Setujui n tagihan" (dock, satu klik untuk semua yang dicentang). Elemen khas: nota bertumpuk dengan stempel §4.10.
-Kepala dengan segmen Semua 15 · Siap 12 · Ditahan 1 · Belum lapor 2.
+Kepala dengan segmen Semua 15 · Siap 12 · Ditahan 1 · Belum lapor 2. "Siap" hanya yang masih menunggu keputusan; yang sudah diputuskan ada di Semua.
 - **Kiri (5), antrean:** kolom kotak centang · toko · tagihan · aksi. Nama toko adalah tombol (bisa dibuka dengan keyboard); di bawahnya keterangan status
   ("Belum lapor", "Selisih janggal", "Disetujui, belum dikirim", "Terkirim lewat WA", "Ditolak: alasan", atau area).
   Di tab Semua: **"Perlu dicek dulu" dipisah dalam kotak `lekuk`** dengan baris putih di dalamnya (tanpa centang), lalu "Siap disetujui", lalu "Sudah diputuskan".
