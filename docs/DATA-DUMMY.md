@@ -1,6 +1,6 @@
 # Data contoh akun demo
 
-> Diperbarui 28 Desember 2026 (rencana E). Data pelanggan tidak pernah memakai data contoh: akun baru mulai kosong dan diisi lewat orientasi (`/mulai`).
+> Diperbarui 28 Desember 2026. Data pelanggan tidak pernah memakai data contoh: akun baru mulai kosong dan diisi lewat orientasi (`/mulai`).
 
 ## Akun demo
 

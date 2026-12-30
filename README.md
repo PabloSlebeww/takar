@@ -4,6 +4,8 @@ Pencatat titipan untuk usaha makanan rumahan: kiriman ke toko, laporan sisa, tag
 
 **Coba sekarang:** https://takar-production.up.railway.app, lalu tekan **Coba demo**. Tidak perlu daftar.
 
+![Beranda Takar](docs/qa/beranda-1440.png)
+
 ## Masalah yang diselesaikan
 
 Usaha makanan rumahan (keripik, kue kering, sambal) sering menitipkan barang ke warung, kantin, dan koperasi. Sebulan sekali pemiliknya harus mendatangi atau menghubungi setiap toko untuk menanyakan sisa barang. Setelah itu ia menghitung yang terjual dan menagih satu per satu. Catatannya tersebar di buku, foto nota, dan chat WhatsApp, sehingga tagihan mudah terlewat atau salah hitung.
@@ -53,6 +55,10 @@ Agen berjalan di antrean latar, jadi tetap bekerja walau halamannya ditutup. Age
 
 Semua angka dihitung oleh kode aplikasi, bukan dikarang model. Model hanya memilih langkah dan menulis ringkasan.
 
+Setiap langkah agen dicatat dan bisa dibuka pemilik:
+
+![Jejak kerja agen pada satu tugas](docs/qa/agen-tugas-1440.png)
+
 Contoh perintah yang bisa diketik di halaman Agen:
 
 - "Rekap dan tagih bulan November, tapi jangan tagih Kantin SMPN 3"
@@ -62,6 +68,45 @@ Contoh perintah yang bisa diketik di halaman Agen:
 Bila nama toko di perintah tidak dikenali, agen berhenti tanpa membuat draf.
 
 Bila layanan AI gagal atau lambat, agen berhenti dengan pesan yang jelas dan tombol **Jalankan lagi**. Tagihan yang sudah dibuat tidak ikut terhapus. Model memakai API yang kompatibel dengan format OpenAI (DeepSeek di production).
+
+## Arsitektur
+
+```mermaid
+flowchart LR
+  B["Browser<br/>React + Inertia"] <--> C["Controller<br/>Laravel"]
+  C <--> G["Gudang<br/>baca dan tulis data per akun"]
+  C -->|perintah pemilik| Q["Antrean<br/>JalankanTugasAgen"]
+  Q --> R["AgentRunner<br/>maksimal 8 langkah"]
+  R <-->|pilih alat| L["LLM<br/>DeepSeek"]
+  R --> A["AlatAgen<br/>10 alat"]
+  A --> S["Siklus<br/>semua rumus"]
+  R <--> G
+  G <--> D[("MySQL")]
+  C -->|foto nota| P["PembacaFotoNota"]
+  P <--> L
+  C <--> F[("Bucket S3<br/>foto nota")]
+```
+
+1. Pemilik memberi perintah. Controller menyimpannya sebagai tugas dan memasukkannya ke antrean.
+2. `AgentRunner` meminta model memilih satu alat, menjalankan alat itu di PHP, mencatat hasilnya, lalu mengulang.
+3. `AgentRunner` mengambil data akun lewat `Gudang`, lalu alat menghitungnya dengan rumus di `Siklus`. Model tidak pernah menulis angka ke database.
+4. Agen berhenti setelah draf dibuat. Menyetujui, mengirim, dan menandai lunas hanya bisa dilakukan pemilik.
+
+### Susunan folder
+
+| Folder | Isi |
+|---|---|
+| `app/Agent` | Loop agen, sepuluh alat, dan pemisah perintah. |
+| `app/Jobs` | Tugas agen yang berjalan di antrean. |
+| `app/Services` | Klien LLM dan pembaca foto nota. |
+| `app/Support` | `Gudang` (akses data per akun), `Siklus` (rumus rekap, tagihan, dan usulan kiriman), ringkasan, serta data contoh. |
+| `app/Http` | Controller, validasi, dan middleware. |
+| `app/Console` | Perintah terjadwal: cadangan, pembersihan akun demo dan foto. |
+| `resources/js/Pages` | Halaman React, satu folder per menu. |
+| `resources/js/Components/Takar` | Komponen tampilan yang dipakai bersama. |
+| `resources/js/lib` | Fungsi bantu dan adegan 3D (`tiga`). |
+| `tests` | Tes otomatis beserta contoh foto nota. |
+| `railway` | Skrip untuk menjalankan aplikasi di Railway. |
 
 ## Teknologi
 
@@ -76,7 +121,6 @@ Dokumen lain:
 - `docs/QA-production.md`: hasil uji di production, dengan tangkapan layar.
 - `docs/PEMULIHAN.md`: cadangan dan pemulihan.
 - `docs/DATA-DUMMY.md`: data contoh akun demo.
-- `docs/NASKAH-DEMO.md`: naskah video demo.
 
 ## Menjalankan di komputer sendiri
 

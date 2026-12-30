@@ -6,7 +6,7 @@ use Tests\PakaiDataContoh;
 use Tests\SegarkanDatabase;
 use Tests\TestCase;
 
-class ExampleTest extends TestCase
+class BerandaTest extends TestCase
 {
     use PakaiDataContoh, SegarkanDatabase;
 

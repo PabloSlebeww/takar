@@ -1,7 +1,7 @@
 # QA production Takar
 
 Uji akhir sebelum Tech League 2026 terhadap https://takar-production.up.railway.app (Railway, MySQL, bucket S3, DeepSeek, Brevo).
-Rencana: `docs/superpowers/plans/2026-12-26-takar-e-qa.md`. Tanggal uji: 26 sampai 27 Desember 2026.
+Tanggal uji: 26 sampai 27 Desember 2026. Jumlah tes dan tangkapan layar di bawah adalah keadaan pada tanggal itu.
 
 Keterangan hasil: **Lulus**, **Temuan** (sudah diperbaiki, lalu diulang sampai lulus), **Menunggu** (butuh pemilik atau tanggal tertentu).
 
@@ -39,7 +39,7 @@ Tangkapan: [Beranda 1440](qa/beranda-1440.png), [Persetujuan 1440](qa/persetujua
 
 ### Pengguna baru sungguhan (HP 390)
 
-Menunggu pemilik: butuh alamat email yang bisa dibuka, nomor WhatsApp tim untuk toko uji, dan ketukan Kirim di WhatsApp. Langkahnya ada di rencana E Task 2 Step 1.
+Menunggu pemilik: butuh alamat email yang bisa dibuka, nomor WhatsApp tim untuk toko uji, dan ketukan Kirim di WhatsApp.
 
 ### Kegagalan
 
@@ -48,7 +48,7 @@ Menunggu pemilik: butuh alamat email yang bisa dibuka, nomor WhatsApp tim untuk 
   - Agen: tugas berhenti dengan "Agen berhenti. Layanan AI menolak kunci API." dan tombol Jalankan lagi; tidak ada draf setengah jadi.
   - Kunci production tidak dimatikan karena akan mengganggu juri yang sedang mencoba. Kode dan layanan AI-nya sama.
   - Tangkapan: [baca foto gagal](qa/gagal-baca-foto.png), [agen berhenti](qa/gagal-agen.png).
-- **Lupa kata sandi:** menunggu pemilik (email harus tiba di kotak masuk sungguhan). Pengiriman email verifikasi lewat Brevo sudah terbukti di rencana C.
+- **Lupa kata sandi:** menunggu pemilik (email harus tiba di kotak masuk sungguhan). Pengiriman email verifikasi lewat Brevo sudah terbukti saat deploy pertama.
 
 ## Task 3: waktu, isolasi, ketahanan
 
@@ -90,6 +90,6 @@ Tangkapan layar penuh semua halaman di 1440 dan 390 (termasuk orientasi, nota pu
 
 ## Yang masih menunggu
 
-1. **Pemilik:** uji pengguna baru sungguhan (Task 2 Step 1) dan lupa kata sandi. Butuh email yang bisa dibuka, nomor WhatsApp tim, dan ketukan Kirim.
+1. **Pemilik:** uji pengguna baru sungguhan dan lupa kata sandi. Butuh email yang bisa dibuka, nomor WhatsApp tim, dan ketukan Kirim.
 2. **1 Januari 2027:** buka Laporan sisa dan Persetujuan akun demo di production; bulan Desember harus masih tampil dan bisa diproses.
 

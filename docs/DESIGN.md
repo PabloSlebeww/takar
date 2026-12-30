@@ -15,7 +15,7 @@
 > v3.2: Arah "clean": tata letak seperti referensi 2, 7, 9 (navigasi pil di atas, sapaan besar dengan angka utama di sebelahnya,
 > kartu putih polos di latar abu muda), dengan detail komponen dari referensi 8 (tombol hitam timbul).
 > **Sampel interaktif:** `docs/design/sampel.html` (buka langsung di browser). Versi lama sudah dihapus; riwayatnya ada di git.
-> **Acuan perilaku dan data:** `PRD Agen Konsinyasi UMKM - Tech League 2026 (4).md`.
+> **Acuan perilaku dan data:** PRD, dokumen kebutuhan produk milik tim (tidak ada di repo). Kode fitur di dokumen ini dan di komentar kode: F0 data master dan pengiriman, F1 siklus tagihan, F2 foto nota, F3 usulan kiriman berikutnya.
 > **Sampel hidup:** `docs/design/sampel.html` (masih navigasi atas; aplikasi memakai sidebar sejak v3.11, lihat §5). Buka di browser, pindah layar lewat navigasi atas
 > (`#beranda`, `#foto`, `#agen`, `#persetujuan`, `#rekomendasi`). Semua data sintetis sesuai skenario demo PRD.
 > **Aturan untuk pembangun (manusia atau AI):** pakai token dan komponen di sini persis.
