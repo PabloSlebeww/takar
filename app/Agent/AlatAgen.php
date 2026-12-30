@@ -137,6 +137,56 @@ final class AlatAgen
             : "Nama \"{$nama}\" cocok dengan ".count($cocok).' toko: '.implode(', ', array_map(fn ($id) => $d['toko'][$id]['nama'], array_slice($cocok, 0, 5))).'. Tulis nama lengkapnya, lalu jalankan lagi.');
     }
 
+    /** Kata di nama toko yang juga wajar ada di perintah umum, jadi tidak dianggap menyebut toko. */
+    private const KATA_UMUM = ['toko', 'semua', 'rekap', 'tagih', 'tagihan', 'bulan', 'dan', 'yang', 'untuk', 'dari', 'ibu', 'pak', 'bapak', 'jaya', 'baru', 'lapor', 'laporan', 'sisa', 'kirim', 'titip',
+        'januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
+
+    /**
+     * Toko yang disebut di perintah pemilik, untuk memeriksa pilihan model: nama lengkap, atau kata yang hanya dimiliki
+     * satu toko ("SMPN 3", "bu sari"). `kelompok` = ada kata milik beberapa toko ("kantin") bersama kata pembatas ("kecuali").
+     *
+     * @return array{toko:list<int>,kelompok:bool}
+     */
+    public static function tokoDisebut(array $d, string $instruksi): array
+    {
+        $kata = fn (string $s) => preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($s), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $sisa = ' '.implode(' ', $kata($instruksi)).' ';
+        $nama = array_map(fn ($t) => implode(' ', $kata($t['nama'])), $d['toko']);
+        uasort($nama, fn ($a, $b) => mb_strlen($b) <=> mb_strlen($a)); // nama terpanjang dulu: "Bu Sari 2" bukan "Bu Sari"
+        $disebut = [];
+        foreach ($nama as $tid => $n) {
+            if ($n !== '' && str_contains($sisa, ' '.$n.' ')) {
+                $disebut[] = $tid;
+                $sisa = str_replace(' '.$n.' ', ' | ', $sisa);
+            }
+        }
+        $pemilik = [];
+        foreach ($nama as $tid => $n) {
+            foreach (array_unique(explode(' ', $n)) as $k) {
+                if (mb_strlen($k) >= 3 && ! ctype_digit($k) && ! in_array($k, self::KATA_UMUM, true)) {
+                    $pemilik[$k][] = $tid;
+                }
+            }
+        }
+        $isi = explode(' ', trim($sisa));
+        $bersama = false;
+        foreach (array_intersect_key($pemilik, array_flip($isi)) as $milik) {
+            count($milik) === 1 ? $disebut[] = $milik[0] : $bersama = true;
+        }
+        $batas = array_intersect($isi, ['kecuali', 'kecualikan', 'jangan', 'selain', 'tanpa', 'lewati', 'hanya', 'saja', 'cuma', 'khusus']) !== [];
+
+        return ['toko' => array_values(array_unique($disebut)), 'kelompok' => $bersama && $batas];
+    }
+
+    /** Perintah menyinggung toko ini lewat sebagian nama atau areanya ("kecuali kantin", "selain yang di Dago"). */
+    public static function disinggung(array $toko, string $instruksi): bool
+    {
+        $kata = fn (string $s) => array_filter(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($s), -1, PREG_SPLIT_NO_EMPTY) ?: [],
+            fn ($k) => mb_strlen($k) >= 3 && ! in_array($k, self::KATA_UMUM, true));
+
+        return array_intersect($kata($toko['nama'].' '.$toko['area']), $kata($instruksi)) !== [];
+    }
+
     private static function dalamCakupan(array $perToko, ?array $cakupan): array
     {
         return $cakupan === null ? $perToko : array_intersect_key($perToko, array_flip($cakupan['ids']));

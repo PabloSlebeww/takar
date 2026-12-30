@@ -142,20 +142,21 @@ final class AgentRunner
 
     /**
      * Sebelum draf ditulis: pilihan toko dari pemilik tidak boleh hilang di tengah jalan. Berhenti bila perintah menyebut
-     * nama toko tetapi model menagih semuanya, atau bila draf memakai pilihan toko yang lain dari yang dihitung.
+     * toko (nama lengkap, singkat, atau kelompok seperti "kecuali kantin") yang tidak ikut dipilih model, atau bila draf memakai pilihan toko yang lain dari yang dihitung.
      */
     private function jagaCakupan(array $d, string $instruksi, ?array $cakupan, ?array $dihitung): void
     {
         if ($dihitung !== null && $dihitung['ids'] !== ($cakupan['ids'] ?? null)) {
             throw new AgenBerhenti('Pilihan toko untuk draf berbeda dari yang dihitung, jadi draf tidak dibuat. Jalankan lagi.');
         }
-        if ($cakupan !== null) {
-            return;
+        $sebut = AlatAgen::tokoDisebut($d, $instruksi);
+        $luput = array_diff($sebut['toko'], $cakupan['hanya'] ?? [], $cakupan['kecuali'] ?? []);
+        if ($luput !== []) {
+            $nama = implode(', ', array_map(fn ($id) => $d['toko'][$id]['nama'], $luput));
+            throw new AgenBerhenti("Perintah menyebut {$nama}, tapi agen belum memisahkannya, jadi draf tidak dibuat. Jalankan lagi, atau tulis nama lengkap tokonya.");
         }
-        foreach ($d['toko'] as $t) {
-            if (preg_match('/(?<![\p{L}\p{N}])'.preg_quote($t['nama'], '/').'(?![\p{L}\p{N}])/iu', $instruksi) === 1) {
-                throw new AgenBerhenti("Perintah menyebut {$t['nama']}, tapi agen belum memisahkannya, jadi draf tidak dibuat. Jalankan lagi.");
-            }
+        if ($cakupan === null && $sebut['kelompok']) {
+            throw new AgenBerhenti('Perintah membatasi toko, tapi agen belum memisahkannya, jadi draf tidak dibuat. Tulis nama tokonya satu per satu, lalu jalankan lagi.');
         }
     }
 
@@ -196,18 +197,26 @@ final class AgentRunner
         $tersedia = implode(', ', $g->periodeTersedia());
         $usulan = Siklus::geser($aktif, 1);
         $batas = self::BATAS;
-        $toko = implode('; ', array_column(array_filter($g->semua()['toko'], fn ($t) => $t['diarsipkan'] === null), 'nama'));
+        $tokoAktif = array_filter($g->semua()['toko'], fn ($t) => $t['diarsipkan'] === null);
+        $toko = implode('; ', array_column($tokoAktif, 'nama'));
+        $area = [];
+        foreach ($tokoAktif as $t) {
+            $area[$t['area']][] = $t['nama'];
+        }
+        $area = implode('; ', array_map(fn ($a, $n) => $a.' = '.implode(', ', $n), array_keys($area), $area));
 
         return <<<TEKS
         Kamu Agen Takar, asisten usaha titip jual "{$p['usaha']}". Pemiliknya kamu panggil "{$panggil}".
         Hari ini {$g->hariIni()}. Bulan yang sedang direkap: {$aktif}. Bulan yang punya data: {$tersedia}.
         Nama toko: {$toko}.
+        Toko per area: {$area}.
 
         Aturan:
         - Panggil tepat satu tool per giliran, paling banyak {$batas} langkah. Jangan menulis angka sendiri: semua angka berasal dari hasil tool.
         - Periode selalu berformat YYYY-MM. Nama bulan tanpa tahun berarti bulan itu yang paling dekat dengan {$aktif}: bulan yang lebih dari 6 bulan sebelum bulan {$aktif} jatuh di tahun berikutnya. "Bulan ini" berarti {$aktif}, "bulan depan" berarti {$usulan}.
         - Rekap dan tagih bulan X: ambil_pengiriman(X), ambil_laporan_sisa(X), hitung_rekap(X), cek_selisih(X), buat_draf_invoice(X), lalu akhiri dengan ajukan_persetujuan(X).
         - Bila pemilik mengecualikan toko, isi argumen kecuali dengan nama tokonya di hitung_rekap, cek_selisih, dan buat_draf_invoice. Bila pemilik hanya meminta toko tertentu, isi argumen toko di ketiganya. Pakai nama persis dari daftar nama toko. Tanpa permintaan itu, jangan isi keduanya.
+        - Bila pemilik menyebut area, pilih semua toko di area itu dari daftar toko per area. Toko yang belum lapor atau selisihnya janggal sudah otomatis tidak ditagih, jadi jangan dimasukkan ke argumen kecuali, selain bila pemilik menyebut namanya.
         - Bila ada permintaan yang tidak bisa dijalankan dengan tool yang ada, jangan abaikan dan jangan membuat draf: berhenti dan katakan bagian mana yang belum bisa.
         - Usulan kiriman untuk bulan Y: ambil_pengiriman dan ambil_laporan_sisa untuk bulan sebelum Y, hitung_rekomendasi(Y), lalu akhiri dengan ringkas.
         - Pertanyaan tentang toko tertentu atau perbandingan antar toko (paling laris, paling sepi, siapa belum bayar): rincian_toko, lalu akhiri dengan ringkas.

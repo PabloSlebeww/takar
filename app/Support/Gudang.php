@@ -413,9 +413,10 @@ final class Gudang
     {
         $lama = $this->cariLaporan($tokoId, $periode);
         $kunci = $tokoId.'|'.$periode;
+        $dulu = isset($this->semua()['toko'][$tokoId]) ? Siklus::rekapToko($this->semua(), $tokoId, $periode)['status'] : null;
 
         $fotoLama = null;
-        $hasil = $this->transaksi(function () use ($tokoId, $periode, $item, $sumber, $foto, $pelaku, $lama, $kunci, &$fotoLama) {
+        $hasil = $this->transaksi(function () use ($tokoId, $periode, $item, $sumber, $foto, $pelaku, $lama, $kunci, $dulu, &$fotoLama) {
             $toko = $this->cariToko($tokoId) ?? abort(404);
             $keputusan = DB::table('invoices')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->lockForUpdate()->value('status');
             abort_if(in_array($keputusan, self::STATUS_TERKUNCI, true), 409, 'Laporan ini sudah dikunci karena tagihannya sudah disetujui.');
@@ -449,7 +450,8 @@ final class Gudang
                 ['jenis' => 'toko', 'id' => $tokoId, 'label' => $toko['nama']], $rincian);
 
             $adaDraf = (bool) array_filter($d['tagihan'], fn ($t) => $t['periode'] === $periode);
-            if ($adaDraf) {
+            // Toko yang dikecualikan pemilik dari perintah agen tetap tanpa tagihan sampai diminta lagi.
+            if ($adaDraf && (isset($d['tagihan'][$kunci]) || ! $this->dikecualikan($tokoId, $toko, $periode, $dulu === 'siap'))) {
                 $hasil = Siklus::buatDrafTagihan($d, $periode, null, $this->sekarang(), [$tokoId]);
                 $this->terapkanDraf($periode, $hasil);
                 if ($hasil['dibuat']) {
@@ -469,6 +471,35 @@ final class Gudang
         }
 
         return $hasil;
+    }
+
+    /**
+     * Keputusan terakhir agen tentang toko ini di bulan itu: true bila dikecualikan pemilik. Perintah yang hanya untuk
+     * toko lain ("tagih Toko Berkah saja") bukan keputusan tentang toko ini, jadi dilihat perintah sebelumnya.
+     *
+     * @param  bool  $siap  toko sudah siap ditagih sebelum laporan ini. Bila belum, dan perintahnya tidak menyinggung toko ini
+     *                      ("jangan tagih yang belum lapor"), alasannya hilang begitu laporannya masuk: tidak lagi dikecualikan.
+     */
+    private function dikecualikan(int $tokoId, array $toko, string $periode, bool $siap): bool
+    {
+        $langkah = DB::table('agent_steps')->join('agent_tasks', 'agent_tasks.id', '=', 'agent_steps.agent_task_id')
+            ->where('agent_tasks.user_id', $this->uid())->where('agent_tasks.periode', $periode)->where('agent_steps.tool', 'buat_draf_invoice')
+            ->orderByDesc('agent_tasks.nomor')->orderByDesc('agent_steps.urutan')->get(['agent_steps.input_json', 'agent_tasks.instruksi']);
+        foreach ($langkah as $l) {
+            $i = json_decode($l->input_json, true);
+            if (($i['periode'] ?? null) !== $periode) {
+                continue;
+            }
+            $luar = in_array($tokoId, $i['luarPerintah'] ?? [], true);
+            if (in_array($toko['nama'], $i['kecuali'] ?? [], true) || ($luar && empty($i['hanya']))) {
+                return $siap || AlatAgen::disinggung($toko, $l->instruksi);
+            }
+            if (! $luar) {
+                return false;
+            }
+        }
+
+        return false;
     }
 
     // ─── Tagihan ───────────────────────────────────────────────────────
