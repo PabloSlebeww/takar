@@ -138,10 +138,13 @@ npm run dev
 
 Tes dijalankan dengan `php artisan test` dan memakai SQLite di memori. Untuk mengujinya di MySQL, buat database `takar_test` (isinya akan dihapus), lalu jalankan `DB_CONNECTION=mysql DB_DATABASE=takar_test php artisan test`.
 
-## Untuk pengelola
+## Dokumen lain
 
 - [Deploy ke Railway](docs/DEPLOY.md)
 - [Cadangan dan pemulihan](docs/PEMULIHAN.md)
+- [Hasil uji di production](docs/QA-production.md)
+- [Data contoh akun demo](docs/DATA-DUMMY.md)
+- [Sistem desain](docs/DESIGN.md)
 
 ## Lisensi
 
