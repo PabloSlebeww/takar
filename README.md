@@ -6,7 +6,7 @@
 
 [![Halaman masuk Takar](docs/gambar/masuk.png)](https://takar-production.up.railway.app)
 
-**Isi halaman ini:** [Kenapa dibuat](#kenapa-takar-dibuat) · [Alur sebulan](#alur-sebulan) · [Mencoba demo](#mencoba-demo) · [Panduan tiap halaman](#panduan-tiap-halaman) · [Cara menghitung](#cara-menghitung) · [Agen AI](#agen-ai) · [Keamanan data](#keamanan-data) · [Arsitektur](#arsitektur) · [Menjalankan sendiri](#menjalankan-di-komputer-sendiri)
+**Isi halaman ini:** [Kenapa dibuat](#kenapa-takar-dibuat) · [Alur sebulan](#alur-sebulan) · [Mencoba demo](#mencoba-demo) · [Panduan tiap halaman](#panduan-tiap-halaman) · [Cara menghitung](#cara-menghitung) · [Agen AI](#agen-ai) · [Keamanan data](#keamanan-data) · [Arsitektur](#arsitektur) · [Sistem desain](#sistem-desain) · [Menjalankan sendiri](#menjalankan-di-komputer-sendiri)
 
 ## Kenapa Takar dibuat
 
@@ -295,6 +295,18 @@ flowchart LR
 
 Kode agen ada di [`app/Agent`](app/Agent), rumus dan akses data di [`app/Support`](app/Support), dan halaman React di [`resources/js/Pages`](resources/js/Pages).
 
+## Sistem desain
+
+Warna, huruf, ukuran, dan komponen Takar tersusun di Wonder: 74 variabel, 13 ikon, dan 25 komponen dalam 9 papan.
+
+**[Buka Takar Design System di Wonder](https://app.wonder.so/rieffyy/files/01a2cc60-2ee3-7c7b-a3a1-a3e892ff354e/pages/4c9024e5-2825-5b6b-806b-0b8d3b95d254)**
+
+| Warna | Aksi dan pilihan | Kartu dan daftar |
+|---|---|---|
+| [![Papan warna](docs/design/papan/01-warna.png)](docs/design/papan/01-warna.png) | [![Papan aksi dan pilihan](docs/design/papan/05-aksi-dan-pilihan.png)](docs/design/papan/05-aksi-dan-pilihan.png) | [![Papan kartu dan daftar](docs/design/papan/08-kartu-dan-daftar.png)](docs/design/papan/08-kartu-dan-daftar.png) |
+
+Semua papan dan aturan pemakaiannya ada di [docs/DESIGN.md](docs/DESIGN.md).
+
 ## Menjalankan di komputer sendiri
 
 Yang dibutuhkan: PHP 8.3+ (ekstensi `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `dom`, `curl`; `pdo_sqlite` untuk tes), Composer 2, Node.js 20.19+ atau 22.12+, dan MySQL 8.
@@ -336,7 +348,7 @@ Tes dijalankan dengan `php artisan test` dan memakai SQLite di memori. Untuk men
 
 - [Deploy ke Railway](docs/DEPLOY.md)
 - [Cadangan dan pemulihan](docs/PEMULIHAN.md)
-- [Sistem desain](docs/DESIGN.md)
+- [Aturan sistem desain](docs/DESIGN.md)
 
 ## Lisensi
 
