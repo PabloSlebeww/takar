@@ -132,7 +132,7 @@ class KirimanController extends Controller
         return [
             ...$k,
             'periode' => substr($k['tanggal'], 0, 7),
-            'toko' => $t ? array_intersect_key($t, array_flip(['id', 'nama', 'area', 'alamat', 'diarsipkan'])) : null,
+            'toko' => $t ? array_intersect_key($t, array_flip(['id', 'nama', 'area', 'alamat', 'lat', 'lng', 'tautanMaps', 'diarsipkan'])) : null,
             'totalPcs' => array_sum(array_column($k['item'], 'qty')),
             'nilai' => array_sum(array_map(fn ($i) => $i['qty'] * ($produk[$i['produkId']]['hargaSetor'] ?? 0), $k['item'])),
         ];

@@ -185,7 +185,7 @@ Usulan jumlah titipan bulan depan untuk tiap toko, lengkap dengan alasannya. Mej
 |---|---|
 | ![Halaman toko](docs/gambar/toko.png) | ![Halaman produk](docs/gambar/produk.png) |
 
-**Toko** menyimpan nama, pemilik, tipe, area, alamat, nomor WhatsApp, dan titik lokasi. Daftarnya menampilkan persen laku dan status tagihan, ditambah peta sebaran toko. Toko yang bermasalah tampil lebih dulu.
+**Toko** menyimpan nama, pemilik, tipe, area, alamat, nomor WhatsApp, dan lokasi Google Maps. Lokasinya opsional: tempel tautan dari tombol Bagikan di Google Maps, lalu kurir bisa membukanya dari halaman Toko atau rincian kiriman. Daftarnya menampilkan persen laku dan status tagihan, ditambah peta sebaran toko. Toko yang bermasalah tampil lebih dulu.
 
 **Produk** menyimpan harga modal, harga setor, harga jual saran, dan masa simpan. Halamannya menunjukkan untung tiap produk serta produk yang paling laku dan paling banyak sisa.
 

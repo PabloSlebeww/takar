@@ -1,7 +1,7 @@
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions, Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { forwardRef, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
-import { BULAN, ribuan, tanggalPanjang } from '@/lib/format';
+import { BULAN, bacaLokasi, koordinat, ribuan, tanggalPanjang, tautanLokasi } from '@/lib/format';
 import { PESAN_GAGAL } from '@/lib/kirim';
 
 /**
@@ -48,6 +48,42 @@ export const Masukan = forwardRef(function Masukan({ awal, akhir, className = ''
         </div>
     );
 });
+
+/** Lokasi toko (opsional): tautan Google Maps atau koordinat. Dipakai di orientasi dan form toko. */
+export function KolomLokasi({ value, onChange, galat }) {
+    const lokasi = bacaLokasi(value);
+    const tautan = tautanLokasi(lokasi);
+    return (
+        <Kolom
+            label="Lokasi Google Maps"
+            opsional
+            galat={galat}
+            petunjuk={
+                tautan ? (
+                    <span className="wa-ok">
+                        <Ikon nama="map-pin" />
+                        {lokasi.tautanMaps ? 'Tautan bisa dibuka kurir.' : `Terbaca ${koordinat(lokasi.lat, lokasi.lng)}.`}{' '}
+                        <a href={tautan} target="_blank" rel="noreferrer" className="lnk">
+                            Lihat di peta
+                        </a>
+                    </span>
+                ) : (
+                    'Di Google Maps, buka tokonya, ketuk Bagikan, salin tautannya, lalu tempel di sini.'
+                )
+            }
+        >
+            {(a) => (
+                <Masukan
+                    {...a}
+                    awal={<Ikon nama="map-pin" />}
+                    value={value}
+                    onChange={(x) => onChange(x.target.value)}
+                    placeholder="https://maps.app.goo.gl/…"
+                />
+            )}
+        </Kolom>
+    );
+}
 
 /**
  * Angka rupiah: tampil "12.000", tersimpan sebagai bilangan bulat (atau '' saat kosong).

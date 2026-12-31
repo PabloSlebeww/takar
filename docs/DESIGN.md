@@ -625,8 +625,8 @@ Gagal jaringan atau server: kotak merah "Belum tersimpan" di atas tombol, isian 
 - Peta tanpa ubin: titik toko di posisi koordinatnya (bujur dikali cos lintang), latar kisi halus, penanda U. Arahkan ke baris = titiknya membesar kobalt, dan sebaliknya; klik titik membuka lembar toko.
 - Di bawah peta: daftar toko tanpa titik (maks 3 nama + "+N lainnya", tiap nama membuka lembarnya), lalu chip area dengan jumlah yang sekaligus menyaring tabel.
 - < 1100: kartu peta pindah ke atas tabel (teks kiri, peta kanan). HP: peta di bawah daftar, chip area disembunyikan (area ikut dicari di kotak cari).
-- Form: nama, area (chip area yang sudah ada sebagai saran), alamat (opsional), nomor WhatsApp (ditulis bebas, disimpan 62…, petunjuk menampilkan hasil + "Coba buka chat"),
-  titik lokasi (opsional, tempel tautan Google Maps atau "lat, lng"; petunjuk menampilkan hasil baca + "Lihat di peta").
+- Form: nama, area (chip area yang sudah ada sebagai saran), alamat, nomor WhatsApp (ditulis bebas, disimpan 62…, petunjuk menampilkan hasil + "Coba buka chat"),
+  lokasi Google Maps (opsional, `KolomLokasi`: tautan atau "lat, lng"; petunjuk menampilkan hasil baca + "Lihat di peta"). Tautan bagikan dari HP tidak memuat koordinat, jadi disimpan di `stores.tautan_maps`: bisa dibuka kurir, tetapi tidak tampil di peta sebaran.
 
 ### 6.5 Kiriman
 Sorotan draf, tabel riwayat. Form: pilih toko + tanggal, baris produk dengan stepper, ringkasan menempel di kanan (total pcs, nilai setor). "Simpan kiriman".
@@ -792,7 +792,7 @@ Tabel kronologis per hari: avatar pemilik atau simpul agen kecil, kalimat aksi, 
 - Tanpa sidebar: kepala berisi logo Takar dan tautan "Keluar". Satu kolom, satu kartu per langkah, penunjuk langkah **Usaha → Produk pertama → Toko pertama → Selesai**.
 - **Usaha:** nama usaha, nama pemilik, sapaan (Ibu/Bapak, menentukan sapaan di semua teks layar dan agen), WhatsApp pemilik ("Toko yang membalas pesan tagihan akan menghubungi nomor ini.").
 - **Produk pertama:** nama, harga setor ("Yang ditagih ke toko per pcs."), harga modal opsional ("Untuk menghitung untung."), pilihan ikon.
-- **Toko pertama:** nama, jenis toko, area, WhatsApp toko; lalu kartu **Titipan awal** dengan dua pilihan "Isi titipan awal" atau "Lewati dulu".
+- **Toko pertama:** nama, jenis toko, area, WhatsApp toko, alamat, lokasi Google Maps (opsional); lalu kartu **Titipan awal** dengan dua pilihan "Isi titipan awal" atau "Lewati dulu".
 - Langkah aktif dihitung server dari data yang sudah ada, jadi orientasi bisa ditinggal dan dilanjutkan kapan saja.
 
 ### 6.15 Nota publik (`/n/{tagihan}`, tanpa login)

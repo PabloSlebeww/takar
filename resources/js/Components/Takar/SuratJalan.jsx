@@ -26,9 +26,9 @@ export default function SuratJalan({ kode, toko, tanggal, baris, status, kosong,
             <p className="sj-t">Surat jalan titipan</p>
             <h3 className={toko ? '' : 'nil'}>{toko?.nama ?? 'Pilih toko tujuan'}</h3>
             <p className="sj-m">
-                {toko?.alamat && (
+                {(toko?.alamat || toko?.area) && (
                     <>
-                        {toko.alamat}, {toko.area}
+                        {[toko.alamat, toko.area].filter(Boolean).join(', ')}
                         <br />
                     </>
                 )}

@@ -218,6 +218,7 @@ final class IsiAwal
                 'wa' => $t['wa'],
                 'lat' => $detail[$t['id']]['lat'],
                 'lng' => $detail[$t['id']]['lng'],
+                'tautanMaps' => null,
                 'bergabung' => $detail[$t['id']]['bergabung'],
                 'saldoAwal' => null,
                 'diarsipkan' => null,

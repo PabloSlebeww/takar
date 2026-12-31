@@ -83,7 +83,7 @@ class DataMasterTest extends TestCase
 
     public function test_nomor_wa_disimpan_dengan_awalan_62(): void
     {
-        $this->post('/toko', ['nama' => 'Warung Baru', 'area' => 'Dago', 'wa' => '0812-3456 7890', 'lat' => '-6.88', 'lng' => '107.61'])
+        $this->post('/toko', ['nama' => 'Warung Baru', 'area' => 'Dago', 'alamat' => 'Jl. Dago Barat No. 7', 'wa' => '0812-3456 7890', 'lat' => '-6.88', 'lng' => '107.61'])
             ->assertSessionHasNoErrors();
         $this->get('/toko')->assertInertia(fn ($page) => $page
             ->has('toko', 16)
@@ -95,9 +95,34 @@ class DataMasterTest extends TestCase
     public function test_validasi_toko(): void
     {
         $this->post('/toko', ['nama' => '', 'area' => '', 'wa' => '12345', 'lat' => '-6.9'])
-            ->assertSessionHasErrors(['nama', 'area', 'wa', 'lng']);
-        $this->post('/toko', ['nama' => 'Warung Bu Sari', 'area' => 'Dago', 'wa' => '081234567890'])
+            ->assertSessionHasErrors(['nama', 'area', 'alamat', 'wa', 'lng']);
+        $this->post('/toko', ['nama' => 'Warung Bu Sari', 'area' => 'Dago', 'alamat' => 'Jl. Dago Barat No. 7', 'wa' => '081234567890'])
             ->assertSessionHasErrors('nama');
+    }
+
+    public function test_tautan_maps_hanya_alamat_google_maps(): void
+    {
+        $isi = ['nama' => 'Warung Baru', 'area' => 'Dago', 'alamat' => 'Jl. Dago Barat No. 7', 'wa' => '081234567890'];
+        foreach (['javascript:alert(1)', 'http://maps.app.goo.gl/abc', 'https://jahat.com/maps.app.goo.gl/abc', 'https://google.com.jahat.com/maps/x', 'https://maps.app.goo.gl@jahat.com/x', "https://maps.app.goo.gl/a\njavascript:x", 'https://www.google.com/url?q=https://jahat.com'] as $buruk) {
+            $this->post('/toko', [...$isi, 'tautanMaps' => $buruk])->assertSessionHasErrors('tautanMaps');
+        }
+        foreach (['https://maps.app.goo.gl/abc', 'https://goo.gl/maps/abc', 'https://maps.google.com/?cid=12', 'https://www.google.com/maps/place/Warung', 'https://www.google.co.id/maps?cid=1'] as $n => $baik) {
+            $this->post('/toko', [...$isi, 'nama' => "Warung {$n}", 'tautanMaps' => $baik])->assertSessionHasNoErrors();
+        }
+    }
+
+    public function test_lokasi_toko_sampai_ke_kiriman_dan_bisa_dikosongkan(): void
+    {
+        $isi = ['nama' => 'Warung Bu Sari', 'area' => 'Dago', 'alamat' => 'Jl. Dago Barat No. 7', 'wa' => '081234567890'];
+        $this->put('/toko/3', [...$isi, 'tautanMaps' => 'https://maps.app.goo.gl/abc'])->assertSessionHasNoErrors();
+        $this->post('/kiriman', ['tokoId' => 3, 'tanggal' => '2026-12-28', 'status' => 'draf', 'item' => [['produkId' => 1, 'qty' => 5]]])->assertSessionHasNoErrors();
+        $props = $this->get('/kiriman')->assertOk()->viewData('page')['props'];
+        $sari = collect($props['kiriman'])->first(fn ($k) => $k['toko']['id'] === 3);
+        $this->assertSame('https://maps.app.goo.gl/abc', $sari['toko']['tautanMaps']);
+        $this->assertNull($sari['toko']['lat']);
+
+        $this->put('/toko/3', $isi)->assertSessionHasNoErrors();
+        $this->get('/toko')->assertInertia(fn ($page) => $page->where('toko.2.id', 3)->where('toko.2.tautanMaps', null));
     }
 
     public function test_toko_berhenti_tidak_bisa_dipilih_di_kiriman(): void
@@ -249,7 +274,7 @@ class DataMasterTest extends TestCase
 
     public function test_toko_dan_produk_baru_belum_punya_angka(): void
     {
-        $this->post('/toko', ['nama' => 'Warung Baru', 'area' => 'Dago', 'wa' => '081234567890'])->assertSessionHasNoErrors();
+        $this->post('/toko', ['nama' => 'Warung Baru', 'area' => 'Dago', 'alamat' => 'Jl. Dago Barat No. 7', 'wa' => '081234567890'])->assertSessionHasNoErrors();
         $this->post('/produk', ['nama' => 'Keripik pisang', 'namaPendek' => 'Pisang', 'ikon' => 'citrus', 'hargaSetor' => 10000, 'masaSimpanHari' => 45])->assertSessionHasNoErrors();
 
         $this->get('/toko')->assertOk()->assertInertia(fn ($page) => $page

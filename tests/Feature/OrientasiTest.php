@@ -61,7 +61,7 @@ class OrientasiTest extends TestCase
         $this->langkah('toko');
         $pid = array_key_first(Gudang::untuk($u)->semua()['produk']);
 
-        $this->post(route('orientasi.toko'), ['nama' => 'Warung Dago', 'area' => 'Dago', 'tipe' => 'warung', 'wa' => '0812 3333 4444', 'saldoAwal' => [$pid => 12]])
+        $this->post(route('orientasi.toko'), ['nama' => 'Warung Dago', 'area' => 'Dago', 'alamat' => 'Jl. Dago Barat No. 7', 'tipe' => 'warung', 'wa' => '0812 3333 4444', 'saldoAwal' => [$pid => 12]])
             ->assertRedirect(route('orientasi.index'));
         $this->langkah('selesai');
         $toko = array_values(Gudang::untuk($u)->semua()['toko'])[0];
@@ -73,6 +73,19 @@ class OrientasiTest extends TestCase
         $u->markEmailAsVerified();
         $this->actingAs($u->fresh())->get('/beranda')->assertOk();
         $this->get(route('orientasi.index'))->assertRedirect(route('dashboard'));
+    }
+
+    public function test_toko_pertama_bisa_diberi_alamat_dan_tautan_maps(): void
+    {
+        $u = $this->daftar();
+        $this->post(route('orientasi.toko'), ['nama' => 'Warung Dago', 'area' => 'Dago', 'wa' => '0812 3333 4444'])
+            ->assertSessionHasErrors(['alamat' => 'Isi alamat toko supaya kurir tahu tujuannya.']);
+        $this->post(route('orientasi.toko'), ['nama' => 'Warung Dago', 'area' => 'Dago', 'wa' => '0812 3333 4444', 'alamat' => 'Jl. Dago Barat No. 7', 'tautanMaps' => 'https://maps.app.goo.gl/AbC123xyz'])
+            ->assertSessionHasNoErrors();
+        $toko = array_values(Gudang::untuk($u)->semua()['toko'])[0];
+        $this->assertSame('Jl. Dago Barat No. 7', $toko['alamat']);
+        $this->assertSame('https://maps.app.goo.gl/AbC123xyz', $toko['tautanMaps']);
+        $this->assertNull($toko['lat']);
     }
 
     public function test_akun_kosong_membuka_semua_halaman(): void

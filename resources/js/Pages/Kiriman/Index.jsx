@@ -6,7 +6,7 @@ import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
 import SuratJalan from '@/Components/Takar/SuratJalan';
 import { HitungMundur } from '@/Components/Takar/Visual';
 import { KepalaHalaman, Kosong, KotakCari, Persiapan, Sorotan } from '@/Components/Takar/Halaman';
-import { bulanTahun, ribuan, rupiah, singkat, tanggalPanjang, tanggalSedang } from '@/lib/format';
+import { bulanTahun, ribuan, rupiah, singkat, tanggalPanjang, tanggalSedang, tautanLokasi } from '@/lib/format';
 
 /** Berapa bulan yang langsung tampil; bulan lebih lama dibuka satu per satu. */
 const BULAN_AWAL = 2;
@@ -417,6 +417,12 @@ function DetailKiriman({ k, produkId, hariIni, galat, onTutup, onHapus, onKirim 
                         </p>
                     )}
                     <SuratJalan kode={x.kode} toko={x.toko} tanggal={x.tanggal} baris={baris} status={x.status} className="cetak" />
+                    {tautanLokasi(x.toko) && (
+                        <a className="btn w sj-peta" href={tautanLokasi(x.toko)} target="_blank" rel="noreferrer">
+                            <Ikon nama="map-pin" />
+                            Buka lokasi di Google Maps
+                        </a>
+                    )}
                     <p className="sj-foot">
                         Nilai setor {singkat(x.nilai)} dihitung dari harga setor saat ini.{' '}
                         {x.status === 'dikirim' ? 'Jumlah ini dipakai untuk menghitung stok di toko.' : ''}

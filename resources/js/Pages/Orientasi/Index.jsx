@@ -4,8 +4,8 @@ import Ikon from '@/Components/Takar/Ikon';
 import HapusAkun from '@/Components/Takar/HapusAkun';
 import { TakarLogo } from '@/Components/Takar/AgentMascot';
 import Segmented from '@/Components/Takar/Segmented';
-import { Kolom, Masukan, MasukanAngka, MasukanUang } from '@/Components/Takar/Isian';
-import { BULAN, PILIHAN_SAPAAN, rapikanWa, rupiah } from '@/lib/format';
+import { Kolom, KolomLokasi, Masukan, MasukanAngka, MasukanUang } from '@/Components/Takar/Isian';
+import { BULAN, GALAT_LOKASI, PILIHAN_SAPAAN, bacaLokasi, rapikanWa, rupiah } from '@/lib/format';
 
 const LANGKAH = [
     ['usaha', 'Usaha'],
@@ -192,7 +192,7 @@ function Produk({ ikonPilihan }) {
 }
 
 function Toko({ produk, tipeToko, bulan }) {
-    const form = useForm({ nama: '', tipe: 'warung', area: '', wa: '', saldoAwal: {} });
+    const form = useForm({ nama: '', tipe: 'warung', area: '', alamat: '', wa: '', lokasi: '', saldoAwal: {} });
     const { data: d, errors: e } = form;
     const [, m] = bulan.split('-').map(Number);
     const lewati = d.saldoAwal === null;
@@ -204,7 +204,12 @@ function Toko({ produk, tipeToko, bulan }) {
             tombol="Lanjut"
             proses={form.processing}
             onSubmit={() => {
-                form.transform((x) => ({ ...x, saldoAwal: x.saldoAwal ?? {} }));
+                const titik = bacaLokasi(d.lokasi);
+                if (!titik) {
+                    form.setError('lokasi', GALAT_LOKASI);
+                    return;
+                }
+                form.transform(({ lokasi, ...x }) => ({ ...x, ...titik, saldoAwal: x.saldoAwal ?? {} }));
                 form.post(route('orientasi.toko'));
             }}
         >
@@ -254,6 +259,26 @@ function Toko({ produk, tipeToko, bulan }) {
                     )}
                 </Kolom>
             </div>
+
+            <Kolom label="Alamat" galat={e.alamat} petunjuk="Dipakai kurir saat mengantar dan tertulis di surat jalan.">
+                {(a) => (
+                    <Masukan
+                        {...a}
+                        value={d.alamat}
+                        onChange={(x) => form.setData('alamat', x.target.value)}
+                        maxLength={160}
+                        placeholder="Jl. Dago Barat No. 7"
+                    />
+                )}
+            </Kolom>
+            <KolomLokasi
+                value={d.lokasi}
+                galat={e.lokasi ?? e.lat ?? e.lng ?? e.tautanMaps}
+                onChange={(v) => {
+                    form.setData('lokasi', v);
+                    form.clearErrors('lokasi', 'lat', 'lng', 'tautanMaps');
+                }}
+            />
 
             <section className="ori-titip" aria-labelledby="ori-titip-j">
                 <div className="ori-titip-h">

@@ -131,7 +131,7 @@ final class Gudang
     {
         $d = $this->semua();
         $lama = $id !== null ? ($d['toko'][$id] ?? null) : null;
-        $kolom = ['nama' => 'nama', 'namaPemilik' => 'nama_pemilik', 'tipe' => 'tipe', 'area' => 'area', 'alamat' => 'alamat', 'wa' => 'no_whatsapp', 'lat' => 'lat', 'lng' => 'lng'];
+        $kolom = ['nama' => 'nama', 'namaPemilik' => 'nama_pemilik', 'tipe' => 'tipe', 'area' => 'area', 'alamat' => 'alamat', 'wa' => 'no_whatsapp', 'lat' => 'lat', 'lng' => 'lng', 'tautanMaps' => 'tautan_maps'];
         $ubah = [];
         foreach ($kolom as $k => $c) {
             if (array_key_exists($k, $isi)) {
@@ -1049,7 +1049,7 @@ final class Gudang
         foreach (DB::table('stores')->where('user_id', $u)->orderBy('id')->get() as $r) {
             $toko[$r->id] = [
                 'id' => (int) $r->id, 'nama' => $r->nama, 'namaPemilik' => $r->nama_pemilik, 'tipe' => $r->tipe, 'area' => $r->area, 'alamat' => $r->alamat,
-                'wa' => $r->no_whatsapp, 'lat' => $r->lat === null ? null : (float) $r->lat, 'lng' => $r->lng === null ? null : (float) $r->lng,
+                'wa' => $r->no_whatsapp, 'lat' => $r->lat === null ? null : (float) $r->lat, 'lng' => $r->lng === null ? null : (float) $r->lng, 'tautanMaps' => $r->tautan_maps,
                 'bergabung' => $r->bergabung, 'saldoAwal' => $saldo[$r->id] ?? null, 'diarsipkan' => $r->diarsipkan_at,
             ];
         }

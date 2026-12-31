@@ -90,9 +90,16 @@ export const waValid = (n) => /^62[1-9]\d{7,12}$/.test(n);
  * @returns {{lat:number,lng:number}|null}
  */
 export function bacaKoordinat(teks) {
-    const t = String(teks ?? '').trim();
+    const t = String(teks ?? '').trim().replace(/%2C/gi, ',');
     if (!t) return null;
-    const pola = [/@(-?\d+\.\d+),(-?\d+\.\d+)/, /[?&](?:q|query|ll)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/, /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /^(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)$/];
+    // !3d…!4d… adalah titik tempatnya, sedangkan @… hanya pusat layar peta, jadi dibaca paling akhir.
+    const pola = [
+        /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
+        /[?&](?:q|query|ll)=(-?\d+\.\d+),[\s+]*(-?\d+\.\d+)/,
+        /\/maps\/(?:search|place)\/(-?\d+\.\d+),[\s+]*(-?\d+\.\d+)/,
+        /@(-?\d+\.\d+),(-?\d+\.\d+)/,
+        /^(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)$/,
+    ];
     for (const p of pola) {
         const m = t.match(p);
         if (m) {
@@ -103,6 +110,28 @@ export function bacaKoordinat(teks) {
     }
     return null;
 }
+
+const TAUTAN_MAPS = /(?:https?:\/\/)?((?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.(?:com|co\.id)[/?]|(?:www\.)?google\.(?:com|co\.id)\/maps[/?])\S+)/i;
+
+/**
+ * Isian lokasi toko: koordinat bila terbaca, atau tautan Google Maps apa adanya. Tautan dari tombol Bagikan di HP
+ * (maps.app.goo.gl) tidak memuat koordinat, tetapi tetap bisa dibuka kurir.
+ * @returns {{lat:number|null,lng:number|null,tautanMaps:string|null}|null} null = tidak terbaca
+ */
+export function bacaLokasi(teks) {
+    const kosong = { lat: null, lng: null, tautanMaps: null };
+    if (!String(teks ?? '').trim()) return kosong;
+    const titik = bacaKoordinat(teks);
+    if (titik) return { ...kosong, ...titik };
+    const m = String(teks).match(TAUTAN_MAPS);
+    return m ? { ...kosong, tautanMaps: `https://${m[1]}` } : null;
+}
+
+export const GALAT_LOKASI = 'Lokasi tidak terbaca. Tempel tautan dari Google Maps, tulis seperti -6.89, 107.61, atau kosongkan.';
+
+/** Tautan untuk membuka lokasi toko di Google Maps; null bila lokasinya belum diisi. */
+export const tautanLokasi = (t) =>
+    t?.lat != null && t?.lng != null ? `https://www.google.com/maps?q=${t.lat},${t.lng}` : (t?.tautanMaps ?? null);
 
 /** Koordinat ditulis seperti di Google Maps (titik desimal): "-6.8862, 107.6135" */
 export const koordinat = (lat, lng) => `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`;

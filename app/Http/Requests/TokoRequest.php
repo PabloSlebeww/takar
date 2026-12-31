@@ -8,9 +8,12 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** Simpan toko mitra (PRD F0): nama, pemilik, tipe, area, alamat, nomor WhatsApp (disimpan 62...), koordinat opsional, titipan awal. */
+/** Simpan toko mitra (PRD F0): nama, pemilik, tipe, area, alamat, nomor WhatsApp (disimpan 62...), koordinat atau tautan Google Maps (opsional), titipan awal. */
 class TokoRequest extends FormRequest
 {
+    /** Tautan ini menjadi href di layar kurir, jadi hanya alamat Google Maps lewat https yang diterima. */
+    private const TAUTAN_MAPS = '#^https://(maps\.app\.goo\.gl/|goo\.gl/maps/|maps\.google\.(com|co\.id)[/?]|(www\.)?google\.(com|co\.id)/maps[/?])\S+$#iD';
+
     public function authorize(): bool
     {
         return true;
@@ -27,6 +30,7 @@ class TokoRequest extends FormRequest
             'wa' => NomorWa::rapikan((string) $this->input('wa')),
             'lat' => $this->filled('lat') ? $this->input('lat') : null,
             'lng' => $this->filled('lng') ? $this->input('lng') : null,
+            'tautanMaps' => $this->filled('tautanMaps') ? $this->input('tautanMaps') : null,
         ]);
     }
 
@@ -37,10 +41,11 @@ class TokoRequest extends FormRequest
             'namaPemilik' => ['nullable', 'string', 'max:40'],
             'tipe' => ['required', Rule::in(array_keys(Gudang::TIPE_TOKO))],
             'area' => ['required', 'string', 'max:40'],
-            'alamat' => ['nullable', 'string', 'max:160'],
+            'alamat' => ['required', 'string', 'max:160'],
             'wa' => ['required', 'regex:/^62[1-9][0-9]{7,12}$/'],
             'lat' => ['nullable', 'numeric', 'between:-11,6', 'required_with:lng'],
             'lng' => ['nullable', 'numeric', 'between:95,141', 'required_with:lat'],
+            'tautanMaps' => ['nullable', 'string', 'max:1000', 'regex:'.self::TAUTAN_MAPS],
             'saldoAwal' => ['sometimes', 'nullable', 'array'],
             'saldoAwal.*' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ];
@@ -76,11 +81,13 @@ class TokoRequest extends FormRequest
             'saldoAwal.*.*' => 'Jumlah titipan awal ditulis angka bulat, 0 sampai 9999.',
             'area.required' => 'Isi area atau kecamatan toko.',
             'area.max' => 'Area paling panjang 40 huruf.',
+            'alamat.required' => 'Isi alamat toko supaya kurir tahu tujuannya.',
             'alamat.max' => 'Alamat paling panjang 160 huruf.',
             'wa.required' => 'Isi nomor WhatsApp toko. Tagihan dikirim ke nomor ini.',
             'wa.regex' => 'Nomor WhatsApp belum benar. Tulis seperti 0812 3456 7890.',
             'lat.*' => 'Titik lokasi tidak terbaca. Tempel tautan Google Maps atau tulis seperti -6.89, 107.61.',
             'lng.*' => 'Titik lokasi tidak terbaca. Tempel tautan Google Maps atau tulis seperti -6.89, 107.61.',
+            'tautanMaps.*' => 'Tautan Google Maps tidak dikenali. Salin lagi dari tombol Bagikan di Google Maps, atau kosongkan.',
         ];
     }
 }

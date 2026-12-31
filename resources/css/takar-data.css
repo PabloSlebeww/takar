@@ -478,6 +478,7 @@
 .sj-note { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 18px; color: var(--ink2); padding: 10px 12px; border-radius: 12px; background: #fff; }
 .sj-note svg.lucide { width: 15px; height: 15px; flex: none; margin-top: 1.5px; color: var(--acc-d); }
 .sj-foot { font-size: 12px; line-height: 17px; color: var(--ink3); padding: 0 4px; }
+.sj-peta { align-self: flex-start; }
 
 /* Form catat kiriman: kiri isian, kanan surat jalan menempel */
 .kf { display: grid; grid-template-columns: minmax(0, 1fr) 384px; gap: 16px; align-items: start; }

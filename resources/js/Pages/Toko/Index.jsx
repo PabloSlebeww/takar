@@ -3,9 +3,9 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
-import { GagalSimpan, Kolom, Masukan, Stepper } from '@/Components/Takar/Isian';
+import { GagalSimpan, Kolom, KolomLokasi, Masukan, Stepper } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Sorotan } from '@/Components/Takar/Halaman';
-import { BULAN, bacaKoordinat, koordinat, nomorWa, rapikanWa, rupiah, tanggalPendek, waValid, usePanggil, useTautanWa } from '@/lib/format';
+import { BULAN, GALAT_LOKASI, bacaLokasi, nomorWa, rapikanWa, rupiah, tanggalPendek, tautanLokasi, waValid, usePanggil, useTautanWa } from '@/lib/format';
 import { SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/Laku';
 import { useKirimForm } from '@/lib/kirim';
 import { NotaTelat } from '@/Components/Takar/Visual';
@@ -34,7 +34,7 @@ function perhatian(t, bulan) {
 const namaBulanKode = (p) => `${BULAN[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4)}`;
 
 /**
- * Toko mitra. Nama, pemilik, tipe, area, alamat, nomor WhatsApp (tujuan tagihan), titik lokasi untuk kurir,
+ * Toko mitra. Nama, pemilik, tipe, area, alamat, nomor WhatsApp (tujuan tagihan), lokasi untuk kurir,
  * dan titipan awal (barang yang sudah ada di toko saat mulai dicatat).
  * Toko tidak dihapus: "berhenti dititipi", riwayat tagihannya tetap ada.
  */
@@ -376,8 +376,8 @@ function BarisToko({ t, tipe, lit, onSorot, onBuka, onUbah, onBerhenti, onPulihk
                                 ketStatusLaku(t.laku?.status)
                             )}
                         </span>
-                        {!adaTitik(t) && (
-                            <span className="nopin" data-tip="Belum ada titik lokasi">
+                        {!tautanLokasi(t) && (
+                            <span className="nopin" data-tip="Belum ada lokasi">
                                 <Ikon nama="map-pin-off" />
                             </span>
                         )}
@@ -439,7 +439,7 @@ function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka, on
 
     const [semuaTanpa, setSemuaTanpa] = useState(false);
     const bertitik = useMemo(() => toko.filter(adaTitik), [toko]);
-    const tanpa = useMemo(() => toko.filter((t) => !adaTitik(t)), [toko]);
+    const tanpa = useMemo(() => toko.filter((t) => !tautanLokasi(t)), [toko]);
 
     // Proyeksi sederhana: bujur dikali cos(lintang) supaya jarak timur-barat tidak melebar; batas dilebarkan mengikuti rasio kotak.
     const posisi = useMemo(() => {
@@ -467,7 +467,7 @@ function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka, on
                 <div>
                     <h2>Sebaran toko</h2>
                     <small>
-                        {bertitik.length} dari {toko.length} toko punya titik lokasi
+                        {bertitik.length} dari {toko.length} toko tampil di peta
                     </small>
                 </div>
             </div>
@@ -493,12 +493,12 @@ function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka, on
                 <div className="pt-no">
                     <Ikon nama="map-pin-off" />
                     <p>
-                        <b>Belum ada titik:</b>{' '}
+                        <b>Belum ada lokasi:</b>{' '}
                         {(semuaTanpa ? tanpa : tanpa.slice(0, 3)).map((t, i, l) => (
                             <Fragment key={t.id}>
                                 {/* Koma menempel pada nama, tidak pernah terlempar ke awal baris. */}
                                 <span className="pt-nm">
-                                    <button type="button" className="lnk" onClick={() => onUbah(t)} aria-label={`Isi titik lokasi ${t.nama}`}>
+                                    <button type="button" className="lnk" onClick={() => onUbah(t)} aria-label={`Isi lokasi ${t.nama}`}>
                                         {t.nama}
                                     </button>
                                     {i < l.length - 1 ? ',' : ''}
@@ -608,17 +608,17 @@ function DetailToko({ buka, toko, bulan, tipeToko, produk, onTutup, onUbah, onBe
                 </a>
                 <div className="dt-al">
                     <span className="tile" aria-hidden="true">
-                        <Ikon nama={adaTitik(t) ? 'map-pin' : 'map-pin-off'} />
+                        <Ikon nama={tautanLokasi(t) ? 'map-pin' : 'map-pin-off'} />
                     </span>
                     <span className="min-w-0">
                         <b>{t.alamat ?? 'Alamat belum diisi'}</b>
-                        {adaTitik(t) ? (
-                            <a className="lnk sm" href={`https://www.google.com/maps?q=${t.lat},${t.lng}`} target="_blank" rel="noreferrer">
+                        {tautanLokasi(t) ? (
+                            <a className="lnk sm" href={tautanLokasi(t)} target="_blank" rel="noreferrer">
                                 Buka di Google Maps
                             </a>
                         ) : (
                             <button type="button" className="lnk sm" onClick={onUbah}>
-                                Isi titik lokasi
+                                Isi lokasi
                             </button>
                         )}
                     </span>
@@ -739,7 +739,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                   area: toko.area,
                   alamat: toko.alamat ?? '',
                   wa: nomorWa(toko.wa).replace(/-/g, ' '),
-                  lokasi: adaTitik(toko) ? koordinat(toko.lat, toko.lng) : '',
+                  lokasi: adaTitik(toko) ? `${toko.lat}, ${toko.lng}` : (toko.tautanMaps ?? ''),
                   saldo: { ...(toko.saldoAwal?.item ?? {}) },
               }
             : KOSONG;
@@ -760,15 +760,15 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
         form.setData(k, v);
         if (form.errors[k]) form.clearErrors(k);
     };
-    const titik = bacaKoordinat(d.lokasi);
+    const lokasi = bacaLokasi(d.lokasi);
     const wa = rapikanWa(d.wa);
     const bisaSaldo = !toko || toko.bisaSaldoAwal;
     const totalSaldo = Object.values(d.saldo).reduce((a, q) => a + (Number(q) || 0), 0);
     const saranArea = areaDaftar.filter((a) => a !== d.area && (!d.area || a.toLowerCase().includes(d.area.toLowerCase()))).slice(0, 6);
 
     const simpan = () => {
-        if (d.lokasi.trim() && !titik) {
-            setGalatLokasi('Titik lokasi tidak terbaca. Tempel tautan Google Maps atau tulis seperti -6.89, 107.61.');
+        if (!lokasi) {
+            setGalatLokasi(GALAT_LOKASI);
             return;
         }
         setGalatLokasi(null);
@@ -779,8 +779,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
             area: x.area,
             alamat: x.alamat,
             wa: x.wa,
-            lat: titik?.lat ?? null,
-            lng: titik?.lng ?? null,
+            ...lokasi,
             // Titipan awal hanya dikirim selama masih boleh diubah; server tetap memeriksa ulang.
             ...(bisaSaldo ? { saldoAwal: x.saldo } : {}),
         }));
@@ -879,7 +878,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                             </>
                         )}
                     </Kolom>
-                    <Kolom label="Alamat" opsional galat={e.alamat}>
+                    <Kolom label="Alamat" galat={e.alamat}>
                         {(a) => (
                             <div className="in ta">
                                 <textarea
@@ -922,37 +921,15 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                             />
                         )}
                     </Kolom>
-                    <Kolom
-                        label="Titik lokasi"
-                        opsional
-                        galat={galatLokasi ?? e.lat ?? e.lng}
-                        petunjuk={
-                            titik ? (
-                                <span className="wa-ok">
-                                    <Ikon nama="map-pin" />
-                                    Terbaca {koordinat(titik.lat, titik.lng)}.{' '}
-                                    <a href={`https://www.google.com/maps?q=${titik.lat},${titik.lng}`} target="_blank" rel="noreferrer" className="lnk">
-                                        Lihat di peta
-                                    </a>
-                                </span>
-                            ) : (
-                                'Tempel tautan dari Google Maps. Membantu kurir dan peta sebaran toko.'
-                            )
-                        }
-                    >
-                        {(a) => (
-                            <Masukan
-                                {...a}
-                                value={d.lokasi}
-                                onChange={(x) => {
-                                    isi('lokasi', x.target.value);
-                                    setGalatLokasi(null);
-                                    if (e.lat || e.lng) form.clearErrors('lat', 'lng');
-                                }}
-                                placeholder="https://maps.google.com/… atau -6.89, 107.61"
-                            />
-                        )}
-                    </Kolom>
+                    <KolomLokasi
+                        value={d.lokasi}
+                        galat={galatLokasi ?? e.lat ?? e.lng ?? e.tautanMaps}
+                        onChange={(v) => {
+                            isi('lokasi', v);
+                            setGalatLokasi(null);
+                            form.clearErrors('lat', 'lng', 'tautanMaps');
+                        }}
+                    />
 
                     {bisaSaldo ? (
                         <fieldset className="fl sa">
