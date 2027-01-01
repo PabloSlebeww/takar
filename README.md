@@ -41,9 +41,9 @@ Setiap pengunjung mendapat akun sendiri, jadi datanya tidak bercampur dengan pen
 
 Mulailah dari **Rekap dan tagih** di Beranda, atau ketik salah satu perintah ini di halaman Agen:
 
-- "Rekap dan tagih bulan November, tapi jangan tagih Kantin SMPN 3"
-- "Tagih Kantin SMPN 3 saja bulan November"
-- "Toko mana yang penjualannya paling tinggi bulan November?"
+- "Rekap dan tagih bulan Desember, tapi jangan tagih Kantin SMPN 3"
+- "Tagih Kantin SMPN 3 saja bulan Desember"
+- "Toko mana yang penjualannya paling tinggi bulan Desember?"
 
 Batasnya 10 akun demo per jam untuk satu alamat IP, dan 40 pemakaian AI per akun per hari.
 
