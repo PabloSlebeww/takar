@@ -49,7 +49,7 @@ Batasnya 10 akun demo per jam untuk satu alamat IP, dan 40 pemakaian AI per akun
 
 ## Panduan tiap halaman
 
-Menu ada di sisi kiri, atau di bawah layar kalau dibuka di HP. Angka di samping menu menunjukkan jumlah yang perlu ditangani.
+Menu ada di sisi kiri, atau di bawah layar kalau dibuka di HP atau tablet. Angka di samping menu menunjukkan jumlah yang perlu ditangani.
 
 ### Masuk dan daftar
 
@@ -217,7 +217,8 @@ Usulan jumlah titipan bulan depan untuk tiap toko, lengkap dengan alasannya. Mej
 | Kotak cari (<kbd>Ctrl</kbd> <kbd>K</kbd> atau <kbd>/</kbd>) | Mencari halaman dan toko, atau langsung menulis perintah untuk agen. |
 | Lonceng | Menampilkan laporan janggal, toko yang belum lapor, draf yang menunggu, dan tagihan telat. |
 | Ikon panel (<kbd>Ctrl</kbd> <kbd>B</kbd>) | Melipat menu di kiri. |
-| Nama di kanan atas | Membuka Pengaturan, Akun, dan **Keluar**. Di akun demo ada **Mulai ulang data demo**. |
+| Nama atau foto profil di kanan atas | Membuka Pengaturan, Akun, dan **Keluar**. Di akun demo ada **Mulai ulang data demo**. |
+| Menu bawah (di HP dan tablet) | Berisi Beranda, Laporan, Agen, Tagihan, dan Lainnya. Persetujuan menjadi tab **Perlu disetujui** di Tagihan. **Lainnya** berisi Kiriman, Kiriman berikutnya, Toko, Produk, Riwayat, dan Pengaturan. |
 
 ## Cara menghitung
 
