@@ -66,7 +66,8 @@ export function NotaTelat({ telat }) {
             </div>
             <figcaption className="jm-c">
                 {gantung.length ? 'Makin lama telat, makin turun' : 'Tali kosong, tidak ada yang telat'}
-                {telat.length > 3 && <b>, +{telat.length - 3} nota lain</b>}
+                {/* Panel sempit hanya memuat 2 atau 1 nota; CSS menampilkan sisa yang sesuai dengan jumlah nota yang terlihat. */}
+                {[3, 2, 1].map((muat) => telat.length > muat && <b key={muat} className={`jm-s${muat}`}>, +{telat.length - muat} nota lain</b>)}
             </figcaption>
         </figure>
     );

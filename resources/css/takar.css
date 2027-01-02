@@ -730,6 +730,9 @@ a.sorot-i:hover, button.sorot-i:hover { background: var(--sunk); }
 .jm-k .stamp svg.lucide { width: 13px; height: 13px; }
 .jm-c { position: relative; margin-top: auto; padding-top: 10px; font-size: 12px; line-height: 16px; color: var(--ink3); }
 .jm-c b { font-weight: 600; color: var(--ink2); }
+.jm-s2, .jm-s1 { display: none; }
+@container (max-width: 400px) { .jm-s3 { display: none; } .jm-s2 { display: inline; } }
+@container (max-width: 260px) { .jm-s2 { display: none; } .jm-s1 { display: inline; } }
 @keyframes jmAyun { 0% { transform: rotate(9deg); } 25% { transform: rotate(-6deg); } 50% { transform: rotate(3.5deg); } 75% { transform: rotate(-1.5deg); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .jm-n { animation: none; } }
 .stamp.telat { color: var(--warn-t); }
