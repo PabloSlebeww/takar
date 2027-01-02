@@ -7,7 +7,7 @@ import HapusAkun from '@/Components/Takar/HapusAkun';
 export default function VerifyEmail({ status }) {
     const { auth } = usePage().props;
     const kirimUlang = useForm({});
-    const ganti = useForm({ email: '' });
+    const ganti = useForm({ email: '', current_password: '' });
     const [mengganti, setMengganti] = useState(false);
     const [hapus, setHapus] = useState(false);
     const terkirim = status === 'verification-link-sent' || status === 'email-diganti';
@@ -53,6 +53,13 @@ export default function VerifyEmail({ status }) {
                         label="Email baru"
                         ikon="mail"
                         input={{ type: 'email', autoComplete: 'email', placeholder: 'nama@contoh.com', autoFocus: true }}
+                    />
+                    <IsianAkun
+                        form={ganti}
+                        nama="current_password"
+                        label="Kata sandi"
+                        ikon="lock"
+                        input={{ type: 'password', autoComplete: 'current-password', placeholder: 'Kata sandi akun ini' }}
                     />
                     <button type="submit" className="btn ink lg msk-go" disabled={ganti.processing}>
                         {ganti.processing ? <Ikon nama="loader-circle" className="pg-spin" /> : <Ikon nama="send" />}

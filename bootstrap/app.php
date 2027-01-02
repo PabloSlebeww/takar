@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\NotaPublikController;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\HeaderPengaman;
+use App\Http\Middleware\IpKlienRailway;
 use App\Http\Middleware\KonteksLog;
 use App\Http\Middleware\WaktuRuteFoto;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -20,10 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(prepend: [WaktuRuteFoto::class], append: [
+        $middleware->web(prepend: [IpKlienRailway::class, WaktuRuteFoto::class], append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             KonteksLog::class,
+            HeaderPengaman::class,
         ]);
 
         // Railway: permintaan datang lewat satu proxy tepi. Dari proxy hanya IP pengunjung (kuota Coba demo, batas masuk)

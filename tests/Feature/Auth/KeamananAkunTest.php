@@ -109,12 +109,25 @@ class KeamananAkunTest extends TestCase
         $u = User::factory()->create(['email' => 'salah@contoh.id', 'email_verified_at' => null]);
 
         $this->actingAs($u)->from(route('verification.notice'))
-            ->patch(route('verification.ganti-email'), ['email' => 'benar@contoh.id'])
+            ->patch(route('verification.ganti-email'), ['email' => 'benar@contoh.id', 'current_password' => 'password'])
             ->assertRedirect(route('verification.notice'))->assertSessionHas('status', 'email-diganti');
 
         $this->assertSame('benar@contoh.id', $u->fresh()->email);
         $this->assertNull($u->fresh()->email_verified_at);
         Notification::assertSentTo($u->fresh(), EmailVerifikasi::class);
+    }
+
+    public function test_ganti_email_dari_verifikasi_wajib_kata_sandi(): void
+    {
+        Notification::fake();
+        $u = User::factory()->create(['email' => 'salah@contoh.id', 'email_verified_at' => null]);
+
+        // Tanpa kata sandi, atau kata sandi salah: email tidak berganti (sesi yang tertinggal login tidak bisa mengambil akun).
+        $this->actingAs($u)->patch(route('verification.ganti-email'), ['email' => 'baru@contoh.id'])->assertSessionHasErrors('current_password');
+        $this->actingAs($u)->patch(route('verification.ganti-email'), ['email' => 'baru@contoh.id', 'current_password' => 'salah'])->assertSessionHasErrors('current_password');
+
+        $this->assertSame('salah@contoh.id', $u->fresh()->email);
+        Notification::assertNothingSent();
     }
 
     public function test_ganti_email_dari_verifikasi_menolak_alamat_terpakai_dan_akun_demo(): void

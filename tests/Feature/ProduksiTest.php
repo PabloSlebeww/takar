@@ -25,6 +25,34 @@ class ProduksiTest extends TestCase
         $this->withServerVariables($lewat('198.51.100.9'))->post(route('demo.mulai'))->assertRedirect();
     }
 
+    public function test_ip_pengunjung_dibaca_dari_x_real_ip_railway(): void
+    {
+        // Railway mengirim IP asli lewat X-Real-IP; REMOTE_ADDR adalah proxy internal yang berganti tiap permintaan.
+        $railway = fn (string $realIp, ?string $xffPalsu = null) => array_filter([
+            'REMOTE_ADDR' => '100.64.0.'.random_int(1, 254),
+            'HTTP_X_REAL_IP' => $realIp,
+            'HTTP_X_FORWARDED_FOR' => $xffPalsu,
+            'HTTP_X_FORWARDED_PROTO' => 'https',
+        ], fn ($v) => $v !== null);
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->withServerVariables($railway('203.0.113.50'))->post(route('demo.mulai'))->assertRedirect();
+            $this->post('/logout');
+        }
+        // Pengunjung sama (meski REMOTE_ADDR proxy berubah) tetap terkunci karena IP dibaca dari X-Real-IP.
+        $this->withServerVariables($railway('203.0.113.50'))->post(route('demo.mulai'))->assertStatus(429);
+        // X-Forwarded-For palsu dari klien diabaikan saat X-Real-IP ada: pengunjung lain tidak ikut terkunci.
+        $this->withServerVariables($railway('198.51.100.77', '203.0.113.50'))->post(route('demo.mulai'))->assertRedirect();
+    }
+
+    public function test_header_pengaman_dipasang_di_setiap_halaman(): void
+    {
+        $r = $this->get('/login');
+        $r->assertHeader('X-Frame-Options', 'DENY');
+        $r->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertStringContainsString("frame-ancestors 'none'", (string) $r->headers->get('Content-Security-Policy'));
+    }
+
     public function test_skema_https_dari_proxy_dipakai_untuk_tautan(): void
     {
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1', 'HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_X_FORWARDED_HOST' => 'takar.example'])

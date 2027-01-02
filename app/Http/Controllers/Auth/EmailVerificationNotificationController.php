@@ -30,12 +30,16 @@ class EmailVerificationNotificationController extends Controller
         $user = $request->user();
         abort_if($user->is_demo, 403);
 
+        // Wajib kata sandi: sesi yang tertinggal login tidak boleh mengganti email akun lalu mengambilnya lewat lupa kata sandi.
         $data = $request->validate([
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
+            'current_password' => ['required', 'current_password'],
         ], [
             'email.required' => 'Isi alamat email.',
             'email.email' => 'Alamat email belum benar.',
             'email.unique' => 'Email ini sudah dipakai akun lain.',
+            'current_password.required' => 'Tulis kata sandi untuk memastikan.',
+            'current_password.current_password' => 'Kata sandi tidak cocok.',
         ]);
 
         $user->forceFill(['email' => $data['email'], 'email_verified_at' => null])->save();
