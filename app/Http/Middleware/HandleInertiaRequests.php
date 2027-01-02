@@ -65,6 +65,10 @@ class HandleInertiaRequests extends Middleware
         $k = $ringkasan->kerangka();
         $p = $gudang->pengaturan();
         $kata = array_values(array_filter(preg_split('/\s+/', trim($p['nama']))));
+        // "Bu Rina" berinisial R, bukan BR.
+        if (count($kata) > 1 && in_array(mb_strtolower(rtrim($kata[0], '.')), ['bu', 'ibu', 'pak', 'bapak'], true)) {
+            array_shift($kata);
+        }
 
         return [
             'pemilik' => [

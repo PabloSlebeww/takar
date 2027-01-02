@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Isi akun dengan data contoh (IsiAwal: Oktober sampai Desember 2026) yang digeser supaya bulan
  * tagihan terbarunya = bulan lalu terhadap $sekarang. Tidak ada tanggal kejadian di masa depan.
- * Dipakai akun demo (rencana B) dan tes.
+ * Dipakai akun demo dan tes. Draf tagihan bulan terbaru ikut, jadi Persetujuan langsung berisi; bila agen
+ * dijalankan lagi, draf itu ditulis ulang dari laporan terbaru.
  */
 final class IsiDemo
 {
@@ -27,20 +28,10 @@ final class IsiDemo
 
     private const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
-    /**
-     * @param  bool  $draf  false (akun demo): draf tagihan bulan terbaru dan tugas agen yang membuatnya tidak ikut,
-     *                      jadi pengunjung menjalankan agennya sendiri lewat "Rekap dan tagih"
-     */
-    public static function isi(User $user, CarbonInterface $sekarang, bool $draf = true): void
+    public static function isi(User $user, CarbonInterface $sekarang): void
     {
         $d = IsiAwal::buat();
         unset($d['berikut']);
-        if (! $draf) {
-            $nomor = max(array_keys($d['tugas']));
-            unset($d['tugas'][$nomor]);
-            $d['tagihan'] = array_filter($d['tagihan'], fn ($t) => $t['tugasId'] !== $nomor);
-            $d['riwayat'] = array_values(array_filter($d['riwayat'], fn ($r) => $r['tugasId'] !== $nomor));
-        }
         $acuan = Carbon::instance($sekarang)->subMonthNoOverflow();
         $n = ($acuan->year * 12 + $acuan->month) - self::BULAN_DATA;
         if ($n !== 0) {
@@ -116,7 +107,7 @@ final class IsiDemo
         $uid = $user->id;
         $p = $d['pengaturan'];
         PengaturanUsaha::updateOrCreate(['user_id' => $uid], [
-            'nama' => $p['nama'], 'usaha' => $p['usaha'], 'wa' => $p['wa'], 'tempo_hari' => $p['tempoHari'], 'pesan_tagihan' => $p['pesanTagihan'],
+            'nama' => $p['nama'], 'sapaan' => $p['sapaan'], 'usaha' => $p['usaha'], 'wa' => $p['wa'], 'tempo_hari' => $p['tempoHari'], 'pesan_tagihan' => $p['pesanTagihan'],
             'orientasi_selesai_at' => now(),
         ]);
 

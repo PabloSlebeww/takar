@@ -64,7 +64,7 @@ class NotaPublikTest extends TestCase
         $g->ubahStatusTagihan([[$t['tokoId'], '2026-12']], 'rejected', 'Angka salah');
 
         $this->get($url)->assertOk()->assertInertia(fn ($p) => $p->where('nota.berlaku', false)->missing('nota.total')
-            ->where('nota.pesan', 'Nota ini sudah tidak berlaku. Hubungi Keripik & Kue Naffy untuk nota terbaru.'));
+            ->where('nota.pesan', 'Nota ini sudah tidak berlaku. Hubungi Keripik & Kue Bu Rina untuk nota terbaru.'));
 
         // Diganti: tagihan disetujui ulang dengan total lain, tautan lama tidak menampilkan angka baru.
         $t2 = $this->disetujui();

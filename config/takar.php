@@ -6,7 +6,7 @@ return [
      * Pengunjung production memakai "Coba demo": akun sendiri per pengunjung (DemoController).
      */
     'demo' => [
-        'nama' => 'Naffy',
+        'nama' => 'Bu Rina',
         'email' => env('TAKAR_DEMO_EMAIL', 'demo@takar.test'),
         'password' => env('TAKAR_DEMO_PASSWORD', 'takar-demo'),
     ],

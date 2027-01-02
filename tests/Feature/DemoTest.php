@@ -54,25 +54,27 @@ class DemoTest extends TestCase
         foreach (['2026-12-28 14:20:00' => '2026-12-30', '2026-12-31 08:00:00' => '2026-12-31', '2027-01-07 09:00:00' => '2027-01-09'] as $jam => $harap) {
             Carbon::setTestNow($jam);
             $u = User::factory()->create();
-            IsiDemo::isi($u, now(), draf: false);
+            IsiDemo::isi($u, now());
             $draf = array_filter(Gudang::untuk($u)->semua()['kiriman'], fn ($k) => $k['status'] === 'draf');
             $this->assertSame([$harap, $harap], array_values(array_column($draf, 'tanggal')));
         }
     }
 
-    public function test_demo_dimulai_tanpa_draf_supaya_agen_dijalankan_pengunjung(): void
+    public function test_demo_dimulai_dengan_dua_belas_draf_menunggu_persetujuan(): void
     {
         $u = $this->cobaDemo();
         $periksa = function () use ($u) {
-            $this->assertSame([], Gudang::untuk($u)->tagihan('2026-11'));
+            $this->assertSame(array_fill(0, 12, 'draft'), array_column(Gudang::untuk($u)->tagihan('2026-11'), 'status'));
+            $this->assertSame('Bu Rina', $u->fresh()->name);
             $this->assertSame(15, DB::table('invoices')->where('user_id', $u->id)->where('periode', '2026-10')->where('status', '!=', 'draft')->count());
-            $this->assertSame(0, DB::table('agent_tasks')->where('user_id', $u->id)->where('status', 'menunggu')->where('periode', '2026-11')->count());
+            $this->assertSame(1, DB::table('agent_tasks')->where('user_id', $u->id)->where('status', 'menunggu')->where('periode', '2026-11')->count());
             $this->actingAs($u)->get(route('dashboard'))->assertInertia(fn ($p) => $p
-                ->where('periode.nama', 'November')->where('periode.lalu', 'Oktober')->where('ringkasan.siapRekap', 12)->where('ringkasan.tokoMenunggu', 0)->where('agen.menunggu', 0)->where('agen.siapRekap', 12)
-                ->where('aplikasi.badge.persetujuan', 0)
-                ->where('aplikasi.notifikasi', fn ($n) => collect($n)->contains('id', 'rekap') && ! collect($n)->contains('id', 'setuju')));
-            $this->get(route('persetujuan.index'))->assertInertia(fn ($p) => $p->where('adaDraf', false));
-            $this->get(route('agen.index'))->assertInertia(fn ($p) => $p->where('awal', ['jenis' => 'tagih', 'periode' => '2026-11']));
+                ->where('periode.nama', 'November')->where('periode.lalu', 'Oktober')->where('ringkasan.tokoMenunggu', 12)->where('agen.menunggu', 12)
+                ->where('aplikasi.pemilik.nama', 'Bu Rina')->where('aplikasi.pemilik.inisial', 'R')
+                ->where('aplikasi.badge.persetujuan', 12)
+                ->where('aplikasi.notifikasi', fn ($n) => collect($n)->contains('id', 'setuju') && ! collect($n)->contains('id', 'rekap')));
+            $this->get(route('persetujuan.index'))->assertInertia(fn ($p) => $p->where('adaDraf', true));
+            $this->get(route('agen.index'))->assertOk();
         };
         $periksa();
 

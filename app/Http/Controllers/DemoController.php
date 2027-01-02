@@ -23,12 +23,12 @@ class DemoController extends Controller
     {
         $user = DB::transaction(function () {
             $user = User::create([
-                'name' => 'Naffy',
+                'name' => config('takar.demo.nama'),
                 'email' => 'demo-'.Str::lower(Str::random(10)).'@demo.takar',
                 'password' => Hash::make(Str::random(40)),
                 'is_demo' => true,
             ]);
-            IsiDemo::isi($user, now(), draf: false);
+            IsiDemo::isi($user, now());
 
             return $user;
         });
@@ -46,7 +46,8 @@ class DemoController extends Controller
 
         // Data diisi ulang dulu, baru berkas foto lama dihapus: penyimpanan yang menggantung tidak meninggalkan demo kosong.
         $foto = HapusData::data($user);
-        IsiDemo::isi($user, now(), draf: false);
+        $user->update(['name' => config('takar.demo.nama')]);
+        IsiDemo::isi($user, now());
         HapusData::hapusSemua($foto);
         app()->forgetInstance(Gudang::class);
 

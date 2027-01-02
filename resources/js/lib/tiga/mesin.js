@@ -91,7 +91,7 @@ const sh=document.createElement('canvas');sh.width=sh.height=64;{const x=sh.getC
 const shadow=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sh),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.42;scene.add(shadow);
 const ringG=new THREE.RingGeometry(3.4,3.85,48);ringG.rotateX(-Math.PI/2);
 shadow.visible=false;
-/* ═══ Kiriman: dapur Naffy. Adegan sendiri (bukan pulau Agen), memakai renderer dan kanvas yang sama.
+/* ═══ Kiriman: dapur pemilik. Adegan sendiri (bukan pulau Agen), memakai renderer dan kanvas yang sama.
    Meja packing hitam di tengah, 12 peti di atasnya, motor parkir di ujung meja. Dinding dan lantai melewati tepi kanvas. ═══ */
 const KS=new THREE.Scene(),KC=new THREE.OrthographicCamera(-1,1,1,-1,-400,400);
 KS.add(new THREE.HemisphereLight(0xffffff,0xb3b8c5,1.5));

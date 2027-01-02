@@ -39,7 +39,7 @@ Di akun demo, usaha contohnya menitip 6 produk ke 15 toko. Satu perintah ke agen
 
 Setiap pengunjung mendapat akun sendiri, jadi datanya tidak bercampur dengan pengunjung lain. Untuk mengulang dari awal, buka menu akun lalu pilih **Mulai ulang data demo**. Akun demo terhapus otomatis setelah 7 hari.
 
-Mulailah dari **Rekap dan tagih** di Beranda, atau ketik salah satu perintah ini di halaman Agen:
+Halaman **Persetujuan** sudah berisi 12 draf tagihan yang bisa langsung diperiksa. Untuk melihat agen bekerja, ketik salah satu perintah ini di halaman Agen. Draf yang belum diputuskan akan ditulis ulang.
 
 - "Rekap dan tagih bulan Desember, tapi jangan tagih Kantin SMPN 3"
 - "Tagih Kantin SMPN 3 saja bulan Desember"

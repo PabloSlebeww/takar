@@ -5,7 +5,7 @@ namespace App\Support;
 use Carbon\CarbonImmutable;
 
 /**
- * Data contoh Fase 1 (frontend): skenario demo PRD untuk usaha fiktif Naffy.
+ * Data contoh Fase 1 (frontend): skenario demo PRD untuk usaha fiktif Bu Rina.
  *
  * Semua angka di sini sintetis.
  * Saat integrasi (Fase 3), kelas ini diganti query ke database; bentuk props
@@ -21,7 +21,7 @@ final class ContohData
 
     public static function pemilik(): array
     {
-        return ['nama' => 'Naffy', 'inisial' => 'N', 'usaha' => 'Keripik & Kue Naffy', 'peran' => 'Pemilik'];
+        return ['nama' => 'Bu Rina', 'inisial' => 'R', 'usaha' => 'Keripik & Kue Bu Rina', 'peran' => 'Pemilik'];
     }
 
     /** @return list<array{id:int,nama:string,namaLengkap:string,hargaSetor:int,ikon:string}> */
