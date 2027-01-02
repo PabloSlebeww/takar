@@ -317,7 +317,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                         </div>
                     </section>
 
-                    <section className="card c7 desk sticky" aria-label="Nota tagihan" ref={nota}>
+                    <section className="card c7 desk self-start" aria-label="Nota tagihan" ref={nota}>
                         <div className="ch">
                             <span className="tile"><Ikon nama="file-text" /></span>
                             <h2>Nota tagihan</h2>
