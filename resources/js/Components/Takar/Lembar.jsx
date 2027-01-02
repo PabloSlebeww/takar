@@ -55,7 +55,12 @@ export default function Lembar({ buka, onTutup, onSubmit, lebar = 440, ...isi })
  * Dialog konfirmasi. Satu pertanyaan, akibatnya ditulis jelas, tombol memakai kata kerja yang sama
  * dengan aksinya. `bahaya` = merah, hanya untuk yang tidak bisa dibatalkan.
  */
-export function Konfirmasi({ buka, onTutup, ikon = 'circle-alert', judul, children, aksi, onAksi, batal = 'Batal', bahaya = false, sibuk = false }) {
+export function Konfirmasi({ buka, onTutup, onAksi, batal = 'Batal', bahaya = false, sibuk = false, ...isi }) {
+    // Selama memudar keluar, tampilkan isi terakhir saat masih terbuka (sama seperti Lembar): halaman mengosongkan datanya begitu
+    // ditutup, dan tanpa ini nama toko atau produk hilang dari judul di tengah animasi.
+    const terakhir = useRef(isi);
+    if (buka) terakhir.current = isi;
+    const { ikon = 'circle-alert', judul, children, aksi } = buka ? isi : terakhir.current;
     return (
         <Dialog open={buka} onClose={onTutup}>
             <DialogBackdrop transition className="dl-back" />
@@ -70,7 +75,7 @@ export function Konfirmasi({ buka, onTutup, ikon = 'circle-alert', judul, childr
                         <button type="button" className="btn w" onClick={onTutup} data-autofocus>
                             {batal}
                         </button>
-                        <button type="button" className={`btn ${bahaya ? 'warn' : 'ink'}`} onClick={onAksi} disabled={sibuk}>
+                        <button type="button" className={`btn ${bahaya ? 'warn' : 'ink'}`} onClick={() => buka && onAksi()} disabled={sibuk}>
                             {aksi}
                         </button>
                     </div>

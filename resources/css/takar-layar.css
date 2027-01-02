@@ -180,7 +180,8 @@
 .tgx-il small { font-size: 12px; color: var(--warn-t); font-variant-numeric: tabular-nums; }
 
 /* panggung kaleng: meja warung terang. Kanvas dan label dipasang mesin (k3 = 3D, k3w = menunggu, kn = sempit) */
-.kk { grid-area: kal; position: sticky; top: 16px; height: clamp(420px, calc(100svh - 400px), 580px); border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #EEF0F4 0%, #E2E6ED 100%); box-shadow: inset 0 0 0 1px var(--line2); color: var(--ink); }
+/* Tingginya mengikuti kolom kanan, jadi sisi bawahnya sejajar kartu Umur piutang. Saat daftar lunas dibuka, kartu berhenti di 860 dan ikut menemani gulir. */
+.kk { --kk-maks: 860px; grid-area: kal; align-self: stretch; position: sticky; top: min(16px, calc(100svh - var(--kk-maks) - 16px)); min-height: 420px; max-height: var(--kk-maks); border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #EEF0F4 0%, #E2E6ED 100%); box-shadow: inset 0 0 0 1px var(--line2); color: var(--ink); }
 .kk > .kc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: grab; touch-action: pan-y; }
 .kk > .kc.drag { cursor: grabbing; }
 .kk.k3w > .kk-2d, .kk.k3w > .kk-lg { visibility: hidden; }
@@ -239,13 +240,12 @@
 .kk2-l.m::before { color: var(--acc-d); }
 @media (max-width: 1099px) {
     .tgx { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-areas: "sum sum" "kal daf" "kal ump"; grid-template-rows: auto auto 1fr; }
-    .kk { height: clamp(440px, calc(100svh - 140px), 600px); }
 }
 @media (max-width: 767px) {
     .tgx { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sum" "daf" "ump" "kal"; grid-template-rows: none; gap: 12px; }
     .ump-h { flex-wrap: wrap; }
     .ump-t { margin-left: 0; width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-    .kk { position: relative; top: auto; height: 460px; border-radius: 20px; }
+    .kk { position: relative; top: auto; height: 460px; max-height: none; border-radius: 20px; }
     .tgx-big b { font-size: 32px; line-height: 38px; }
     .kk-lg { left: 10px; right: 10px; bottom: 10px; gap: 4px 10px; padding: 7px 10px; font-size: 12px; }
     .kk-2d { inset: 18px 16px 70px 96px; }
@@ -423,14 +423,15 @@ a.rv-s:hover { border-color: var(--line2); color: var(--ink); background: #fff; 
 .rk-dock .rk-lihat { margin-left: auto; }
 .rk-dock .rk-lihat + .btn { margin-left: 0; }
 .rk-p .ch .av .shop, .rr .av .shop { width: 16px; height: 16px; }
-.rk-p { max-height: calc(100vh - 158px); overflow: auto; } /* lengket 24 dari atas, berhenti 12 di atas dock (66 + 16) */
+/* Tinggi panel mengikuti banyaknya produk, tanpa gulir di dalam. --rk-t diisi JS: panel yang lebih tinggi dari layar digulir dulu sampai habis, baru lengket. */
+.rk-p { top: var(--rk-t, 24px); }
 .rk-ada { display: flex; gap: 8px; margin-top: 12px; font-size: 12px; line-height: 18px; color: var(--ink3); }
 .rk-ada svg.lucide { width: 15px; height: 15px; flex: none; margin-top: 1px; }
 .hm-g { overflow-x: auto; margin: 0 -4px; padding: 4px; }
 .hm-g .hm { min-width: 300px; }
 .rwait { display: flex; gap: 8px; }
 .rwait svg.lucide { flex: none; margin-top: 2px; }
-@media (max-width: 1099px) { .rk .kcol, .rk-p { grid-column: span 12; } .rk-p { position: static; max-height: none; } }
+@media (max-width: 1099px) { .rk .kcol, .rk-p { grid-column: span 12; } .rk-p { position: static; } }
 @media (max-width: 767px) {
     .dock .h-m { display: none; }
     .rk-dock .btn.lg { height: 44px; padding: 0 16px; font-size: 14px; }

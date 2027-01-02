@@ -1,5 +1,6 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTabDaftar } from '@/lib/tabDaftar';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
@@ -39,19 +40,15 @@ const KOSONG = { nama: '', namaPendek: '', ikon: 'package', hargaModal: '', harg
 export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
     const panggil = usePanggil();
     const { aplikasi } = usePage().props;
-    const [tab, setTab] = useState('aktif');
     const [cari, setCari] = useState('');
     const [lembar, setLembar] = useState(null); // null | { id?: number, mode: 'lihat' | 'ubah' }
     const [arsip, setArsip] = useState(null);
+    const [sibuk, setSibuk] = useState(false);
 
     const aktif = produk.filter((p) => !p.diarsipkan);
     const diarsip = produk.filter((p) => p.diarsipkan);
+    const [tab, gantiTab, kartu] = useTabDaftar(diarsip.length);
     const daftar = tab === 'aktif' ? aktif : diarsip;
-
-    // Produk arsip terakhir dipulihkan: kembali ke tab Aktif, jangan tinggalkan pemilik di daftar kosong.
-    useEffect(() => {
-        if (tab === 'arsip' && diarsip.length === 0) setTab('aktif');
-    }, [tab, diarsip.length]);
     const hasil = useMemo(() => {
         const q = cari.trim().toLowerCase();
         const cocok = q ? daftar.filter((p) => `${p.nama} ${p.namaPendek}`.toLowerCase().includes(q)) : daftar;
@@ -99,7 +96,7 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                 />
             )}
 
-            <section className="card tcard" aria-label="Daftar produk">
+            <section className="card tcard" aria-label="Daftar produk" ref={kartu}>
                 {produk.length === 0 ? (
                     <Kosong
                         ikon="package-plus"
@@ -121,7 +118,7 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                                     ['aktif', 'Aktif', aktif.length],
                                     ['arsip', 'Diarsipkan', diarsip.length],
                                 ].map(([k, label, n]) => (
-                                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+                                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => gantiTab(k)}>
                                         {label}
                                         <span>{n}</span>
                                     </button>
@@ -131,10 +128,12 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                         </div>
 
                         {hasil.length === 0 ? (
-                            <Kosong ikon={cari ? 'search' : 'archive'} judul={cari ? `Tidak ada produk “${cari}”` : 'Belum ada produk yang diarsipkan'} kecil>
+                            <Kosong ikon={cari ? 'search' : 'archive'} judul={cari ? `Tidak ada produk “${cari}”` : tab === 'aktif' ? 'Tidak ada produk aktif' : 'Belum ada produk yang diarsipkan'} kecil>
                                 {cari
                                     ? 'Coba nama lain atau nama pendeknya.'
-                                    : 'Produk yang tidak dijual lagi pindah ke sini. Riwayat kiriman dan tagihannya tetap tersimpan.'}
+                                    : tab === 'aktif'
+                                      ? 'Tambah produk baru, atau aktifkan lagi produk dari tab Diarsipkan.'
+                                      : 'Produk yang tidak dijual lagi pindah ke sini. Riwayat kiriman dan tagihannya tetap tersimpan.'}
                             </Kosong>
                         ) : (
                             <div className="tbl tp" role="table" aria-label={tab === 'aktif' ? 'Produk aktif' : 'Produk diarsipkan'}>
@@ -191,10 +190,11 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
 
             <Konfirmasi
                 buka={arsip !== null}
-                onTutup={() => setArsip(null)}
+                onTutup={() => !sibuk && setArsip(null)}
                 ikon="archive"
                 judul={`Arsipkan ${arsip?.namaPendek ?? ''}?`}
-                aksi="Arsipkan"
+                aksi={sibuk ? 'Mengarsipkan…' : 'Arsipkan'}
+                sibuk={sibuk}
                 onAksi={() =>
                     router.post(
                         route('produk.arsip', arsip.id),
@@ -202,6 +202,8 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                         {
                             preserveScroll: true,
                             preserveState: true,
+                            onStart: () => setSibuk(true),
+                            onFinish: () => setSibuk(false),
                             onSuccess: () => {
                                 setArsip(null);
                                 setLembar(null);

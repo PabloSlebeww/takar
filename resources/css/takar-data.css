@@ -108,6 +108,10 @@
 .kos.sm b { font-size: 14px; line-height: 19px; }
 .kos.sm p { margin-top: 2px; }
 .kos-a { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+/* Daftar yang kosong di kartu tabel (Toko, Produk, Kiriman): pesannya di tengah dan mengisi sisa tinggi kartu. */
+.tcard:has(> .kos.sm) { display: flex; flex-direction: column; }
+.tcard .kos.sm { flex: 1; flex-direction: column; justify-content: center; text-align: center; padding: 32px 20px; margin-bottom: 8px; }
+.tcard .kos.sm p { margin-inline: auto; text-wrap: balance; }
 
 /* ═══ Lembar samping (panel kanan 440, HP: lembar bawah) ═══ */
 .sh-back, .dl-back { position: fixed; inset: 0; z-index: 85; background: rgba(17,18,20,.36); transition: opacity .22s; }
@@ -139,7 +143,7 @@
 .dl { width: min(420px, 100%); background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 30px 60px -20px rgba(17,18,20,.5); transition: opacity .18s var(--ease), transform .2s var(--ease); }
 .dl[data-closed] { opacity: 0; transform: scale(.97); }
 /* Latar dialog selesai sedikit lebih dulu dari kartunya; tetap 0 selama kartu masih menutup supaya tidak kedip gelap di akhir. */
-.dl-back { transition-duration: .18s; }
+.dl-back { z-index: 89; transition-duration: .18s; } /* di atas lembar samping (86), di bawah dialog (90): lembar ikut meredup */
 .dl-back:has(~ .dl-wrap .dl[data-closed]) { opacity: 0; }
 .dl-i { width: 40px; height: 40px; border-radius: 50%; background: var(--sunk); display: grid; place-items: center; }
 .dl-i svg.lucide { width: 19px; height: 19px; }

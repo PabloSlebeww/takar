@@ -10,6 +10,7 @@ import { SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/
 import { useKirimForm } from '@/lib/kirim';
 import { NotaTelat } from '@/Components/Takar/Visual';
 import { sebarTitik } from '@/lib/peta';
+import { useTabDaftar } from '@/lib/tabDaftar';
 
 const KOSONG = { nama: '', namaPemilik: '', tipe: 'warung', area: '', alamat: '', wa: '', lokasi: '', saldo: {} };
 const adaTitik = (t) => t.lat != null && t.lng != null;
@@ -40,22 +41,18 @@ const namaBulanKode = (p) => `${BULAN[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4
  */
 export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko, produk }) {
     const panggil = usePanggil();
-    const [tab, setTab] = useState('aktif');
     const [cari, setCari] = useState('');
     const [area, setArea] = useState(null);
     const [sorot, setSorot] = useState(null);
     const [lembar, setLembar] = useState(null);
     const [berhenti, setBerhenti] = useState(null);
+    const [sibuk, setSibuk] = useState(false);
 
     // Dimemo: peta menerima daftar yang sama selama data toko tidak berubah (sorotan kursor tidak menghitung ulang posisi titik).
     const aktif = useMemo(() => toko.filter((t) => !t.diarsipkan), [toko]);
     const berhentiDaftar = useMemo(() => toko.filter((t) => t.diarsipkan), [toko]);
+    const [tab, gantiTab, kartu] = useTabDaftar(berhentiDaftar.length);
     const daftar = tab === 'aktif' ? aktif : berhentiDaftar;
-
-    // Toko berhenti terakhir diaktifkan lagi: kembali ke tab Aktif.
-    useEffect(() => {
-        if (tab !== 'aktif' && berhentiDaftar.length === 0) setTab('aktif');
-    }, [tab, berhentiDaftar.length]);
 
     const hasil = useMemo(() => {
         const q = cari.trim().toLowerCase();
@@ -139,14 +136,14 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
                 </section>
             ) : (
                 <div className="tgrid">
-                    <section className="card tcard" aria-label="Daftar toko">
+                    <section className="card tcard" aria-label="Daftar toko" ref={kartu}>
                         <div className="tbar">
                             <div className="seg" role="tablist" aria-label="Status toko">
                                 {[
                                     ['aktif', 'Aktif', aktif.length],
                                     ['berhenti', 'Berhenti', berhentiDaftar.length],
                                 ].map(([k, label, n]) => (
-                                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+                                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => gantiTab(k)}>
                                         {label}
                                         <span>{n}</span>
                                     </button>
@@ -166,12 +163,14 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
                         {hasil.length === 0 ? (
                             <Kosong
                                 ikon={cari || area ? 'search' : 'archive'}
-                                judul={cari || area ? 'Tidak ada toko yang cocok' : 'Belum ada toko yang berhenti'}
+                                judul={cari || area ? 'Tidak ada toko yang cocok' : tab === 'aktif' ? 'Tidak ada toko aktif' : 'Belum ada toko yang berhenti'}
                                 kecil
                             >
                                 {cari || area
                                     ? 'Coba kata lain, atau hapus saringan area.'
-                                    : 'Toko yang tidak dititipi lagi pindah ke sini. Riwayat kiriman dan tagihannya tetap tersimpan.'}
+                                    : tab === 'aktif'
+                                      ? 'Tambah toko baru, atau aktifkan lagi toko dari tab Berhenti.'
+                                      : 'Toko yang tidak dititipi lagi pindah ke sini. Riwayat kiriman dan tagihannya tetap tersimpan.'}
                             </Kosong>
                         ) : (
                             <div className="tbl tt" role="table" aria-label="Toko">
@@ -255,10 +254,11 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
 
             <Konfirmasi
                 buka={berhenti !== null}
-                onTutup={() => setBerhenti(null)}
+                onTutup={() => !sibuk && setBerhenti(null)}
                 ikon="archive"
                 judul={`Berhenti menitip di ${berhenti?.nama ?? ''}?`}
-                aksi="Berhenti titip"
+                aksi={sibuk ? 'Memproses…' : 'Berhenti titip'}
+                sibuk={sibuk}
                 onAksi={() =>
                     router.post(
                         route('toko.arsip', berhenti.id),
@@ -266,6 +266,8 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
                         {
                             preserveScroll: true,
                             preserveState: true,
+                            onStart: () => setSibuk(true),
+                            onFinish: () => setSibuk(false),
                             onSuccess: () => {
                                 setBerhenti(null);
                                 setLembar(null);
@@ -304,6 +306,7 @@ function SorotanToko({ aktif, bulan, onBuka }) {
                     Dari <b>{telat.length} toko</b> yang lewat jatuh tempo.
                 </>
             }
+            rinci={<LamaTelat telat={telat} />}
             aksi={
                 <Link className="btn ink" href={route('tagihan.index')}>
                     <Ikon nama="message-circle" />
@@ -324,6 +327,33 @@ function SorotanToko({ aktif, bulan, onBuka }) {
             judulDaftar="Perlu perhatian"
             daftar={daftar}
         />
+    );
+}
+
+/** Uang telat dibagi dua menurut lamanya, yang paling lama dulu. Satu toko masuk ke kelompok tagihannya yang paling lama telat. */
+function LamaTelat({ telat }) {
+    const kelompok = [
+        ['lama', 'Telat lebih dari 7 hari', telat.filter((t) => t.bayar.telatHari > 7)],
+        ['baru', 'Telat 1–7 hari', telat.filter((t) => t.bayar.telatHari <= 7)],
+    ].map(([kunci, label, isi]) => ({ kunci, label, jumlah: isi.length, total: isi.reduce((a, t) => a + t.bayar.totalTerbuka, 0) }));
+    return (
+        <>
+            <span className="lt-b" aria-hidden="true">
+                {kelompok.map((k) => k.total > 0 && <i key={k.kunci} data-k={k.kunci} style={{ flexGrow: k.total }} />)}
+            </span>
+            <ul className="lt-l">
+                {kelompok.map((k) => (
+                    <li key={k.kunci} className={k.jumlah ? undefined : 'nol'}>
+                        <i data-k={k.kunci} aria-hidden="true" />
+                        <span>
+                            {k.label}
+                            {k.jumlah > 0 && <small>{k.jumlah} toko</small>}
+                        </span>
+                        {k.jumlah ? <b className="num">{rupiah(k.total)}</b> : <b>Tidak ada</b>}
+                    </li>
+                ))}
+            </ul>
+        </>
     );
 }
 

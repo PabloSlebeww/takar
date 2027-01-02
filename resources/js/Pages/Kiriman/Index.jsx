@@ -261,6 +261,18 @@ function SorotanKiriman({ kiriman, draf, produkId, bulanIni, hariIni, tahunIni, 
                     . {sudahTiba ? 'Tandai dikirim saat barangnya berangkat.' : 'Masih bisa diubah.'}
                 </>
             }
+            rinci={
+                <dl className="sorot-dl">
+                    <div>
+                        <dt>Nilai setor</dt>
+                        <dd className="num">{rupiah(bareng.reduce((a, k) => a + k.nilai, 0))}</dd>
+                    </div>
+                    <div>
+                        <dt>Isi</dt>
+                        <dd className="num">{muatan.length} produk</dd>
+                    </div>
+                </dl>
+            }
             aksi={
                 <button type="button" className="btn ink" onClick={() => onBuka(awal.id)}>
                     <Ikon nama={sudahTiba ? 'send' : 'file-text'} />

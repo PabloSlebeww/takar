@@ -650,6 +650,22 @@ button.hs:hover small { color: var(--ink2); }
 .sorot-k { margin-top: 6px; max-width: 500px; font-size: 14px; line-height: 22px; color: var(--ink2); }
 .sorot-k b { font-weight: 600; color: var(--ink); }
 .sorot-a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 20px; }
+/* Rincian angka besar, di antara keterangan dan tombol. Toko: batang uang telat menurut lamanya. Kiriman: nilai setor dan isi. */
+.sorot-r { width: 100%; margin-top: 18px; }
+.lt-b { display: flex; gap: 3px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--sunk); }
+.lt-b i { flex: 1 1 0; min-width: 6px; }
+.sorot-r [data-k=lama] { background: var(--warn-t); }
+.sorot-r [data-k=baru] { background: #F3A3A6; }
+.lt-l { display: grid; gap: 6px; margin-top: 12px; }
+.lt-l li { display: flex; align-items: baseline; gap: 8px; font-size: 13px; line-height: 18px; color: var(--ink2); }
+.lt-l li > i { flex: none; width: 8px; height: 8px; border-radius: 3px; }
+.lt-l li > span { display: flex; flex: 1; flex-wrap: wrap; gap: 0 8px; min-width: 0; }
+.lt-l small { font-size: 12px; color: var(--ink3); white-space: nowrap; }
+.lt-l b { flex: none; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.lt-l .nol b { font-weight: 500; color: var(--ink3); }
+.sorot-dl { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.sorot-dl dt { font-size: 12px; line-height: 16px; color: var(--ink3); }
+.sorot-dl dd { margin-top: 2px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
 .sorot-d { display: flex; flex-direction: column; padding: 16px 8px 8px; }
 .sorot-d h2 { padding: 0 12px 6px; font-size: 14px; line-height: 20px; font-weight: 600; }
 .sorot-d ul { display: grid; gap: 2px; }
@@ -671,6 +687,7 @@ a.sorot-i:hover, button.sorot-i:hover { background: var(--sunk); }
     .sorot-u { padding: 18px; }
     .sorot-v { font-size: 32px; line-height: 40px; }
     .sorot-k { font-size: 14px; line-height: 20px; }
+    .sorot-r { display: none; }
     .sorot-a { width: 100%; padding-top: 16px; }
     .sorot-a .btn { flex: 1 1 0; min-width: 0; padding: 0 12px; }
 }

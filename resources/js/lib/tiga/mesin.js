@@ -508,10 +508,10 @@ const tLihat=()=>{const r=VR.get(Tg.el);return inView&&(r==null||r>=.5)};
 Tg.frame=(mob,st)=>{const lg=Tg.el.querySelector('.kk-lg'),r=lg?lg.getBoundingClientRect():null,b=r&&r.height?r.top-st.top-(mob?10:14):H-14;return{x:mob?10:16,y:mob?12:22,w:W-(mob?20:32),h:b-(mob?12:22)}};
 Tg.metrics=mob=>{const m=Tg.ov.querySelector('.kk-ln.m');if(m)m.textContent=mob?'Masuk':'Sudah masuk'};
 Tg.fit=(mob,fr)=>{gAim();const P=[];[-1,1].forEach(a=>[-1,1].forEach(c=>{P.push([a*gOW/2,0,c*gOD/2],[a*gOW/2,gTOP+1.1,c*gOD/2])}));
-  /* layar sempit: tutup boleh terpotong di tepi kanan, supaya kalengnya tetap besar */
-  if(!mob)P.push([gLIDO[0]+2.3,0,gLIDO[2]+2.3],[gLIDO[0]+2.3,0,gLIDO[2]-2.3]);else P.push([gOW/2+1.4,0,gLIDO[2]]);
-  /* sisakan ruang di kiri untuk label penggaris dan di kanan untuk kartu nama bungkus (px), dihitung ulang dari skala kamera */
-  let r=3,q=0;for(let k=0;k<3;k++){fitCam(gC,[...P,[-gOW/2-r,0,gOD/2],[-gOW/2-r,gTOP,gOD/2],[gOW/2+q,gTOP*.6,gOD/2]],fr);r=.2+(mob?66:106)/s;q=mob?0:.2+206/s}};
+  /* kartu sempit: tutup boleh terpotong di tepi kanan, supaya kalengnya tetap besar */
+  const rapat=W<640;if(!rapat)P.push([gLIDO[0]+2.3,0,gLIDO[2]+2.3],[gLIDO[0]+2.3,0,gLIDO[2]-2.3]);else P.push([gOW/2+1.4,0,gLIDO[2]]);
+  /* sisakan ruang di kiri untuk label penggaris dan, kalau kartunya lebar, di kanan untuk kartu nama bungkus (px), dihitung ulang dari skala kamera */
+  let r=3,q=0;for(let k=0;k<3;k++){fitCam(gC,[...P,[-gOW/2-r,0,gOD/2],[-gOW/2-r,gTOP,gOD/2],[gOW/2+q,gTOP*.6,gOD/2]],fr);r=.2+(mob?66:106)/s;q=rapat?0:.2+206/s}};
 Tg.enter=()=>{Tg.kode=null;Tg.sync(true)};
 Tg.leave=()=>{cv.style.cursor='';Tg.hv=-1;gI.forEach(o=>{if(o.out){o.out=0;tin(o.x,o.tx);tin(o.y,o.ty);tin(o.h,o.th);tin(o.sc,1);tin(o.pop,1)}})};
 Tg.pre=()=>{};
@@ -531,7 +531,7 @@ Tg.dom=now=>{const sn=Tg.sn;if(!sn)return false;const xl=-gOW/2-.2,zf=gOD/2,ov=T
   if(!o||o.out>0||(o.k=='draf')){if(!tag.hidden)tag.hidden=true}
   else{const v=o.v,st={lunas:'Lunas',telat:`Telat ${v.telatHari} hari`,tunggu:'Menunggu dibayar',siap:'Belum dikirim'}[v.keadaan]||'',key=v.id+v.keadaan+v.total;
     if(tag.dataset.k!==key){tag.dataset.k=key;tag.className='kk-tag '+v.keadaan;tag.children[0].textContent=v.nama;tag.children[1].textContent=gRp(v.total);tag.children[2].textContent=st}
-    if(tag.dataset.w!==key){tag.hidden=false;tag.dataset.w=key;tag._w=tag.offsetWidth}const p=scrC(gC,gOW/2+.2,o.ay-o.ah/2,gOD/2),muat=p[0]+14+tag._w<W-8;if(tag.hidden==muat)tag.hidden=!muat;if(muat)setTf(tag,`translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`)}
+    if(tag.dataset.w!==key){tag.hidden=false;tag.dataset.w=key;tag._w=tag.offsetWidth}const p=scrC(gC,gOW/2+.2,o.ay-o.ah/2,gOD/2),muat=p[0]+22+tag._w<W||(Tg.hv>=0&&tag._w+22<W);p[0]=Math.min(p[0],W-22-tag._w);if(tag.hidden==muat)tag.hidden=!muat;if(muat)setTf(tag,`translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`)}
   return false};
 /* sorot dan pilih bungkus di kanvas (tetes kaca tidak menghalangi: hanya bungkus yang diuji) */
 function gHit(e){const r=cv.getBoundingClientRect(),sn=Tg.sn;if(!sn||!gPB)return null;NV.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);RC.setFromCamera(NV,gC);

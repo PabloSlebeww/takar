@@ -97,10 +97,11 @@ export function SegmenTagihan({ aktif }) {
  * Sorotan: satu hal yang paling penting di halaman ini (kiri, angka besar dan aksinya), lalu beberapa hal berikutnya (kanan).
  * Bukan deretan angka sama rata: tiap halaman menjawab pertanyaannya sendiri. Tanpa daftar, kartu utama selebar penuh.
  * visual: panel gambar di kanan kartu utama (Visual.jsx) yang menjelaskan angka besarnya.
+ * rinci: pecahan angka besarnya, mengisi ruang di atas tombol. Tidak tampil di HP, karena di sana kartunya bersusun dan tidak ada ruang kosong.
  * Saat ruang menyempit, kartu daftar (yang kurang penting) yang menyempit dulu, kartu utama dijaga; baru lalu daftar turun ke bawah.
  * daftar: [{ kunci, ikon, nada: 'w' | 'a' | undefined, judul, ket, href | onClick }]
  */
-export function Sorotan({ ikon, nada, label, nilai, ket, aksi, visual, judulDaftar, kepalaDaftar, daftar = [], className = '' }) {
+export function Sorotan({ ikon, nada, label, nilai, ket, rinci, aksi, visual, judulDaftar, kepalaDaftar, daftar = [], className = '' }) {
     return (
         <section className={`sorot ${daftar.length ? '' : 'solo'} ${className}`} aria-label={label}>
             {/* Pembungkus grid: .sorot jadi container, jadi lebar kolom mengikuti ruang konten (sidebar lebar atau ciut), bukan layar. */}
@@ -113,6 +114,7 @@ export function Sorotan({ ikon, nada, label, nilai, ket, aksi, visual, judulDaft
                         </p>
                         <p className="sorot-v">{nilai}</p>
                         {ket && <p className="sorot-k">{ket}</p>}
+                        {rinci && <div className="sorot-r">{rinci}</div>}
                         {aksi && <div className="sorot-a">{aksi}</div>}
                     </div>
                     {visual && <div className="sorot-vis">{visual}</div>}
