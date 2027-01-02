@@ -25,8 +25,8 @@ Route::redirect('/', '/beranda');
 Route::get('/n/{invoice}', [NotaPublikController::class, 'show'])->whereNumber('invoice')->middleware('signed:relative')->name('nota.publik');
 
 // Coba demo: akun demo sendiri per pengunjung (10 per jam per IP), dan mulai ulang datanya.
-Route::post('/demo', [DemoController::class, 'mulai'])->middleware(['guest', 'throttle:10,60'])->name('demo.mulai');
-Route::post('/demo/ulang', [DemoController::class, 'ulang'])->middleware(['auth', 'throttle:20,60'])->name('demo.ulang');
+Route::post('/demo', [DemoController::class, 'mulai'])->middleware(['guest', 'throttle:10,60,demo'])->name('demo.mulai');
+Route::post('/demo/ulang', [DemoController::class, 'ulang'])->middleware(['auth', 'throttle:20,60,demo-ulang'])->name('demo.ulang');
 
 // Orientasi akun baru: usaha, produk pertama, toko pertama, selesai.
 Route::middleware('auth')->prefix('mulai')->name('orientasi.')->controller(OrientasiController::class)->group(function () {

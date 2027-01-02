@@ -493,61 +493,62 @@ function Usulan({ periode, produk, toko }) {
                         <p className="emp2">Usulan muncul setelah laporan sisa {periode.sumber} masuk.</p>
                     )}
                 </aside>
-
-                {semua.length > 0 && (
-                    <div className="dock rk-dock">
-                        {gagal ? (
-                            <>
-                                <div className="ring ic warn">
-                                    <b><Ikon nama="wifi-off" /></b>
-                                </div>
-                                <span className="t">
-                                    <b>Draf belum tersimpan</b>Periksa koneksi lalu coba lagi
-                                </span>
-                                <button type="button" className="btn acc lg" onClick={jadikanDraf} disabled={kirim}>
-                                    <Ikon nama="rotate-ccw" />
-                                    Coba lagi
-                                </button>
-                            </>
-                        ) : dibuat ? (
-                            <>
-                                <div className="ring done">
-                                    <b><Ikon nama="check" /></b>
-                                </div>
-                                <span className="t">
-                                    <b>Draf kiriman {periode.tujuan} dibuat</b>
-                                    {nIsi} toko · {qJ} pcs
-                                </span>
-                                <Link className="btn w rk-lihat" href={route('kiriman.index')}>
-                                    Lihat kiriman
-                                </Link>
-                                <button type="button" className="btn w" onClick={() => setDibuat(false)}>
-                                    Ubah lagi
-                                </button>
-                            </>
-                        ) : (
-                            <>
-                                <div className="ring ic">
-                                    <b><Ikon nama="motorbike" /></b>
-                                </div>
-                                <span className="t">
-                                    <b>
-                                        {nBeda} toko berubah<span className="h-m"> dari {periode.sumber}</span>
-                                    </b>
-                                    {periode.tujuan} {qJ} pcs<span className="h-m"> · {periode.sumber} {qD} pcs</span>
-                                    {punyaDraf.length > 0 && <span className="h-m"> · {punyaDraf.length} draf diperbarui</span>}
-                                </span>
-                                <button type="button" className="btn acc lg" onClick={jadikanDraf} disabled={kirim}>
-                                    {kirim ? <Ikon nama="loader-circle" className="pg-spin" /> : <Ikon nama="motorbike" />}
-                                    <span>
-                                        Jadikan draf<span className="h-m"> kiriman</span>
-                                    </span>
-                                </button>
-                            </>
-                        )}
-                    </div>
-                )}
             </div>
+
+            {/* Di luar kisi: panel toko yang lengket berhenti di ujung daftar, tidak turun ke balik dock. */}
+            {semua.length > 0 && (
+                <div className="dock rk-dock">
+                    {gagal ? (
+                        <>
+                            <div className="ring ic warn">
+                                <b><Ikon nama="wifi-off" /></b>
+                            </div>
+                            <span className="t">
+                                <b>Draf belum tersimpan</b>Periksa koneksi lalu coba lagi
+                            </span>
+                            <button type="button" className="btn acc lg" onClick={jadikanDraf} disabled={kirim}>
+                                <Ikon nama="rotate-ccw" />
+                                Coba lagi
+                            </button>
+                        </>
+                    ) : dibuat ? (
+                        <>
+                            <div className="ring done">
+                                <b><Ikon nama="check" /></b>
+                            </div>
+                            <span className="t">
+                                <b>Draf kiriman {periode.tujuan} dibuat</b>
+                                {nIsi} toko · {qJ} pcs
+                            </span>
+                            <Link className="btn w rk-lihat" href={route('kiriman.index')}>
+                                Lihat kiriman
+                            </Link>
+                            <button type="button" className="btn w" onClick={() => setDibuat(false)}>
+                                Ubah lagi
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <div className="ring ic">
+                                <b><Ikon nama="motorbike" /></b>
+                            </div>
+                            <span className="t">
+                                <b>
+                                    {nBeda} toko berubah<span className="h-m"> dari {periode.sumber}</span>
+                                </b>
+                                {periode.tujuan} {qJ} pcs<span className="h-m"> · {periode.sumber} {qD} pcs</span>
+                                {punyaDraf.length > 0 && <span className="h-m"> · {punyaDraf.length} draf diperbarui</span>}
+                            </span>
+                            <button type="button" className="btn acc lg" onClick={jadikanDraf} disabled={kirim}>
+                                {kirim ? <Ikon nama="loader-circle" className="pg-spin" /> : <Ikon nama="motorbike" />}
+                                <span>
+                                    Jadikan draf<span className="h-m"> kiriman</span>
+                                </span>
+                            </button>
+                        </>
+                    )}
+                </div>
+            )}
         </TakarLayout>
     );
 }

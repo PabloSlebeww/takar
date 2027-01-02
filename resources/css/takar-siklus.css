@@ -205,8 +205,8 @@ button.hc:hover{transform:scale(1.06)}
 .racts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .dock{position:sticky;bottom:16px;z-index:15;margin-top:12px;display:flex;align-items:center;gap:14px;height:66px;padding:0 10px 0 12px;border-radius:18px;background:var(--g-ink);color:#fff;border:1px solid #0B0C0E;box-shadow:var(--sh-3d),0 24px 40px -18px rgba(17,18,20,.6)}
 .ring{width:46px;height:46px;position:relative;flex:none}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:5}
+.ring>svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring>svg circle{fill:none;stroke-width:5}
 .ring .ring-j{stroke:rgba(255,255,255,.14)}
 .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700}
 .ring b svg{width:16px;height:16px;transform:none}
@@ -833,7 +833,7 @@ dialog[open]:not(.cmdk){animation:sheetIn .28s var(--ease)}
 .dock .t{color:var(--ink3)}
 .dock .t b{color:var(--ink)}
 .dock .ring .ring-j{stroke:var(--sunk)}
-.dock .ring circle:last-child{stroke:var(--acc)}
+.dock .ring>svg circle:last-child{stroke:var(--acc)}
 }
 
 /* Sejak ada sidebar (panel ±1090 di 1440): antrean dan nota dibagi rata supaya nama toko tidak terpotong. */

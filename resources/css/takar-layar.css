@@ -431,7 +431,7 @@ a.rv-s:hover { border-color: var(--line2); color: var(--ink); background: #fff; 
 
 /* ═══ Kiriman berikutnya ═══ */
 .rk { align-items: start; }
-.rk-dock { grid-column: 1 / -1; }
+.takar .rk-dock { margin-top: 28px; }
 .rk-dock .rk-lihat { margin-left: auto; }
 .rk-dock .rk-lihat + .btn { margin-left: 0; }
 .rk-p .ch .av .shop, .rr .av .shop { width: 16px; height: 16px; }
@@ -460,7 +460,7 @@ a.rv-s:hover { border-color: var(--line2); color: var(--ink); background: #fff; 
 .hm-g .hm { min-width: 300px; }
 .rwait { display: flex; gap: 8px; }
 .rwait svg.lucide { flex: none; margin-top: 2px; }
-@media (max-width: 1099px) { .rk .kcol, .rk-p { grid-column: span 12; } .rk-p { position: static; } }
+@media (max-width: 1099px) { .rk .kcol, .rk-p { grid-column: span 12; } .rk > .rk-p { position: static; } }
 @media (max-width: 767px) {
     .dock .h-m { display: none; }
     .rk-dock .btn.lg { height: 44px; padding: 0 16px; font-size: 14px; }

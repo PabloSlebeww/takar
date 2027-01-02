@@ -56,6 +56,26 @@ class ProduksiTest extends TestCase
         $this->assertSame('203.0.113.50', request()->ip());
     }
 
+    public function test_batas_percobaan_tiap_tombol_dihitung_sendiri(): void
+    {
+        // Beberapa orang di satu Wi-Fi menghabiskan kuota Coba demo: lupa sandi, atur ulang, dan daftar tetap bisa dipakai.
+        for ($i = 0; $i < 10; $i++) {
+            $this->post(route('demo.mulai'))->assertRedirect();
+            $this->post('/logout');
+        }
+        $this->post(route('demo.mulai'))->assertStatus(429);
+        foreach (['/forgot-password', '/reset-password', '/register'] as $url) {
+            $this->postJson($url, [])->assertStatus(422);
+        }
+
+        // Setelah masuk: mulai ulang demo tidak menghabiskan kuota ganti kata sandi.
+        $u = User::factory()->create();
+        for ($i = 0; $i < 7; $i++) {
+            $this->actingAs($u)->post(route('demo.ulang'))->assertForbidden();
+        }
+        $this->actingAs($u)->putJson(route('password.update'), [])->assertStatus(422);
+    }
+
     public function test_header_pengaman_dipasang_di_setiap_halaman(): void
     {
         $r = $this->get('/login');
