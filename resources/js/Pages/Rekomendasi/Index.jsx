@@ -72,19 +72,6 @@ function Usulan({ periode, produk, toko }) {
     const panel = useRef(null);
     const daftar = useRef(null);
 
-    // Panel setinggi isinya. Kalau lebih tinggi dari ruang di atas dock, titik lengketnya dinaikkan supaya Total tetap bisa terlihat.
-    useEffect(() => {
-        const el = panel.current;
-        const ukur = () => el.style.setProperty('--rk-t', `${Math.min(24, window.innerHeight - 134 - el.offsetHeight)}px`);
-        const ro = new ResizeObserver(ukur);
-        ro.observe(el);
-        window.addEventListener('resize', ukur);
-        return () => {
-            ro.disconnect();
-            window.removeEventListener('resize', ukur);
-        };
-    }, []);
-
     const dipakai = (t) => pakai[t.id] ?? !t.berhenti;
     const rekap = (t) => {
         const R = t.baris.map((b) => {

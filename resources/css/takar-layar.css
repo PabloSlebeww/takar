@@ -423,8 +423,18 @@ a.rv-s:hover { border-color: var(--line2); color: var(--ink); background: #fff; 
 .rk-dock .rk-lihat { margin-left: auto; }
 .rk-dock .rk-lihat + .btn { margin-left: 0; }
 .rk-p .ch .av .shop, .rr .av .shop { width: 16px; height: 16px; }
-/* Tinggi panel mengikuti banyaknya produk, tanpa gulir di dalam. --rk-t diisi JS: panel yang lebih tinggi dari layar digulir dulu sampai habis, baru lengket. */
-.rk-p { top: var(--rk-t, 24px); }
+/* Tinggi panel mengikuti banyaknya produk, tanpa gulir di dalam, dan selalu berjarak 24 dari atas saat lengket.
+   Di layar laptop yang pendek barisnya dirapatkan supaya Total tetap terlihat di atas dock. */
+@media (min-width: 1100px) and (max-height: 840px) {
+    .rk-p { padding-top: 16px; padding-bottom: 12px; }
+    .rk-p .ch { margin-bottom: 10px; }
+    .rk-p .swr { padding: 8px 12px; margin-bottom: 6px; }
+    .rk-p .ux { gap: 0; }
+    .rk-p .uxr { grid-template-columns: minmax(0, 1fr) auto; padding: 4px 6px; }
+    .rk-p .uxr .tile { display: none; }
+    .rk-p .utot { margin: 8px 0 0; padding-top: 10px; }
+    .rk-p .utot + .btn { margin-top: 8px; }
+}
 .rk-ada { display: flex; gap: 8px; margin-top: 12px; font-size: 12px; line-height: 18px; color: var(--ink3); }
 .rk-ada svg.lucide { width: 15px; height: 15px; flex: none; margin-top: 1px; }
 .hm-g { overflow-x: auto; margin: 0 -4px; padding: 4px; }

@@ -506,12 +506,15 @@ Tg.sync=enter=>{if(!Tg.on)return;Tg.sn=Tg.ambil();if(act!==Tg)return;const sn=Tg
 /* perubahan diputar hanya kalau setidaknya separuh panggung terlihat (rasio belum diketahui = terlihat) */
 const tLihat=()=>{const r=VR.get(Tg.el);return inView&&(r==null||r>=.5)};
 Tg.frame=(mob,st)=>{const lg=Tg.el.querySelector('.kk-lg'),r=lg?lg.getBoundingClientRect():null,b=r&&r.height?r.top-st.top-(mob?10:14):H-14;return{x:mob?10:16,y:mob?12:22,w:W-(mob?20:32),h:b-(mob?12:22)}};
-Tg.metrics=mob=>{const m=Tg.ov.querySelector('.kk-ln.m');if(m)m.textContent=mob?'Masuk':'Sudah masuk'};
+Tg.metrics=mob=>{const m=Tg.ov.querySelector('.kk-ln.m');if(m)m.textContent=W<640?'Masuk':'Sudah masuk'};
 Tg.fit=(mob,fr)=>{gAim();const P=[];[-1,1].forEach(a=>[-1,1].forEach(c=>{P.push([a*gOW/2,0,c*gOD/2],[a*gOW/2,gTOP+1.1,c*gOD/2])}));
   /* kartu sempit: tutup boleh terpotong di tepi kanan, supaya kalengnya tetap besar */
   const rapat=W<640;if(!rapat)P.push([gLIDO[0]+2.3,0,gLIDO[2]+2.3],[gLIDO[0]+2.3,0,gLIDO[2]-2.3]);else P.push([gOW/2+1.4,0,gLIDO[2]]);
   /* sisakan ruang di kiri untuk label penggaris dan, kalau kartunya lebar, di kanan untuk kartu nama bungkus (px), dihitung ulang dari skala kamera */
-  let r=3,q=0;for(let k=0;k<3;k++){fitCam(gC,[...P,[-gOW/2-r,0,gOD/2],[-gOW/2-r,gTOP,gOD/2],[gOW/2+q,gTOP*.6,gOD/2]],fr);r=.2+(mob?66:106)/s;q=rapat?0:.2+206/s}};
+  let r=3,q=0;for(let k=0;k<3;k++){fitCam(gC,[...P,[-gOW/2-r,0,gOD/2],[-gOW/2-r,gTOP,gOD/2],[gOW/2+q,gTOP*.6,gOD/2]],fr);r=.2+(rapat?66:106)/s;q=rapat?0:.2+206/s}
+  /* kartu sempit: kalengnya di tengah kartu, sejauh label di kirinya tetap muat */
+  if(rapat){const X=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,c])=>scrC(gC,a*gOW/2,0,c*gOD/2)[0]),a=Math.min(...X),b=Math.max(...X),d=Math.max((W-(b-a))/2,fr.x+62)-a;
+    if(d<0){gC.left-=d/s;gC.right-=d/s;gC.updateProjectionMatrix()}}};
 Tg.enter=()=>{Tg.kode=null;Tg.sync(true)};
 Tg.leave=()=>{cv.style.cursor='';Tg.hv=-1;gI.forEach(o=>{if(o.out){o.out=0;tin(o.x,o.tx);tin(o.y,o.ty);tin(o.h,o.th);tin(o.sc,1);tin(o.pop,1)}})};
 Tg.pre=()=>{};
