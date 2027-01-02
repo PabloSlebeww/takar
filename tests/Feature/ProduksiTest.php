@@ -45,6 +45,17 @@ class ProduksiTest extends TestCase
         $this->withServerVariables($railway('198.51.100.77', '203.0.113.50'))->post(route('demo.mulai'))->assertRedirect();
     }
 
+    public function test_https_tetap_terbaca_saat_ip_diambil_dari_x_real_ip(): void
+    {
+        // Bentuk permintaan Railway yang sebenarnya: aset http di halaman https diblokir browser.
+        $r = $this->withServerVariables(['REMOTE_ADDR' => '100.64.0.9', 'HTTP_X_REAL_IP' => '203.0.113.50', 'HTTP_X_FORWARDED_FOR' => '203.0.113.50, 152.233.0.7', 'HTTP_X_FORWARDED_PROTO' => 'https'])
+            ->get('http://takar.example/beranda');
+
+        $this->assertStringStartsWith('https://', (string) $r->headers->get('Location'));
+        $r->assertHeader('Strict-Transport-Security');
+        $this->assertSame('203.0.113.50', request()->ip());
+    }
+
     public function test_header_pengaman_dipasang_di_setiap_halaman(): void
     {
         $r = $this->get('/login');

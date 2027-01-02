@@ -22,11 +22,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(prepend: [IpKlienRailway::class, WaktuRuteFoto::class], append: [
+        // Paling awal, sebelum TrustProxies: proxy tepercaya ditentukan dari REMOTE_ADDR. Bila IP diganti sesudahnya,
+        // X-Forwarded-Proto tidak lagi dipercaya dan semua tautan serta aset menjadi http.
+        $middleware->prepend(IpKlienRailway::class);
+        // Global, bukan grup web: pengalihan ke halaman masuk dan halaman galat juga membawa header ini.
+        $middleware->append(HeaderPengaman::class);
+
+        $middleware->web(prepend: [WaktuRuteFoto::class], append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             KonteksLog::class,
-            HeaderPengaman::class,
         ]);
 
         // Railway: permintaan datang lewat satu proxy tepi. Dari proxy hanya IP pengunjung (kuota Coba demo, batas masuk)
