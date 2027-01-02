@@ -655,6 +655,14 @@ function JejakKerja({ tugas, done, running, agErr, kalimat, buka, setBuka, serah
                 </div>
             </div>,
         );
+    // Sapaan dijawab langsung, tanpa langkah kerja.
+    if (!isi.length)
+        return (
+            <div className="flex items-center gap-2.5 text-sm">
+                <AgentMascot size={28} state="happy" />
+                <span>Sapaan dijawab langsung, tanpa langkah kerja.</span>
+            </div>
+        );
     return <div className="sl">{isi}</div>;
 }
 

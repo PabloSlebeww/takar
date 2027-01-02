@@ -214,6 +214,17 @@ final class AlatAgen
         return $bisa === [] || $tidak === [] ? ['bisa' => $instruksi, 'tidak' => []] : ['bisa' => implode(', ', $bisa), 'tidak' => $tidak];
     }
 
+    /** Benar bila seluruh kalimat hanya sapaan atau menanyakan kemampuan agen, tanpa perintah lain ("halo, tagih ..." bukan sapaan). */
+    public static function sapaan(string $instruksi): bool
+    {
+        $salam = "(?:h+a+l+o+|h+a+i+|hi|he[iy]|hello|permisi|assalamu['’]?\\s?alaikum|(?:selamat )?(?:pagi|siang|sore|malam)|apa kabar|terima kasih|makasih)";
+        $sebut = '(?:agen|takar|kak|min|bot|semua(?:nya)?)';
+        $tanya = '(?:(?:kamu|anda) (?:itu )?siapa|siapa (?:kamu|anda)|(?:(?:kamu|anda) )?(?:bisa|dapat) (?:bantu |membantu )?(?:apa|ngapain)(?: (?:aja|saja))?)';
+        $jeda = '[\\s,.!?]';
+
+        return preg_match("/^(?:{$salam}(?:{$jeda}+(?:{$salam}|{$sebut}))*(?:{$jeda}+{$tanya})?|{$tanya}){$jeda}*$/iu", trim($instruksi)) === 1;
+    }
+
     /** @return list<string> pekerjaan lain yang menurut model tidak ada toolnya, paling banyak tiga */
     public static function tidakDikerjakan(array $argumen): array
     {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Agent\AlatAgen;
 use App\Jobs\JalankanTugasAgen;
 use App\Support\Gudang;
 use Illuminate\Support\Carbon;
@@ -89,6 +90,26 @@ class AgentRunnerTest extends TestCase
 
         $t = $this->tugas();
         $this->assertSame(['selesai', 'umum', '15 toko dikirimi Desember.'], [$t->status, $t->jenis, $t->hasil]);
+    }
+
+    public function test_sapaan_dijawab_dan_tidak_dianggap_gagal(): void
+    {
+        $this->palsuAgen([self::teks('Selamat malam, Ibu. Ada yang bisa saya bantu?')]);
+        $this->mulai('Selamat malam');
+
+        $t = $this->tugas();
+        $this->assertSame(['selesai', 'umum', 'Selamat malam, Ibu. Ada yang bisa saya bantu?', null], [$t->status, $t->jenis, $t->hasil, $t->galat]);
+        $this->get(route('agen.show', 25))->assertInertia(fn ($page) => $page->where('tugas.status', 'selesai')->has('tugas.langkah', 0));
+    }
+
+    public function test_hanya_kalimat_sapaan_yang_dikenali_sebagai_sapaan(): void
+    {
+        foreach (['Selamat malam', 'halo, kamu bisa apa?', 'Halo agen Takar!', 'hai kak, selamat pagi', "assalamu'alaikum", 'Kamu siapa?', 'bisa bantu apa aja?', 'Terima kasih'] as $ya) {
+            $this->assertTrue(AlatAgen::sapaan($ya), $ya);
+        }
+        foreach (['Halo, tagih semua toko Desember', 'Buatkan puisi tentang kucing', 'Setujui semua tagihan', 'Malam ini tagih Toko Berkah', 'kamu bisa kirim WA?', 'Siapa belum bayar?'] as $bukan) {
+            $this->assertFalse(AlatAgen::sapaan($bukan), $bukan);
+        }
     }
 
     public function test_usulan_januari_selesai_dengan_ringkasan_model(): void

@@ -51,6 +51,12 @@ final class AgentRunner
                 if ($panggil === []) {
                     $teks = trim((string) ($m['content'] ?? ''));
                     if ($langkah === 0) {
+                        // Sapaan memang tidak butuh langkah apa pun: dijawab, bukan dianggap gagal.
+                        if ($teks !== '' && AlatAgen::sapaan($tugas->instruksi)) {
+                            $g->akhiriTugas($nomor, 'selesai', mb_substr($teks, 0, 500), null);
+
+                            return;
+                        }
                         throw new AgenBerhenti($teks !== '' ? mb_substr($teks, 0, 500) : 'Agen tidak memilih langkah apa pun. Coba tulis perintah yang lebih jelas.');
                     }
                     if ($draf !== null) {

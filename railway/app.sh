@@ -26,8 +26,9 @@ jalankan_terus() {
     done
 }
 
-# Antrean: satu percobaan per tugas; keluar tiap jam (--max-time) lalu dinyalakan lagi.
-jalankan_terus 2 php artisan queue:work --timeout=300 --tries=1 --max-time=3600 &
+# Antrean: satu percobaan per tugas; keluar tiap jam (--max-time) lalu dinyalakan lagi. Saat kosong dicek tiap
+# 0,5 detik (bawaan Laravel 3 detik) supaya perintah ke agen langsung dikerjakan.
+jalankan_terus 2 php artisan queue:work --sleep=0.5 --timeout=300 --tries=1 --max-time=3600 &
 ANTREAN=$!
 
 # Penjadwal Laravel (routes/console.php).
