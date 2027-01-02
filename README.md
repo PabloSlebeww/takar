@@ -84,7 +84,7 @@ Ringkasan bulan yang sedang ditagih: nilai yang siap ditagih, untung kotor, bara
 
 ![Papan laporan sisa](docs/gambar/laporan.png)
 
-Papan ini menunjukkan toko yang sudah beres, perlu dicek, dan belum lapor. Tabel **Sisa di rak toko** memperlihatkan sisa tiap produk di tiap toko; merah muda berarti lebih dari 60% stoknya belum laku, dan garis merah berarti angkanya melebihi stok. Bulan lain bisa dipilih di bagian atas.
+Papan ini menunjukkan toko yang sudah beres, perlu dicek, dan belum lapor. Tabel **Sisa di rak toko** memperlihatkan sisa tiap produk di tiap toko; merah muda berarti lebih dari 60% stoknya belum laku, dan garis merah berarti angkanya melebihi stok. Kartu hitam di bawah tabel menjumlahkan sisa semua toko. Bulan lain bisa dipilih di bagian atas.
 
 | Tombol | Gunanya |
 |---|---|
@@ -207,7 +207,7 @@ Usulan jumlah titipan bulan depan untuk tiap toko, lengkap dengan alasannya. Mej
 | ![Halaman riwayat](docs/gambar/riwayat.png) | ![Halaman pengaturan](docs/gambar/pengaturan.png) |
 
 - **Riwayat** mencatat siapa melakukan apa dan kapan, baik pemilik maupun agen. Catatannya bisa dicari dan disaring, tetapi tidak bisa diubah dari aplikasi.
-- **Pengaturan** berisi nama usaha, sapaan, nomor WhatsApp, lama jatuh tempo (3, 7, 14, atau 30 hari), dan teks pesan tagihan. Tombol **Sisipkan** menambahkan isian otomatis seperti nama toko dan total. Hasilnya langsung terlihat di pratinjau.
+- **Pengaturan** berisi nama usaha, sapaan, nomor WhatsApp, lama jatuh tempo (3, 7, 14, atau 30 hari), dan pesan tagihan. Pilih gaya Sopan, Santai, atau Singkat, lalu ubah Pembuka dan Penutupnya kalau perlu. Nama toko, rincian, total, jatuh tempo, dan tautan nota terisi otomatis. Hasilnya langsung terlihat di pratinjau.
 - **Akun** dipakai untuk mengganti email dan kata sandi, atau menghapus akun.
 
 ### Ada di semua halaman
