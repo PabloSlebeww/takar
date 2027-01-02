@@ -4,7 +4,7 @@ import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
 import KonfirmasiTerkirim from '@/Components/Takar/KonfirmasiTerkirim';
-import { KepalaHalaman, Kosong, PilihPeriode, useKueriPeriode } from '@/Components/Takar/Halaman';
+import { KepalaHalaman, Kosong, PilihPeriode, SegmenTagihan, useKueriPeriode } from '@/Components/Takar/Halaman';
 import Segmented from '@/Components/Takar/Segmented';
 import NotaTagihan, { useCetakNota } from '@/Components/Takar/NotaTagihan';
 import AgentMascot from '@/Components/Takar/AgentMascot';
@@ -148,6 +148,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
         const adaSiap = toko.some((t) => t.status === 'siap');
         return (
             <TakarLayout halaman="persetujuan" judul="Persetujuan">
+                <SegmenTagihan aktif="persetujuan" />
                 <KepalaHalaman judul="Persetujuan tagihan" atas={<PilihPeriode pilih={pilihPeriode} nama="persetujuan.index" />}>{periode.nama}</KepalaHalaman>
                 <div className="card ps-kos">
                     <BelumDikirimLain daftar={belumDikirimLain} />
@@ -250,6 +251,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
     return (
         <TakarLayout halaman="persetujuan" judul="Persetujuan">
             <div className={sibuk ? 'ps-sibuk' : undefined} onClickCapture={(e) => sibuk && e.target.closest('button,a') && (e.preventDefault(), e.stopPropagation())}>
+                <SegmenTagihan aktif="persetujuan" />
                 <KepalaHalaman
                     judul="Persetujuan tagihan"
                     atas={<PilihPeriode pilih={pilihPeriode} nama="persetujuan.index" />}
@@ -267,7 +269,8 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                         />
                     }
                 >
-                    {periode.nama}. Tidak ada yang terkirim sebelum {panggil} setuju.
+                    {periode.nama}
+                    <span className="h-m">. Tidak ada yang terkirim sebelum {panggil} setuju.</span>
                 </KepalaHalaman>
 
                 <BelumDikirimLain daftar={belumDikirimLain} />

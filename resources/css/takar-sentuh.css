@@ -55,3 +55,13 @@ button, [role=button], [role=checkbox], [role=radio], [role=tab], .btn, .ib, .t-
     .pp { row-gap: 8px; }
     .srch-x { position: absolute; }
 }
+
+/* Tab tahap tagihan: hanya selama menu bawah dipakai. */
+@media (min-width: 1100px) { .seg.sg-tg { display: none; } }
+@media (max-width: 1099.98px) {
+    .seg.sg-tg { display: flex; max-width: 420px; margin-bottom: 16px; }
+    .seg.sg-tg > a { flex: 1; justify-content: center; height: 38px; padding: 0 6px; }
+    .seg.sg-tg > a > span.w { background: var(--warn-s); color: var(--warn-t); }
+}
+@media (max-width: 767.98px) { .seg.sg-tg { max-width: none; } }
+@media print { .t-body::after, .seg.sg-tg { display: none; } }

@@ -51,7 +51,7 @@ Dialog, menu bawah HP, peta panas, dan kalender ada di aplikasi, tetapi belum di
 
 - **Laptop:** menu di sisi kiri, isi di panel abu. Menu terbagi tiga: pekerjaan harian, data (toko dan produk), lalu riwayat dan pengaturan.
 - **Bilah atas:** pencarian (Ctrl K), tanggal, notifikasi, dan menu akun.
-- **HP dan tablet:** menu pindah ke bawah dengan lima tujuan, yaitu Beranda, Laporan sisa, Agen, Persetujuan, dan Kiriman. Halaman lain dibuka dari menu akun atau pencarian.
+- **HP dan tablet:** menu pindah ke bawah dengan lima tujuan, yaitu Beranda, Laporan, Agen, Tagihan, dan Lainnya. Tagihan punya dua tab, Perlu disetujui dan Sudah dikirim. Kiriman, Toko, Produk, Riwayat, dan Pengaturan ada di Lainnya.
 - **Kepala halaman:** judul, satu kalimat penjelas, lalu tindakan utama.
 - **Angka di samping menu:** merah untuk laporan yang belum masuk dan tagihan telat, kobalt untuk yang menunggu persetujuan.
 

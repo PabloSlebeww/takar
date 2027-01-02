@@ -67,6 +67,33 @@ export function SegmenMaster({ aktif, jumlah }) {
 }
 
 /**
+ * Persetujuan | Tagihan di HP dan tablet, tempat keduanya satu menu bawah. Di laptop tidak tampil: sidebar sudah memisahkannya.
+ * Angkanya: yang menunggu disetujui atau dikirim, dan yang telat dibayar.
+ */
+export function SegmenTagihan({ aktif }) {
+    const b = usePage().props.aplikasi?.badge ?? {};
+    const item = [
+        ['persetujuan', 'Perlu disetujui', 'persetujuan.index', (b.persetujuan ?? 0) + (b.kirim ?? 0), 'menunggu'],
+        ['tagihan', 'Sudah dikirim', 'tagihan.index', b.tagihan ?? 0, 'telat'],
+    ];
+    return (
+        <nav className="seg nv sg-tg" aria-label="Tahap tagihan">
+            {item.map(([k, label, r, n, arti]) => (
+                <Link key={k} href={route(r)} aria-current={k === aktif ? 'page' : undefined}>
+                    {label}
+                    {n > 0 && (
+                        <span className={arti === 'telat' ? 'w' : undefined}>
+                            {n}
+                            <i className="sr-only"> {arti}</i>
+                        </span>
+                    )}
+                </Link>
+            ))}
+        </nav>
+    );
+}
+
+/**
  * Sorotan: satu hal yang paling penting di halaman ini (kiri, angka besar dan aksinya), lalu beberapa hal berikutnya (kanan).
  * Bukan deretan angka sama rata: tiap halaman menjawab pertanyaannya sendiri. Tanpa daftar, kartu utama selebar penuh.
  * visual: panel gambar di kanan kartu utama (Visual.jsx) yang menjelaskan angka besarnya.

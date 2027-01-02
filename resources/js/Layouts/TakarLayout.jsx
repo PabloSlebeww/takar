@@ -8,10 +8,9 @@ import { SLOGAN } from '@/lib/logo';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { ToastProvider, TooltipLayer, useSegera, useToast } from '@/Components/Takar/Feedback';
 import CommandPalette from '@/Components/Takar/CommandPalette';
-import { GRUP_SIDEBAR, HALAMAN_HP, namaHalaman } from '@/lib/halaman';
+import { GRUP_SIDEBAR, HALAMAN_HP, LAINNYA_HP, menuHp, namaHalaman } from '@/lib/halaman';
 
 const HalamanCtx = createContext(() => {});
-const INDUK_HP = { rekomendasi: 'kiriman' };
 
 /**
  * Dipakai tiap halaman: judul tab + memberi tahu kerangka layar mana yang aktif.
@@ -48,6 +47,9 @@ function Kerangka({ halaman, children }) {
     // Persetujuan: yang menunggu diputuskan dan yang sudah disetujui tapi belum dikirim, keduanya dikerjakan di sana.
     const b = aplikasi?.badge ?? {};
     const badge = { ...b, persetujuan: (b.persetujuan ?? 0) + (b.kirim ?? 0) };
+    // Di HP Persetujuan dan Tagihan satu menu: angkanya milik tab yang dibuka, jadi yang dihitung langsung terlihat.
+    const perluSetuju = badge.persetujuan > 0;
+    const menuTagihan = { route: perluSetuju ? 'persetujuan.index' : 'tagihan.index', badge: perluSetuju ? 'persetujuan' : 'tagihan', merah: !perluSetuju };
     const panel = useRef(null);
     const { ringkas, bisaLipat, lipat } = useSisi(panel);
     const { tampil, tuju } = useTujuan(halaman);
@@ -153,19 +155,23 @@ function Kerangka({ halaman, children }) {
                 </div>
             </div>
 
-            {/* Dock HP 6 layar, ikon dengan label: Kiriman berikutnya ikut menyalakan tab Kiriman. */}
+            {/* Menu bawah HP: empat layar kerja, sisanya di Lainnya. */}
             <nav className="t-bnav" aria-label="Menu utama HP">
-                {HALAMAN_HP.map((h) => (
-                    <NavItem key={h.key} h={h} aktif={h.key === (INDUK_HP[halaman] ?? halaman)} tuju={tuju} segera={segera}>
-                        {h.key === 'agen' ? <AgentMascot size={24} /> : <Ikon nama={h.ikon} />}
+                {HALAMAN_HP.map((x) => (x.key === 'tagihan' ? { ...x, ...menuTagihan } : x)).map((h) => (
+                    <NavItem key={h.key} h={h} aktif={h.key === menuHp(halaman)} tuju={tuju} segera={segera}>
+                        <span className="ik">
+                            {h.key === 'agen' ? <AgentMascot size={24} /> : <Ikon nama={h.ikon} />}
+                            {h.badge && badge[h.badge] > 0 && (
+                                <span className={`n ${h.merah ? 'w' : ''}`} aria-hidden="true">
+                                    {badge[h.badge]}
+                                </span>
+                            )}
+                        </span>
                         <span className="l">{typeof h.hp === 'string' ? h.hp : h.label}</span>
-                        {h.badge && badge[h.badge] > 0 && (
-                            <span className={`n ${h.merah ? 'w' : ''}`} aria-label={`${badge[h.badge]} perlu dilihat`}>
-                                {badge[h.badge]}
-                            </span>
-                        )}
+                        {h.badge && badge[h.badge] > 0 && <span className="sr-only">, {badge[h.badge]} perlu dilihat</span>}
                     </NavItem>
                 ))}
+                <MenuLainnya halaman={halaman} />
             </nav>
 
             <CommandPalette buka={cariBuka} setBuka={setCariBuka} />
@@ -534,6 +540,35 @@ function NavItem({ h, aktif, tampil, tuju, segera, className, children, ...rest 
     );
 }
 
+/** Menu bawah kelima di HP: layar yang tidak dibuka setiap hari. */
+function MenuLainnya({ halaman }) {
+    return (
+        <Menu>
+            <MenuButton aria-current={menuHp(halaman) === 'lainnya' ? 'page' : undefined}>
+                <span className="ik">
+                    <Ikon nama="ellipsis" />
+                </span>
+                <span className="l">Lainnya</span>
+            </MenuButton>
+            <MenuItems anchor={{ to: 'top end', gap: 14, padding: 14 }} transition modal={false} className="pop takar lain">
+                {LAINNYA_HP.map((grup, i) => (
+                    <div key={grup[0].key} role="none">
+                        {i > 0 && <div className="msep" role="none" />}
+                        {grup.map((h) => (
+                            <MenuItem key={h.key}>
+                                <Link href={route(h.route)} className="mi" aria-current={h.key === halaman ? 'page' : undefined}>
+                                    <Ikon nama={h.ikon} />
+                                    {h.label}
+                                </Link>
+                            </MenuItem>
+                        ))}
+                    </div>
+                ))}
+            </MenuItems>
+        </Menu>
+    );
+}
+
 function TombolCari({ onClick }) {
     return (
         <button type="button" className="ib" aria-label="Cari toko, halaman, atau perintah" data-tip="Cari (Ctrl K)" onClick={onClick}>
@@ -593,8 +628,8 @@ function Notifikasi({ dibaca, setDibaca }) {
 }
 
 /**
- * Menu akun di kanan atas (Arc user-menu). `lengkap` = pil desktop dengan nama dan peran; menunya hanya Pengaturan, Akun, dan Keluar
- * karena layar lain sudah ada di sidebar. Akun demo punya "Mulai ulang data demo" (dengan konfirmasi).
+ * Menu akun di kanan atas (Arc user-menu). `lengkap` = pil desktop dengan nama dan peran. Menunya hanya Pengaturan, Akun, dan Keluar:
+ * layar lain ada di sidebar, atau di menu Lainnya pada HP. Akun demo punya "Mulai ulang data demo" (dengan konfirmasi).
  */
 function MenuAkun({ lengkap = false }) {
     const { aplikasi, auth } = usePage().props;
@@ -605,15 +640,10 @@ function MenuAkun({ lengkap = false }) {
     if (!p) return null;
     const demo = !!auth?.user?.is_demo;
 
-    // Di HP dock memuat 6 layar; sisanya dibuka dari sini.
     const item = [
-        ['store', 'Toko', 'toko.index'],
-        ['package', 'Produk', 'produk.index'],
-        ['truck', 'Kiriman berikutnya', 'rekomendasi.index'],
-        ['history', 'Riwayat', 'riwayat.index'],
         ['settings', 'Pengaturan', 'pengaturan.edit'],
         ['user-round', 'Akun', 'akun.edit'],
-    ].filter(([, , rute]) => !lengkap || rute === 'pengaturan.edit' || rute === 'akun.edit');
+    ];
 
     return (
         <>

@@ -4,7 +4,7 @@ import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import Lembar from '@/Components/Takar/Lembar';
 import KonfirmasiTerkirim from '@/Components/Takar/KonfirmasiTerkirim';
-import { KepalaHalaman } from '@/Components/Takar/Halaman';
+import { KepalaHalaman, SegmenTagihan } from '@/Components/Takar/Halaman';
 import NotaTagihan from '@/Components/Takar/NotaTagihan';
 import { geraknyaDikurangi, rupiah, singkat, tanggalPendek, usePanggil } from '@/lib/format';
 import { LAJUR, namaPendek, tataKaleng } from '@/lib/toples';
@@ -232,6 +232,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
 
     return (
         <TakarLayout halaman="tagihan" judul="Tagihan">
+            <SegmenTagihan aktif="tagihan" />
             <KepalaHalaman
                 judul="Tagihan"
                 aksi={
