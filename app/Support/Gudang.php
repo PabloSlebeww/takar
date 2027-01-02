@@ -103,6 +103,12 @@ final class Gudang
         });
     }
 
+    /** Produk yang pertama dicatat, yaitu yang diisi saat orientasi; null bila belum ada. */
+    public function produkPertama(): ?int
+    {
+        return array_key_first($this->semua()['produk']);
+    }
+
     public function arsipkanProduk(int $id, bool $arsip): void
     {
         $p = $this->cariProduk($id);
@@ -113,6 +119,12 @@ final class Gudang
     }
 
     // ─── Toko ──────────────────────────────────────────────────────────
+
+    /** Toko yang pertama dicatat, yaitu yang diisi saat orientasi; null bila belum ada. */
+    public function tokoPertama(): ?int
+    {
+        return array_key_first($this->semua()['toko']);
+    }
 
     /** @return list<array<string,mixed>> */
     public function toko(bool $termasukArsip = true): array
@@ -523,14 +535,15 @@ final class Gudang
 
     /**
      * Ubah status tagihan. Transisi yang sah (skema): draft → approved/rejected, rejected → approved,
-     * approved → sent/paid, sent → paid, paid → (sent|approved) hanya untuk membatalkan lunas.
+     * approved → sent/paid, sent → paid, paid → (sent|approved) hanya untuk membatalkan lunas,
+     * approved → draft hanya untuk membatalkan persetujuan selama pesannya belum ditandai terkirim.
      *
      * @param  list<array{0:int,1:string}>  $kunci  pasangan [tokoId, periode]
      * @return list<array> tagihan yang berubah
      */
     public function ubahStatusTagihan(array $kunci, string $ke, ?string $alasan = null): array
     {
-        $sah = ['approved' => ['draft', 'rejected'], 'rejected' => ['draft'], 'sent' => ['approved'], 'paid' => ['approved', 'sent'], 'batal_lunas' => ['paid']];
+        $sah = ['approved' => ['draft', 'rejected'], 'rejected' => ['draft'], 'sent' => ['approved'], 'paid' => ['approved', 'sent'], 'batal_lunas' => ['paid'], 'batal_setuju' => ['approved']];
 
         return $this->transaksi(function () use ($kunci, $ke, $alasan, $sah) {
             $waktu = $this->sekarang();
@@ -538,7 +551,7 @@ final class Gudang
             foreach ($kunci as [$tokoId, $periode]) {
                 // Baca ulang baris dengan kunci: keputusan di tab lain tidak tertimpa status lama.
                 $r = DB::table('invoices')->where('user_id', $this->uid())->where('store_id', $tokoId)->where('periode', $periode)->lockForUpdate()->first();
-                if ($r === null || ! in_array($r->status, $sah[$ke], true)) {
+                if ($r === null || ! in_array($r->status, $sah[$ke], true) || ($ke === 'batal_setuju' && $r->dikirim_at !== null)) {
                     continue;
                 }
                 $t = $this->cariTagihan($tokoId, $periode);
@@ -551,6 +564,7 @@ final class Gudang
                     'sent' => ['sent', "Menandai tagihan {$toko} {$bulan} terkirim lewat WhatsApp", 'tagihan.kirim'],
                     'paid' => ['paid', "Menandai lunas tagihan {$toko} {$bulan}, {$jumlah} masuk", 'tagihan.lunas'],
                     'batal_lunas' => [$r->dikirim_at ? 'sent' : 'approved', "Membatalkan tanda lunas {$toko} {$bulan}", 'tagihan.batal_lunas'],
+                    'batal_setuju' => ['draft', "Membatalkan persetujuan tagihan {$toko} {$bulan}", 'tagihan.batal_setuju'],
                 };
                 $ubah = ['status' => $status, 'updated_at' => now()] + match ($ke) {
                     'approved' => ['diputuskan_at' => $waktu, 'alasan_tolak' => null],
@@ -558,6 +572,7 @@ final class Gudang
                     'sent' => ['dikirim_at' => $waktu],
                     'paid' => ['lunas_at' => $waktu],
                     'batal_lunas' => ['lunas_at' => null],
+                    'batal_setuju' => ['diputuskan_at' => null],
                 };
                 DB::table('invoices')->where('id', $r->id)->update($ubah);
                 $this->lupakan();

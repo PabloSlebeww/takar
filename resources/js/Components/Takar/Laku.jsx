@@ -51,7 +51,7 @@ export function SelLaku({ laku, status }) {
                 <b className={`num ${nadaLaku(laku.persen)}`}>
                     {laku.persen}%
                     {d != null && d !== 0 && (
-                        <em className={d > 0 ? 'up' : 'dn'} data-tip={`${d > 0 ? 'Naik' : 'Turun'} ${Math.abs(d)} poin dari bulan lalu`} aria-label={`, ${d > 0 ? 'naik' : 'turun'} ${Math.abs(d)} poin dari bulan lalu`}>
+                        <em role="img" className={d > 0 ? 'up' : 'dn'} data-tip={`${d > 0 ? 'Naik' : 'Turun'} ${Math.abs(d)} poin dari bulan lalu`} aria-label={`, ${d > 0 ? 'naik' : 'turun'} ${Math.abs(d)} poin dari bulan lalu`}>
                             <Ikon nama={d > 0 ? 'arrow-up' : 'arrow-down'} />
                             {Math.abs(d)}
                         </em>

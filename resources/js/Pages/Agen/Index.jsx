@@ -14,13 +14,11 @@ const JENIS = {
         ikon: 'receipt-text',
         nama: 'Rekap dan tagih',
         akhir: '{p} memutuskan',
-        ket: 'Berakhir di Persetujuan. Tidak ada tagihan terkirim sebelum {p} setuju.',
     },
     rekomendasi: {
         ikon: 'truck',
         nama: 'Hitung usulan kiriman',
         akhir: '{p} memeriksa',
-        ket: 'Hasilnya jadi usulan di Kiriman. {p} yang membuat drafnya.',
     },
 };
 
@@ -42,7 +40,7 @@ const pilihAwal = (opsi) => (opsi.find((o) => !o.tugas && !o.kosong) ?? opsi.fin
  * 3. Riwayat tugas.
  * Yang dikirim tetap satu kalimat `instruksi` (sama dengan Beranda dan palet perintah).
  */
-export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
+export default function AgenIndex({ tugas, pilihan, awal, batas }) {
     const panggil = usePanggil();
     const { aplikasi } = usePage().props;
     const tahunIni = tahunDari(aplikasi.hariIni.iso);
@@ -101,7 +99,7 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
     return (
         <TakarLayout halaman="agen" judul="Agen">
             <KepalaHalaman judul="Agen">
-                Agen mengambil data, menghitung, dan menyiapkan draf untuk {jumlahToko} toko {panggil}. Keputusannya tetap di tangan {panggil}.
+                Agen menyiapkan drafnya, {panggil} yang memutuskan.
             </KepalaHalaman>
 
             <Kabar sorot={sorot} tawaran={tawaran} jalankan={jalankan} sibuk={form.processing} batas={batas} />
@@ -109,7 +107,7 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
             <section className="akm" aria-labelledby="akm-j">
                 <div className="akm-h">
                     <h2 id="akm-j">Minta agen mengerjakan</h2>
-                    <p>{adaKerja ? `Tulis dengan kalimat ${panggil} sendiri, atau pilih pekerjaan yang sudah siap di bawahnya.` : 'Pekerjaan siap pakai muncul di sini setelah ada kiriman dan laporan sisa.'}</p>
+                    {!adaKerja && <p>Pekerjaan siap pakai muncul setelah ada kiriman dan laporan sisa.</p>}
                 </div>
 
                 <TulisSendiri
@@ -123,7 +121,7 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
                     contoh={contoh}
                 />
 
-                {adaKerja && <p className="akm-a">Atau pilih pekerjaan. Paling banyak {batas} langkah.</p>}
+                {adaKerja && <p className="akm-a">Atau pilih pekerjaan</p>}
 
                 <div className="akm-g">
                     {Object.keys(JENIS).map((j) =>
@@ -147,9 +145,9 @@ export default function AgenIndex({ tugas, pilihan, awal, batas, jumlahToko }) {
             <section className="akr" aria-labelledby="akr-j">
                 <h2 id="akr-j">Riwayat tugas</h2>
                 {tugas.length === 0 ? (
-                    <p className="akr-kos">Belum ada tugas. Jejak kerja tiap tugas akan tersimpan di sini.</p>
+                    <p className="akr-kos">Belum ada tugas.</p>
                 ) : riwayat.length === 0 ? (
-                    <p className="akr-kos">Belum ada tugas lain selain yang di atas.</p>
+                    <p className="akr-kos">Belum ada tugas lain.</p>
                 ) : (
                     riwayat.map((g) => (
                         <div key={g.k} className="akr-g">
@@ -223,7 +221,7 @@ function Kabar({ sorot, tawaran, jalankan, sibuk, batas }) {
         panel = (
             <>
                 <small>{sorot.draf > 0 ? 'Total yang akan ditagih' : `Menunggu ${panggil}`}</small>
-                {sorot.draf > 0 && <b className="num akb-rp">{rupiah(sorot.total)}</b>}
+                {sorot.draf > 0 && <b className={`num akb-rp ${sorot.total >= 1e9 ? 'pj' : ''}`}>{rupiah(sorot.total)}</b>}
                 <Link href={route('persetujuan.index')} className="btn acc akb-go">
                     <Ikon nama="stamp" />
                     Buka persetujuan
@@ -239,8 +237,8 @@ function Kabar({ sorot, tawaran, jalankan, sibuk, batas }) {
         meta = `Belum ada yang menunggu ${panggil}`;
         ucapan =
             jenis === 'tagih'
-                ? `Laporan sisa ${sumber} sudah bisa direkap. Mau saya siapkan tagihannya sekarang? Toko yang belum lapor tidak ikut ditagih.`
-                : `Kiriman ${namaBulanDari(o.periode)} bisa saya hitung sekarang dari laporan sisa ${sumber}. Mau saya buatkan usulannya?`;
+                ? `Laporan sisa ${sumber} sudah bisa direkap. Mau saya siapkan tagihannya?`
+                : `Laporan sisa ${sumber} sudah ada. Mau saya hitung usulan kiriman ${namaBulanDari(o.periode)}?`;
         panel = (
             <>
                 <small>{JENIS[jenis].nama}</small>
@@ -256,7 +254,7 @@ function Kabar({ sorot, tawaran, jalankan, sibuk, batas }) {
         );
     } else {
         meta = 'Agen Takar';
-        ucapan = `Belum ada yang perlu ${panggil} putuskan. Kalau ada pekerjaan, pilih di bawah dan saya kerjakan.`;
+        ucapan = `Belum ada yang perlu ${panggil} putuskan.`;
     }
 
     return (
@@ -309,12 +307,12 @@ function KartuKerja({ jenis, opsi, periode, setPeriode, tahunIni, jalan, sibuk, 
     const akhir = o.kosong === 'diputuskan' ? 'Tidak ada yang baru' : o.kosong ? 'Belum ada yang siap' : J.akhir;
     const ket =
         o.kosong === 'diputuskan'
-            ? `Semua tagihan ${namaBulanDari(o.periode)} sudah ${panggil} putuskan. Agen akan berhenti tanpa tagihan baru.`
+            ? `Semua tagihan ${namaBulanDari(o.periode)} sudah ${panggil} putuskan.`
             : o.kosong
               ? jenis === 'tagih'
-                  ? `Belum ada toko yang melapor sisa ${sumber}, jadi belum bisa ditagih.`
-                  : `Laporan sisa ${sumber} belum ada, jadi usulan belum bisa dihitung.`
-              : sapa(J.ket, panggil);
+                  ? `Belum ada toko yang melapor sisa ${sumber}.`
+                  : `Laporan sisa ${sumber} belum ada.`
+              : null;
     const ulang = o.tugas && o.tugas.status !== 'gagal';
     const label = ulang ? 'Hitung ulang' : o.tugas ? 'Jalankan lagi' : 'Jalankan';
 
@@ -360,7 +358,7 @@ function KartuKerja({ jenis, opsi, periode, setPeriode, tahunIni, jalan, sibuk, 
             <Langkah key={`${jenis}-${o.periode}`} alat={o.alat} akhir={akhir} berhenti={Boolean(o.kosong)} />
 
             <div className="akk-f">
-                <p>{ket}</p>
+                {ket && <p>{ket}</p>}
                 <button
                     type="button"
                     className="btn w"
@@ -459,7 +457,7 @@ function TulisSendiri({ teks, setTeks, galat, clearErrors, jalan, sibuk, jalanka
                         }
                     }}
                     maxLength={200}
-                    placeholder="Tulis perintah atau pertanyaan untuk agen"
+                    placeholder="Tulis perintah untuk agen"
                     aria-invalid={galat ? true : undefined}
                     aria-describedby="akt-st"
                     disabled={Boolean(jalan)}
@@ -476,12 +474,9 @@ function TulisSendiri({ teks, setTeks, galat, clearErrors, jalan, sibuk, jalanka
                         {galat}
                     </>
                 ) : jalan ? (
-                    <>Agen sedang mengerjakan tugas #{jalan.id}. Perintah baru bisa dijalankan setelah selesai.</>
+                    <>Tunggu tugas #{jalan.id} selesai dulu.</>
                 ) : (
-                    <>
-                        Agen memilih langkahnya sendiri dan berhenti kalau perintahnya kurang jelas.
-                        {contoh ? ` Contoh: “${contoh}”.` : ''}
-                    </>
+                    contoh && <>Contoh: “{contoh}”.</>
                 )}
             </p>
         </div>

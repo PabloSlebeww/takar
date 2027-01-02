@@ -1,0 +1,57 @@
+/* ═══ Rasa di layar sentuh ═══
+   Lapisan perangkat, bukan gaya: jarak aman dari poni dan garis beranda HP, ketukan tanpa kilat abu, dan area sentuh.
+   Gaya :hover dibatasi ke perangkat berkursor lewat postcss.config.js. */
+:root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    /* Menu bawah sudah berjarak 14 dari tepi; yang ditambah hanya kekurangannya. */
+    --naik: max(0px, calc(var(--sab) - 14px));
+}
+
+button, a[href], label, summary, [role=button], [role=checkbox], [role=radio], [role=tab], input, select { touch-action: manipulation; }
+button, [role=button], [role=checkbox], [role=radio], [role=tab], .btn, .ib, .t-bnav a, .pp a, .seg a {
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+
+@media (hover: none) {
+    /* Kilat abu bawaan diganti keadaan tekan milik sendiri. :where() supaya kalah dari keadaan yang sudah punya gaya. */
+    html { -webkit-tap-highlight-color: transparent; }
+    :where(button, a[href], [role=button], label):active { opacity: .7; }
+    .tr:has(.tr-hit:active), .lr-r:has(.lr-hit:active) { background: #F1F2F5; }
+    .t-bnav > a:active { background: rgba(255,255,255,.18); opacity: 1; }
+    /* Tombol yang di laptop baru muncul saat disorot */
+    .tr .wa .ib, .tap .tr .aks .q { opacity: 1; }
+}
+
+@media (max-width: 1099.98px) {
+    .t-body { min-height: 100dvh; padding: var(--sat) var(--sar) calc(100px + var(--naik)) var(--sal); }
+    .t-bnav { left: calc(14px + var(--sal)); right: calc(14px + var(--sar)); bottom: calc(14px + var(--naik)); }
+    .dock { bottom: calc(86px + var(--naik)); }
+    .pop.sheet { bottom: max(8px, var(--sab)); }
+}
+@media (max-width: 767.98px) {
+    .kf-dock { bottom: calc(90px + var(--naik)); }
+    .toast { top: calc(12px + var(--sat)); }
+    .cmdk-wrap { padding-top: calc(10px + var(--sat)); }
+    .sh:not(:has(.shf)) .shb { padding-bottom: calc(18px + var(--sab)); }
+    .dl-wrap { padding-bottom: max(16px, var(--sab)); }
+    .msk-p { padding-top: calc(20px + var(--sat)); padding-bottom: calc(28px + var(--sab)); }
+}
+.ori, .np { min-height: 100dvh; }
+.ori-h { padding-top: calc(20px + var(--sat)); }
+.ori-w { padding-bottom: calc(64px + var(--sab)); }
+.np { padding-top: calc(40px + var(--sat)); padding-bottom: calc(24px + var(--sab)); }
+
+/* Safari iOS memperbesar halaman saat kolom isian di bawah 16px difokus, dan tidak mengecilkannya lagi. */
+@media (pointer: coarse) {
+    .takar :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, select) { font-size: 16px; }
+
+    /* Area sentuh diperluas tanpa mengubah ukuran yang terlihat. Atas bawah saja, karena tetangganya di kiri kanan. */
+    .pp a, .ph-back, .fp, .chip, .btn.sm, .msk-mata, .srch-x { position: relative; }
+    .pp a::after, .ph-back::after, .btn.sm::after, .srch-x::after { content: ""; position: absolute; inset: -4px 0; }
+    .msk-mata::after { content: ""; position: absolute; inset: -6px; }
+    .pp { row-gap: 8px; }
+    .srch-x { position: absolute; }
+}

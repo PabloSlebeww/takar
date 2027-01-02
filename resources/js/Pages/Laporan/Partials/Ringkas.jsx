@@ -65,10 +65,10 @@ export function RingkasLaporan({ hasil, periode, lengkap, terisi, jumlah, childr
                         <Ikon nama="receipt-text" />
                         Perkiraan tagihan
                     </dt>
-                    <dd>{!lengkap ? 'setelah semua diisi' : hasil.janggal ? 'Ditahan' : hasil.kurang ? 'Belum bisa dihitung' : rupiah(hasil.rupiah)}</dd>
+                    <dd>{!lengkap ? '–' : hasil.janggal ? 'Ditahan' : hasil.kurang ? 'Belum bisa dihitung' : rupiah(hasil.rupiah)}</dd>
                 </div>
             </dl>
-            {hasil.kurang && <p className="lk-note">Sisa bulan lalu toko ini belum ada, jadi yang terjual belum bisa dihitung. Laporan tetap bisa disimpan.</p>}
+            {hasil.kurang && <p className="lk-note">Sisa bulan lalu belum ada. Laporan tetap bisa disimpan.</p>}
             {children}
         </section>
     );

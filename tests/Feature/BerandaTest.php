@@ -35,7 +35,7 @@ class BerandaTest extends TestCase
                 ->where('titipan.persenTerjual', 63)
                 ->has('toko', 15)
                 ->has('tugas', 4)
-                ->where('tugas.3.toko.nama', 'Koperasi Karyawan Sinar')
+                ->where('tugas.3.toko.nama', '2 toko telat bayar')
                 ->where('aplikasi.badge.persetujuan', 12)
             );
     }

@@ -111,7 +111,6 @@ class AgenController extends Controller
             'kalimat' => AgenTakar::KALIMAT,
             'urutan' => AgenTakar::URUTAN,
             'batas' => AgenTakar::BATAS_LANGKAH,
-            'jumlahToko' => count(array_filter($d['toko'], fn ($t) => $t['diarsipkan'] === null)),
         ]);
     }
 
@@ -138,7 +137,7 @@ class AgenController extends Controller
         return to_route('agen.show', $t['id']);
     }
 
-    public function show(int $id, Gudang $gudang): Response
+    public function show(int $id, Gudang $gudang, Ringkasan $ringkasan): Response
     {
         $t = $gudang->cariTugas($id);
         abort_if($t === null, 404);
@@ -221,6 +220,8 @@ class AgenController extends Controller
                 'hasil' => AgenTakar::hasilKini($t['hasil'], count($draf)),
                 'galat' => $t['galat'],
                 'batas' => AgenTakar::BATAS_LANGKAH,
+                // Bulan aktif belum punya titipan: langkah berikutnya mencatat kiriman, apa pun jawaban agen.
+                'perluKiriman' => $t['jenis'] !== 'rekomendasi' && ! array_filter($ringkasan->toko(), fn ($x) => $x['status'] !== 'kosong'),
             ],
             'toko' => $toko,
             'lebih' => $lebih,

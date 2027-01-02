@@ -118,9 +118,7 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
                         </button>
                     </>
                 }
-            >
-                Toko yang menerima titipan. Tagihan dikirim ke nomor WhatsApp masing-masing toko.
-            </KepalaHalaman>
+            />
 
             {aktif.length > 0 && <SorotanToko aktif={aktif} bulan={bulan} onBuka={buka} />}
 
@@ -136,7 +134,7 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
                             </button>
                         }
                     >
-                        Tambahkan warung, kantin, atau koperasi yang {panggil} titipi. Cukup nama, area, dan nomor WhatsApp-nya.
+                        Tambahkan warung, kantin, atau koperasi yang {panggil} titipi.
                     </Kosong>
                 </section>
             ) : (
@@ -303,7 +301,7 @@ function SorotanToko({ aktif, bulan, onBuka }) {
             nilai={rupiah(telat.reduce((a, t) => a + t.bayar.totalTerbuka, 0))}
             ket={
                 <>
-                    Dari <b>{telat.length} toko</b> yang sudah lewat jatuh tempo. Kirim pengingat lewat WhatsApp dari halaman Tagihan.
+                    Dari <b>{telat.length} toko</b> yang lewat jatuh tempo.
                 </>
             }
             aksi={
@@ -321,7 +319,7 @@ function SorotanToko({ aktif, bulan, onBuka }) {
             ikon="check"
             label="Tagihan toko"
             nilai="Tidak ada yang telat"
-            ket="Semua tagihan yang sudah jatuh tempo sudah dibayar."
+            ket="Semua yang jatuh tempo sudah dibayar."
             visual={<NotaTelat telat={[]} />}
             judulDaftar="Perlu perhatian"
             daftar={daftar}
@@ -352,21 +350,23 @@ function BarisToko({ t, tipe, lit, onSorot, onBuka, onUbah, onBerhenti, onPulihk
     const tautanWa = useTautanWa();
     return (
         <div className={`tr ${t.diarsipkan ? 'off' : ''} ${lit ? 'lit' : ''}`} role="row" onMouseEnter={() => onSorot(t.id)} onMouseLeave={() => onSorot(null)}>
-            <button
-                type="button"
-                className="tr-hit"
-                onClick={onBuka}
-                aria-label={`Lihat ${t.nama}`}
-                onFocus={() => onSorot(t.id)}
-                onBlur={() => onSorot(null)}
-            />
             <span className="who" role="cell">
+                <button
+                    type="button"
+                    className="tr-hit"
+                    onClick={onBuka}
+                    aria-label={`Lihat ${t.nama}`}
+                    onFocus={() => onSorot(t.id)}
+                    onBlur={() => onSorot(null)}
+                />
                 <AvatarToko status={t.statusLaporan === 'baru' ? 'belum_lapor' : undefined} />
                 <span className="min-w-0">
                     <b>{t.nama}</b>
                     <small>
-                        {tipe ? `${tipe} · ` : ''}
-                        {t.area} · <span className="t-tab">{t.alamat ?? 'Alamat belum diisi'}</span>
+                        <span className="t-tab">
+                            {tipe ? `${tipe} · ` : ''}
+                            {t.area} · {t.alamat ?? 'Alamat belum diisi'}
+                        </span>
                         <span className="t-hp">
                             {/* HP: telat bayar didahulukan, baru persen laku; yang terpotong di layar sempit adalah lakunya. */}
                             {t.bayar?.keadaan === 'telat' && <span className="lak-w">Telat {t.bayar.telatHari} hari · </span>}
@@ -794,7 +794,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                 onSubmit={simpan}
                 label={toko ? `Ubah ${toko.nama}` : 'Tambah toko'}
                 judul={toko ? 'Ubah toko' : 'Tambah toko'}
-                sub={toko ? toko.nama : 'Toko baru langsung bisa dipilih di kiriman'}
+                sub={toko?.nama}
                 kepala={<AvatarToko className="lg" />}
                 kaki={
                     <>
@@ -815,7 +815,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                 }
             >
                 <div className="fgrid">
-                    <Kolom label="Nama toko" galat={e.nama} petunjuk="Nama yang dikenal kurir dan tertulis di tagihan.">
+                    <Kolom label="Nama toko" galat={e.nama} >
                         {(a) => (
                             <Masukan
                                 {...a}
@@ -827,7 +827,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                             />
                         )}
                     </Kolom>
-                    <Kolom label="Nama pemilik" opsional galat={e.namaPemilik} petunjuk="Dipakai menyapa di pesan WhatsApp, misalnya Halo Bu Sari.">
+                    <Kolom label="Nama pemilik" opsional galat={e.namaPemilik} petunjuk="Untuk menyapa di pesan WhatsApp.">
                         {(a) => (
                             <Masukan
                                 {...a}
@@ -862,7 +862,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                             </p>
                         )}
                     </fieldset>
-                    <Kolom label="Area" galat={e.area} petunjuk={saranArea.length ? null : 'Kecamatan atau kawasan, untuk mengelompokkan rute kirim.'}>
+                    <Kolom label="Area" galat={e.area} petunjuk={saranArea.length ? null : 'Kecamatan atau kawasan.'}>
                         {(a) => (
                             <>
                                 <Masukan {...a} value={d.area} onChange={(x) => isi('area', x.target.value)} maxLength={40} placeholder="Dago" />
@@ -905,7 +905,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                                     </a>
                                 </span>
                             ) : (
-                                'Tulis seperti di HP, misalnya 0812 3456 7890.'
+                                'Tagihan dikirim ke nomor ini.'
                             )
                         }
                     >
@@ -937,8 +937,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                                 Titipan yang sudah ada di toko <span className="fl-o">Opsional</span>
                             </legend>
                             <p className="fh">
-                                Barang {panggil} yang sudah di rak sebelum dicatat di Takar. Angka ini jadi stok awal {bulan} dan terkunci setelah laporan sisa
-                                pertama.
+                                Jadi stok awal {bulan}. Terkunci setelah laporan sisa pertama.
                             </p>
                             <ul className="sa-l">
                                 {produk.map((p) => (
@@ -968,8 +967,7 @@ function FormToko({ buka, toko, areaDaftar, tipeToko, produk, bulan, onTutup, on
                         toko?.saldoAwal && (
                             <p className="mgp kos-t">
                                 <Ikon nama="lock" />
-                                Titipan awal {Object.values(toko.saldoAwal.item).reduce((a, q) => a + q, 0)} pcs sudah dipakai menghitung laporan sisa, jadi
-                                tidak bisa diubah lagi.
+                                Titipan awal {Object.values(toko.saldoAwal.item).reduce((a, q) => a + q, 0)} pcs sudah dipakai di laporan sisa, tidak bisa diubah.
                             </p>
                         )
                     )}

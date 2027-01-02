@@ -115,6 +115,7 @@ class LaporanController extends Controller
                 ->map(fn ($p) => ['id' => $p['id'], 'nama' => $p['nama'], 'namaPendek' => $p['namaPendek'] ?: $p['nama'], 'ikon' => $p['ikon']])
                 ->values()->all(),
             'tutup' => $this->tutup($periode),
+            'jadwal' => $ringkasan->jadwalLapor($periode),
         ]);
     }
 

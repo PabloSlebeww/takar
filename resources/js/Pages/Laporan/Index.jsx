@@ -18,7 +18,7 @@ const URUT = [
  * Atas: kartu Tutup buku (berapa toko beres, hari tersisa, antrian toko yang belum beres).
  * Bawah: rak sisa, satu baris satu toko dan satu kolom satu produk, supaya terlihat barang apa yang tertinggal di mana.
  */
-export default function LaporanIndex({ periode, toko, produk = [], tutup, sorot, pilihPeriode }) {
+export default function LaporanIndex({ periode, toko, produk = [], tutup, jadwal, sorot, pilihPeriode }) {
     const { aplikasi } = usePage().props;
     const belum = toko.filter((t) => t.status === 'belum_lapor' || t.status === 'data_kurang');
     const janggal = toko.filter((t) => t.status === 'janggal');
@@ -63,7 +63,7 @@ export default function LaporanIndex({ periode, toko, produk = [], tutup, sorot,
 
     return (
         <TakarLayout halaman="laporan" judul="Laporan sisa">
-            <KepalaHalaman judul="Laporan sisa" atas={<PilihPeriode pilih={pilihPeriode} nama="laporan.index" />}>Sisa titipan {periode.nama} di tiap toko. Dari angka ini tagihan bulan ini dihitung.</KepalaHalaman>
+            <KepalaHalaman judul="Laporan sisa" atas={<PilihPeriode pilih={pilihPeriode} nama="laporan.index" />}>{periode.nama}</KepalaHalaman>
 
             {toko.length === 0 ? (
                 <div className="card">
@@ -73,7 +73,7 @@ export default function LaporanIndex({ periode, toko, produk = [], tutup, sorot,
                 </div>
             ) : (
                 <>
-                    <TutupBuku periode={periode} tutup={tutup} sudah={sudah} janggal={janggal} belum={belum} produk={produk} lihat={lihat} persetujuan={aplikasi?.badge?.persetujuan} />
+                    <TutupBuku jadwal={jadwal} periode={periode} tutup={tutup} sudah={sudah} janggal={janggal} belum={belum} produk={produk} lihat={lihat} persetujuan={aplikasi?.badge?.persetujuan} />
                     {rak.length > 0 && <Rak rak={rak} produk={produk} total={total} persen={persen} periode={periode} urut={urut} setUrut={setUrut} lihat={lihat} />}
                 </>
             )}
@@ -88,7 +88,7 @@ const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
  * Kiri: 15 petak, satu petak satu toko (beres / perlu dicek / belum lapor). Kanan: hari tersisa sampai tanggal tutup.
  * Bawah: antrian toko yang belum beres, masing-masing dengan satu kalimat masalah dan aksinya.
  */
-function TutupBuku({ periode, tutup, sudah, janggal, belum, produk, lihat, persetujuan }) {
+function TutupBuku({ jadwal, periode, tutup, sudah, janggal, belum, produk, lihat, persetujuan }) {
     const panggil = usePanggil();
     const antri = [...janggal, ...belum];
     const petak = [...sudah.map((t) => [t, 'ok']), ...janggal.map((t) => [t, 'bad']), ...belum.map((t) => [t, 'nb'])];
@@ -109,8 +109,10 @@ function TutupBuku({ periode, tutup, sudah, janggal, belum, produk, lihat, perse
                     </h2>
                     <p>
                         {beres
-                            ? `Semua laporan ${periode.bulan} sudah masuk dan angkanya wajar.`
-                            : `${antri.length} toko lagi sebelum semua tagihan ${periode.bulan} bisa dibuat.`}
+                            ? `Semua laporan ${periode.bulan} sudah masuk.`
+                            : !jadwal.waktunya && !janggal.length
+                              ? `Laporan sisa diminta mulai ${jadwal.mulai}.`
+                              : `${antri.length} toko lagi`}
                     </p>
 
                     <ol className="tb-s" style={{ '--n': n }} aria-label={`${sudah.length} beres, ${janggal.length} perlu dicek, ${belum.length} belum lapor`}>
@@ -133,7 +135,7 @@ function TutupBuku({ periode, tutup, sudah, janggal, belum, produk, lihat, perse
             {beres ? (
                 <div className="tb-ok">
                     <Ikon nama="check-check" />
-                    <p>{!adaTagihan ? `${sudah.length} toko siap ditagih. Minta agen membuat draf tagihannya.` : persetujuan ? `${persetujuan} tagihan menunggu persetujuan ${panggil}.` : 'Tagihan bulan ini sudah dibuat dari laporan ini.'}</p>
+                    <p>{!adaTagihan ? `${sudah.length} toko siap ditagih.` : persetujuan ? `${persetujuan} tagihan menunggu persetujuan ${panggil}.` : 'Tagihan bulan ini sudah dibuat.'}</p>
                     <Link href={route(adaTagihan ? 'persetujuan.index' : 'agen.index')} className="btn ink">
                         <Ikon nama={adaTagihan ? 'stamp' : 'play'} />
                         {adaTagihan ? 'Buka persetujuan' : 'Buka agen'}
@@ -271,7 +273,7 @@ function Rak({ rak, produk, total, persen, periode, urut, setUrut, lihat }) {
                 <span className="tile"><Ikon nama="layout-grid" /></span>
                 <div>
                     <h2 id="lr-j">Sisa di rak toko</h2>
-                    <small>Angka = pcs yang masih di toko. Warna = seberapa banyak stok {periode.bulan} yang belum terjual.</small>
+                    <small>Angka = pcs yang masih di toko</small>
                 </div>
                 <div className="seg lr-u" role="group" aria-label="Urutkan toko">
                     {URUT.map(([k, label]) => (
@@ -357,8 +359,8 @@ function BarisRak({ t, produk, lit }) {
     const kunci = KUNCI[t.tagihan];
     return (
         <div className={`lr-r ${janggal ? 'bad' : ''} ${lit ? 'lit' : ''}`} role="row" id={`lapor-${t.id}`}>
-            <Link href={route('laporan.isi', { toko: t.id, ...kp })} className="lr-hit" aria-label={`${kunci ? 'Lihat' : 'Buka'} laporan ${t.nama}`} />
             <span role="rowheader" className="lr-w">
+                <Link href={route('laporan.isi', { toko: t.id, ...kp })} className="lr-hit" aria-label={`${kunci ? 'Lihat' : 'Buka'} laporan ${t.nama}`} />
                 <b>{t.nama}</b>
                 <small>{t.area}</small>
             </span>

@@ -21,6 +21,7 @@ const IKON_AKSI = {
     'tagihan.kirim': 'send',
     'tagihan.lunas': 'hand-coins',
     'tagihan.batal_lunas': 'undo-2',
+    'tagihan.batal_setuju': 'undo-2',
     'tagihan.draf': 'file-text',
     'tagihan.hitung': 'file-text',
     'tagihan.tahan': 'triangle-alert',
@@ -126,7 +127,7 @@ export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
                     />
                 }
             >
-                Semua yang terjadi di Takar, siapa yang melakukannya, dan kapan. Catatan ini tidak bisa diubah atau dihapus.
+                Catatan ini tidak bisa diubah atau dihapus.
             </KepalaHalaman>
 
             <div className="grid rv">
@@ -135,7 +136,7 @@ export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
                         <KotakCari
                             value={cari}
                             onChange={(v) => (setCari(v), setBatas(PER_HALAMAN))}
-                            placeholder="Cari toko, nomor, atau aksi"
+                            placeholder="Cari toko atau nomor"
                             label="Cari di riwayat"
                         />
                         <div className="rv-j" role="group" aria-label="Jenis kejadian">

@@ -63,6 +63,8 @@ class PersetujuanController extends Controller
             'tugas' => $tugas ? ['id' => $tugas['id'], 'status' => $tugas['status']] : null,
             'perintah' => 'Rekap dan tagih semua toko bulan '.$bulan,
             'awal' => $request->integer('toko') ?: null,
+            // Bulan lain yang tagihannya sudah disetujui tapi belum dikirim.
+            'belumDikirimLain' => array_values(array_filter($this->ringkasan->belumDikirim(), fn ($k) => $k['periode'] !== $periode)),
         ]);
     }
 
@@ -77,18 +79,33 @@ class PersetujuanController extends Controller
             ? 'Tagihan '.$d['toko'][$ubah[0]['tokoId']]['nama'].' disetujui · link WA siap'
             : count($ubah).' tagihan disetujui · link WA siap';
 
-        return back()->with('toast', $ubah ? $pesan : 'Tidak ada tagihan yang berubah. Mungkin sudah diputuskan.');
+        return $this->kembali($periode)->with('toast', $ubah ? $pesan : 'Tidak ada tagihan yang berubah. Mungkin sudah diputuskan.');
     }
 
     public function tolak(Request $request, int $toko): RedirectResponse
     {
         $isi = $request->validate(['alasan' => ['required', 'string', 'max:200']], ['alasan.required' => 'Pilih atau tulis alasannya.']);
-        $ubah = $this->gudang->ubahStatusTagihan([[$toko, $this->gudang->periodeKonteks()]], 'rejected', trim($isi['alasan']));
+        $periode = $this->gudang->periodeKonteks();
+        $ubah = $this->gudang->ubahStatusTagihan([[$toko, $periode]], 'rejected', trim($isi['alasan']));
 
-        return back()->with('toast', $ubah ? 'Tagihan '.$this->gudang->cariToko($toko)['nama'].' ditolak, tercatat di riwayat' : 'Tagihan ini sudah diputuskan.');
+        return $this->kembali($periode)->with('toast', $ubah ? 'Tagihan '.$this->gudang->cariToko($toko)['nama'].' ditolak, tercatat di riwayat' : 'Tagihan ini sudah diputuskan.');
     }
 
-    /** Bentuk nota yang sama dengan Tagihan (lembar nota). */
+    /** Kembalikan tagihan yang terlanjur disetujui menjadi draf, selama belum ditandai terkirim. */
+    public function batal(int $toko): RedirectResponse
+    {
+        $periode = $this->gudang->periodeKonteks();
+        $ubah = $this->gudang->ubahStatusTagihan([[$toko, $periode]], 'batal_setuju');
+
+        return $this->kembali($periode)->with('toast', $ubah ? 'Persetujuan '.$this->gudang->cariToko($toko)['nama'].' dibatalkan, tagihannya kembali jadi draf' : 'Tagihan ini sudah terkirim atau belum disetujui, jadi tidak bisa dibatalkan.');
+    }
+
+    /** Keputusan terakhir bisa memindahkan bulan aktif. Tetap di bulan yang tagihannya baru diputuskan, supaya bisa langsung dikirim. */
+    private function kembali(string $periode): RedirectResponse
+    {
+        return $periode === $this->gudang->periodeAktif() ? back() : to_route('persetujuan.index', ['periode' => $periode]);
+    }
+
     /** 6281200000999 → 0812 •••• 0999 (pratinjau tidak perlu nomor lengkap). */
     private static function samarWa(string $wa): string
     {
@@ -97,6 +114,7 @@ class PersetujuanController extends Controller
         return strlen($n) > 8 ? substr($n, 0, 4).' •••• '.substr($n, -4) : $n;
     }
 
+    /** Bentuk nota yang sama dengan Tagihan (lembar nota). */
     private function nota(array $d, array $t): array
     {
         return [

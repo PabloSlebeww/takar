@@ -45,7 +45,9 @@ function Kerangka({ halaman, children }) {
     const [cariBuka, setCariBuka] = useState(false);
     const [dibaca, setDibaca] = useState(false);
     const segera = useSegera();
-    const badge = aplikasi?.badge ?? {};
+    // Persetujuan: yang menunggu diputuskan dan yang sudah disetujui tapi belum dikirim, keduanya dikerjakan di sana.
+    const b = aplikasi?.badge ?? {};
+    const badge = { ...b, persetujuan: (b.persetujuan ?? 0) + (b.kirim ?? 0) };
     const panel = useRef(null);
     const { ringkas, bisaLipat, lipat } = useSisi(panel);
     const { tampil, tuju } = useTujuan(halaman);
@@ -53,9 +55,13 @@ function Kerangka({ halaman, children }) {
     const sorot = useSorotan(sisi, tampil);
     usePesanFlash();
     usePrefetchSegar();
+    const utama = useFokusHalaman();
 
     return (
         <div className="t-body takar">
+            <a className="t-lompat" href="#isi" onClick={(e) => (e.preventDefault(), fokuskan(utama.current))}>
+                Langsung ke isi
+            </a>
             <div className="t-app" data-kol={ringkas ? 'ikon' : undefined}>
                 {/* Desktop ≥ 1100: sidebar (lebar 228 atau ikon 60, lihat useSisi) + panel konten */}
                 <aside id="t-side" className="t-side" aria-label="Navigasi" ref={sisi}>
@@ -110,10 +116,10 @@ function Kerangka({ halaman, children }) {
                                 <Ikon nama={ringkas ? 'panel-left-open' : 'panel-left-close'} />
                             </button>
                         )}
-                        <button type="button" className="t-cari" onClick={() => setCariBuka(true)} aria-label="Cari toko, halaman, atau perintah">
+                        <button type="button" className="t-cari" onClick={() => setCariBuka(true)} aria-keyshortcuts="Control+K">
                             <Ikon nama="search" />
                             <span>Cari toko, produk, atau perintah</span>
-                            <kbd>Ctrl K</kbd>
+                            <kbd aria-hidden="true">Ctrl K</kbd>
                         </button>
                         <div className="r">
                             {aplikasi && (
@@ -141,49 +147,64 @@ function Kerangka({ halaman, children }) {
                         </div>
                     </header>
 
-                    <main>{children}</main>
+                    <main id="isi" ref={utama}>
+                        {children}
+                    </main>
                 </div>
             </div>
 
-            {/* Dock HP hanya 5 layar: Kiriman berikutnya ikut menyalakan tab Kiriman. */}
+            {/* Dock HP 6 layar, ikon dengan label: Kiriman berikutnya ikut menyalakan tab Kiriman. */}
             <nav className="t-bnav" aria-label="Menu utama HP">
-                {HALAMAN_HP.map((h) =>
-                    h.key === 'agen' ? (
-                        <NavItem
-                            key={h.key}
-                            h={h}
-                            aktif={h.key === (INDUK_HP[halaman] ?? halaman)}
-                            tuju={tuju}
-                            segera={segera}
-                            aria-label="Agen"
-                            data-tip="Agen"
-                        >
-                            <AgentMascot size={42} />
-                        </NavItem>
-                    ) : (
-                        <NavItem
-                            key={h.key}
-                            h={h}
-                            aktif={h.key === (INDUK_HP[halaman] ?? halaman)}
-                            tuju={tuju}
-                            segera={segera}
-                            aria-label={namaHalaman(h.key)}
-                            data-tip={namaHalaman(h.key)}
-                        >
-                            <Ikon nama={h.ikon} />
-                            {h.badge && badge[h.badge] > 0 && (
-                                <span className={`n ${h.merah ? 'w' : ''}`} aria-hidden="true">
-                                    {badge[h.badge]}
-                                </span>
-                            )}
-                        </NavItem>
-                    ),
-                )}
+                {HALAMAN_HP.map((h) => (
+                    <NavItem key={h.key} h={h} aktif={h.key === (INDUK_HP[halaman] ?? halaman)} tuju={tuju} segera={segera}>
+                        {h.key === 'agen' ? <AgentMascot size={24} /> : <Ikon nama={h.ikon} />}
+                        <span className="l">{typeof h.hp === 'string' ? h.hp : h.label}</span>
+                        {h.badge && badge[h.badge] > 0 && (
+                            <span className={`n ${h.merah ? 'w' : ''}`} aria-label={`${badge[h.badge]} perlu dilihat`}>
+                                {badge[h.badge]}
+                            </span>
+                        )}
+                    </NavItem>
+                ))}
             </nav>
 
             <CommandPalette buka={cariBuka} setBuka={setCariBuka} />
         </div>
     );
+}
+
+/** Fokus ke judul halaman (atau isinya) tanpa menggulir; tabIndex -1 tidak menambah perhentian Tab. */
+function fokuskan(utama) {
+    const tujuan = utama?.querySelector('h1') ?? utama;
+    if (!tujuan) return;
+    tujuan.tabIndex = -1;
+    tujuan.focus({ preventScroll: true });
+}
+
+/**
+ * Kerangka tidak dibangun ulang saat pindah halaman, jadi fokus tertinggal di menu dan pembaca layar tidak tahu
+ * halamannya berganti. Saringan dan kirim formulir tidak memindahkan fokus.
+ * Ganti bulan membangun ulang isi halaman, jadi fokus yang hilang dikembalikan ke bulan yang baru dipilih.
+ */
+function useFokusHalaman() {
+    const utama = useRef(null);
+    const { component, url } = usePage();
+    const sebelum = useRef({ component, url });
+    useEffect(() => {
+        const lama = sebelum.current;
+        sebelum.current = { component, url };
+        if (lama.component === component) {
+            if (lama.url !== url && document.activeElement === document.body) utama.current?.querySelector('.pp [aria-current]')?.focus({ preventScroll: true });
+            return;
+        }
+        const id = requestAnimationFrame(() => {
+            // Halaman yang menaruh fokusnya sendiri (kolom pertama, tugas yang dituju) atau lembar yang terbuka didahulukan.
+            if (utama.current?.contains(document.activeElement) || document.querySelector('[role=dialog]')) return;
+            fokuskan(utama.current);
+        });
+        return () => cancelAnimationFrame(id);
+    }, [component, url]);
+    return utama;
 }
 
 const KUNCI_SISI = 'takar:sidebar';
@@ -584,11 +605,10 @@ function MenuAkun({ lengkap = false }) {
     if (!p) return null;
     const demo = !!auth?.user?.is_demo;
 
-    // Di HP dock hanya memuat 5 layar; sisanya dibuka dari sini.
+    // Di HP dock memuat 6 layar; sisanya dibuka dari sini.
     const item = [
         ['store', 'Toko', 'toko.index'],
         ['package', 'Produk', 'produk.index'],
-        ['receipt-text', 'Tagihan', 'tagihan.index'],
         ['truck', 'Kiriman berikutnya', 'rekomendasi.index'],
         ['history', 'Riwayat', 'riwayat.index'],
         ['settings', 'Pengaturan', 'pengaturan.edit'],
@@ -598,7 +618,7 @@ function MenuAkun({ lengkap = false }) {
     return (
         <>
         <Menu>
-            <MenuButton className={`t-me ${lengkap ? 'lkp' : ''}`} aria-label={`Akun ${p.nama}`}>
+            <MenuButton className={`t-me ${lengkap ? 'lkp' : ''}`} aria-label={lengkap ? undefined : `Akun ${p.nama}`}>
                 <AvatarPemilik />
                 {lengkap && (
                     <>

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Carbon\CarbonImmutable;
+
 /**
  * Angka bersama untuk kerangka (badge, notifikasi, palet) dan Beranda, dihitung dari Gudang lewat Siklus.
  * Satu sumber supaya menyimpan laporan, menyetujui, atau menandai lunas langsung terlihat di semua layar.
@@ -56,6 +58,44 @@ final class Ringkasan
         return $hasil;
     }
 
+    /** Laporan sisa baru diminta mulai sekian hari sebelum akhir bulan. Sebelum itu boleh diisi, tapi belum jadi tugas. */
+    public const HARI_LAPOR = 7;
+
+    /**
+     * Kapan laporan sisa satu bulan diminta: bulan lalu selalu sudah waktunya, bulan berjalan mulai HARI_LAPOR hari sebelum akhir bulan.
+     *
+     * @return array{waktunya:bool,mulai:string} mulai = "24 Januari"
+     */
+    public function jadwalLapor(string $periode): array
+    {
+        $mulai = CarbonImmutable::parse($periode.'-01')->endOfMonth()->subDays(self::HARI_LAPOR);
+
+        return ['waktunya' => $this->gudang->hariIni() >= $mulai->toDateString(), 'mulai' => $mulai->day.' '.Siklus::namaBulan($periode)];
+    }
+
+    /**
+     * Tagihan yang sudah disetujui tapi belum dikirim, per bulan (bulan lama dulu). Bulan aktif berganti begitu semua
+     * tagihan diputuskan, jadi yang belum dikirim harus tetap terlihat walau bulannya sudah lewat.
+     *
+     * @return list<array{periode:string,bulan:string,jumlah:int,total:int}>
+     */
+    public function belumDikirim(): array
+    {
+        $hasil = [];
+        foreach ($this->gudang->semua()['tagihan'] as $t) {
+            if ($t['status'] !== 'approved') {
+                continue;
+            }
+            $p = $t['periode'];
+            $hasil[$p] ??= ['periode' => $p, 'bulan' => Siklus::namaBulan($p), 'jumlah' => 0, 'total' => 0];
+            $hasil[$p]['jumlah']++;
+            $hasil[$p]['total'] += $t['total'];
+        }
+        ksort($hasil);
+
+        return array_values($hasil);
+    }
+
     /** Kelompok umur piutang, dihitung dari tanggal jatuh tempo (bukan tanggal kirim). */
     public const UMUR = [
         'belum' => 'Belum jatuh tempo',
@@ -68,7 +108,7 @@ final class Ringkasan
      * Umur piutang semua bulan: tagihan yang sudah dikirim dan belum lunas (sama dengan "Belum dibayar" di Beranda).
      * Tagihan yang baru disetujui tapi belum dikirim belum punya jatuh tempo, jadi dihitung terpisah.
      *
-     * @return array{total:int,jumlah:int,kelompok:list<array{kunci:string,label:string,total:int,jumlah:int,toko:list<array>}>,belumDikirim:array{total:int,jumlah:int}}
+     * @return array{total:int,jumlah:int,kelompok:list<array{kunci:string,label:string,total:int,jumlah:int,toko:list<array>}>,belumDikirim:array{total:int,jumlah:int,bulan:list<array>}}
      */
     public function umurPiutang(): array
     {
@@ -85,13 +125,13 @@ final class Ringkasan
             $kelompok[$k]['jumlah']++;
             $kelompok[$k]['toko'][] = ['id' => $t['tokoId'], 'nama' => $t['toko'], 'periode' => $t['periode'], 'bulan' => Siklus::namaBulan($t['periode']), 'total' => $t['total'], 'telatHari' => $t['telatHari'], 'sisaHari' => $t['sisaHari']];
         }
-        $disetujui = array_filter($this->gudang->semua()['tagihan'], fn ($t) => $t['status'] === 'approved');
+        $disetujui = $this->belumDikirim();
 
         return [
             'total' => array_sum(array_column($terbuka, 'total')),
             'jumlah' => count($terbuka),
             'kelompok' => array_values(array_map(fn ($k, $v) => ['kunci' => $k, ...$v], array_keys($kelompok), $kelompok)),
-            'belumDikirim' => ['total' => array_sum(array_column($disetujui, 'total')), 'jumlah' => count($disetujui)],
+            'belumDikirim' => ['total' => array_sum(array_column($disetujui, 'total')), 'jumlah' => array_sum(array_column($disetujui, 'jumlah')), 'bulan' => $disetujui],
         ];
     }
 
@@ -160,7 +200,8 @@ final class Ringkasan
             }
         }
         $belum = array_keys(array_filter($toko, fn ($t) => in_array($t['status'], ['belum_lapor', 'data_kurang'], true)));
-        if ($belum) {
+        $waktunya = $this->jadwalLapor($this->periode())['waktunya'];
+        if ($belum && $waktunya) {
             $notif[] = ['id' => 'belum', 'judul' => count($belum).' toko belum lapor sisa '.$bulan, 'waktu' => implode(', ', array_map(fn ($id) => $d['toko'][$id]['nama'], $belum)), 'status' => 'belum_lapor', 'href' => route('laporan.index')];
         }
         // Siap tanpa tagihan = agen belum merekap bulan ini: belum ada yang bisa disetujui.
@@ -171,12 +212,17 @@ final class Ringkasan
         if ($draf) {
             $notif[] = ['id' => 'setuju', 'judul' => $draf.' tagihan '.$bulan.' menunggu persetujuan', 'waktu' => 'Dibuat agen', 'status' => 'siap', 'href' => route('persetujuan.index')];
         }
+        $kirim = $this->belumDikirim();
+        foreach ($kirim as $k) {
+            $notif[] = ['id' => 'kirim-'.$k['periode'], 'judul' => $k['jumlah'].' tagihan '.$k['bulan'].' belum dikirim', 'waktu' => Rupiah::tulis($k['total']).', sudah disetujui', 'status' => 'siap', 'href' => route('persetujuan.index', ['periode' => $k['periode']])];
+        }
         if ($telat) {
-            $notif[] = ['id' => 'telat', 'judul' => $telat[0]['toko'].' telat bayar', 'waktu' => 'Tagihan '.Siklus::namaBulan($telat[0]['periode']).', '.$telat[0]['telatHari'].' hari', 'status' => 'telat', 'href' => route('tagihan.index', ['periode' => $telat[0]['periode'], 'toko' => $telat[0]['tokoId']])];
+            $notif[] = ['id' => 'telat', 'judul' => count($telat) > 1 ? count($telat).' toko telat bayar' : $telat[0]['toko'].' telat bayar', 'waktu' => (count($telat) > 1 ? 'Terlama '.$telat[0]['toko'] : 'Tagihan '.Siklus::namaBulan($telat[0]['periode'])).', '.$telat[0]['telatHari'].' hari', 'status' => 'telat', 'href' => route('tagihan.index', ['periode' => $telat[0]['periode'], 'toko' => $telat[0]['tokoId']])];
         }
 
         return [
-            'badge' => ['laporan' => count($belum), 'persetujuan' => $draf, 'tagihan' => count($telat)],
+            // laporan = toko yang belum beres (sama dengan "n toko lagi" di Laporan sisa); kirim = disetujui tapi belum dikirim.
+            'badge' => ['laporan' => ($waktunya ? count($belum) : 0) + $hitung('janggal'), 'persetujuan' => $draf, 'kirim' => array_sum(array_column($kirim, 'jumlah')), 'tagihan' => count($telat)],
             'notifikasi' => $notif,
             'status' => array_map(fn ($t) => $t['status'], $toko),
         ];

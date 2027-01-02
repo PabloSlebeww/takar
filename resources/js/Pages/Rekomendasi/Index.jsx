@@ -242,7 +242,7 @@ function Usulan({ periode, produk, toko }) {
                     />
                 }
             >
-                Usulan jumlah titip {periode.tujuan} dari penjualan {periode.sumber}. {panggil} tetap yang memutuskan.
+                Usulan {periode.tujuan} dari penjualan {periode.sumber}
             </KepalaHalaman>
 
             <div className="grid rk">
@@ -309,14 +309,14 @@ function Usulan({ periode, produk, toko }) {
                                     <span className="tile"><Ikon nama="list-checks" /></span>
                                     <div>
                                         <h2>Perlu diubah</h2>
-                                        <small>{ganti.length} toko, perubahan terbesar lebih dulu. Hilangkan centang untuk memakai jumlah {periode.sumber}.</small>
+                                        <small>{ganti.length} toko. Tanpa centang, jumlahnya tetap seperti {periode.sumber}.</small>
                                     </div>
                                 </div>
                                 {punyaDraf.length > 0 && !dibuat && (
                                     <p className="rwait rk-draf">
                                         <Ikon nama="file-text" />
                                         <span>
-                                            {daftarNama(punyaDraf.map((r) => r.t.nama))} sudah punya draf kiriman {periode.tujuan}. Angka drafnya dipakai di sini dan ikut diperbarui saat {panggil} menjadikan draf.
+                                            {daftarNama(punyaDraf.map((r) => r.t.nama))} sudah punya draf. Drafnya ikut diperbarui.
                                         </span>
                                     </p>
                                 )}
@@ -327,14 +327,14 @@ function Usulan({ periode, produk, toko }) {
                                         ))}
                                     </div>
                                 ) : (
-                                    <p className="emp2">Semua toko laku seperti biasa. Tidak ada kiriman yang perlu diubah.</p>
+                                    <p className="emp2">Tidak ada kiriman yang perlu diubah.</p>
                                 )}
                                 {henti.length > 0 && (
                                     <>
                                         <div className="rsec">
                                             Disarankan berhenti titip<span>{henti.length}</span>
                                         </div>
-                                        <p className="rsub">Centang jika {panggil} setuju menghentikan titipan. Tanpa centang, kiriman {periode.tujuan} sama seperti {periode.sumber}.</p>
+                                        <p className="rsub">Centang kalau {panggil} setuju berhenti.</p>
                                         <div className="rg">
                                             {henti.map((r) => (
                                                 <BarisToko key={r.t.id} r={r} aktif={r.t.id === aktif?.t.id} onPilih={() => pilihToko(r.t.id)} onPakai={(v) => aturPakai(r.t.id, v)} sumber={periode.sumber} />
@@ -361,7 +361,7 @@ function Usulan({ periode, produk, toko }) {
                                     <p className="rwait">
                                         <Ikon nama="clock" />
                                         <span>
-                                            {daftarNama(tunggu.map((t) => t.nama))} belum bisa dihitung karena laporannya belum ada atau ditahan.{' '}
+                                            {daftarNama(tunggu.map((t) => t.nama))} belum bisa dihitung, laporannya belum beres.{' '}
                                             <Link href={route('laporan.index')} className="lnk">
                                                 Buka laporan sisa
                                             </Link>
@@ -375,7 +375,7 @@ function Usulan({ periode, produk, toko }) {
                                     <span className="tile"><Ikon nama="grid-3x3" /></span>
                                     <div>
                                         <h2>Laku per toko dan produk</h2>
-                                        <small>Warna = persen titipan yang terjual di {periode.sumber}. Pilih kotak untuk melihat usulannya.</small>
+                                        <small>Persen titipan yang terjual di {periode.sumber}</small>
                                     </div>
                                 </div>
                                 <div className="hm-g">
@@ -448,7 +448,7 @@ function Usulan({ periode, produk, toko }) {
                             <div className="swr">
                                 <div id={`swl${aktif.t.id}`}>
                                     <b>Pakai usulan agen</b>
-                                    <small>{aktif.on ? 'Jumlah di bawah masuk draf.' : `${periode.tujuan} dikirim sama seperti ${periode.sumber}.`}</small>
+                                    {!aktif.on && <small>{`Sama seperti ${periode.sumber}`}</small>}
                                 </div>
                                 <button type="button" className="sw" role="switch" aria-checked={aktif.on} aria-labelledby={`swl${aktif.t.id}`} onClick={() => aturPakai(aktif.t.id, !aktif.on)}>
                                     <i />
@@ -489,7 +489,7 @@ function Usulan({ periode, produk, toko }) {
                             )}
                         </>
                     ) : (
-                        <p className="emp2">Belum ada toko yang bisa dihitung. Usulan muncul setelah laporan sisa {periode.sumber} masuk.</p>
+                        <p className="emp2">Usulan muncul setelah laporan sisa {periode.sumber} masuk.</p>
                     )}
                 </aside>
 
@@ -515,7 +515,7 @@ function Usulan({ periode, produk, toko }) {
                                 </div>
                                 <span className="t">
                                     <b>Draf kiriman {periode.tujuan} dibuat</b>
-                                    {nIsi} toko · {qJ} pcs<span className="h-m">. Ubah lagi kapan saja sebelum dikirim.</span>
+                                    {nIsi} toko · {qJ} pcs
                                 </span>
                                 <Link className="btn w rk-lihat" href={route('kiriman.index')}>
                                     Lihat kiriman
@@ -589,9 +589,9 @@ function BarisToko({ r, aktif, onPilih, onPakai, sumber }) {
                 <small>{r.t.area}</small>
                 <div className="chs">
                     {r.stop ? (
-                        <span className="chg dn">
+                        <span className="chg dn alasan-henti">
                             <Ikon nama="octagon-x" />
-                            Berhenti titip · laku di bawah 30% tiga bulan
+                            Laku di bawah 30% tiga bulan
                         </span>
                     ) : beda.length ? (
                         <>

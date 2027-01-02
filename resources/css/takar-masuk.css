@@ -10,13 +10,13 @@
 
 .msk-a { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 16px; align-self: stretch; min-width: 0; }
 .msk-merk { display: flex; align-items: center; gap: 10px; }
-.msk-merk b { font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.02em; }
+.msk-merk b { font-size: 20px; line-height: 22px; font-weight: 600; letter-spacing: -.02em; }
 .msk-merk .t-logo { box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1px rgba(255,255,255,.08), 0 10px 24px -10px rgba(0,0,0,.6); }
 
 /* Panggung maskot. */
 .msk-pg { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; padding-top: 8px; }
 .msk-uc { position: relative; z-index: 2; align-self: center; translate: 96px 0; max-width: 300px; margin-bottom: 18px; padding: 12px 16px; border-radius: 18px 18px 18px 6px;
-    background: #fff; color: var(--ink); font-size: 14.5px; line-height: 20px; font-weight: 600; box-shadow: 0 18px 36px -16px rgba(0,0,0,.6); text-wrap: pretty;
+    background: #fff; color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 600; box-shadow: 0 18px 36px -16px rgba(0,0,0,.6); text-wrap: pretty;
     animation: msk-uc .4s cubic-bezier(.3,1.4,.5,1) both; transform-origin: 0 100%; }
 /* Ekor balon: tepi kiri lurus ke bawah, ujung membulat, lalu melengkung ke sisi bawah. z-index -1 = di belakang teks. */
 .msk-uc::after { content: ""; position: absolute; z-index: -1; left: 0; bottom: -12px; width: 30px; height: 30px;
@@ -38,7 +38,7 @@
 .msk-bot .bot[data-s=warn]::after { top: 5%; right: 5%; width: 10%; height: 10%; box-shadow: 0 0 0 calc(var(--bs) * .018) rgba(255,255,255,.9), 0 0 calc(var(--bs) * .08) rgba(229,72,77,.8); }
 .msk-bayang { width: 210px; height: 28px; margin-top: 22px; border-radius: 50%; background: radial-gradient(closest-side, rgba(61,103,240,.6), rgba(61,103,240,0)); animation: msk-bayang 5s ease-in-out infinite; }
 .msk-tk { display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; padding: 6px 12px 6px 10px; border-radius: 999px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1);
-    font-size: 12.5px; line-height: 16px; font-weight: 600; color: rgba(255,255,255,.72); font-variant-numeric: tabular-nums; }
+    font-size: 12px; line-height: 16px; font-weight: 600; color: rgba(255,255,255,.72); font-variant-numeric: tabular-nums; }
 .msk-tk i { position: relative; width: 64px; height: 6px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
 .msk-tk i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--isi) * 100%); border-radius: inherit; background: var(--acc-l); transition: width 1.1s var(--ease); }
 @keyframes msk-apung { 50% { transform: translateY(-14px); } }
@@ -67,7 +67,7 @@
 
 .msk-isi { max-width: 32rem; }
 .msk-isi h2 { font-size: 48px; line-height: 54px; font-weight: 600; letter-spacing: -.045em; text-wrap: balance; }
-.msk-isi p { margin-top: 12px; font-size: 15.5px; line-height: 24px; color: rgba(255,255,255,.62); max-width: 38ch; }
+.msk-isi p { margin-top: 12px; font-size: 16px; line-height: 24px; color: rgba(255,255,255,.62); max-width: 38ch; }
 .msk-utuh { white-space: nowrap; } /* baris kedua utuh: "Anda yang memutuskan." */
 @media (min-width: 900px) and (max-width: 1199.98px) { .msk-utuh { white-space: normal; } } /* kolom kiri sempit: jangan sampai menyentuh kartu */
 
@@ -75,7 +75,7 @@
 .msk-f { display: grid; place-items: center; min-width: 0; }
 .msk-k { width: 100%; padding: 32px; border-radius: 28px; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 40px 80px -30px rgba(0,0,0,.75); animation: msk-k .6s var(--ease) both; }
 @keyframes msk-k { from { opacity: 0; transform: translateY(14px); } }
-.msk-k h1 { font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.035em; }
+.msk-k h1 { font-size: 32px; line-height: 36px; font-weight: 600; letter-spacing: -.035em; }
 .msk-sub { margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--ink2); }
 .msk-st { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 10px 12px; border-radius: 12px; background: var(--acc-s); color: var(--acc-d); font-size: 13px; font-weight: 600; }
 .msk-st svg.lucide { width: 16px; height: 16px; flex: none; }
@@ -88,27 +88,27 @@
 .msk-mata svg.lucide { width: 17px; height: 17px; }
 .msk-mata:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
 
-.msk-ingat { position: relative; display: inline-flex; align-items: center; gap: 10px; width: max-content; font-size: 13.5px; font-weight: 500; color: var(--ink2); cursor: pointer; }
+.msk-ingat { position: relative; display: inline-flex; align-items: center; gap: 10px; width: max-content; font-size: 13px; font-weight: 500; color: var(--ink2); cursor: pointer; }
 .msk-ingat input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .msk-cb { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: #fff; box-shadow: inset 0 0 0 1.5px #C8CBD2; color: transparent; transition: background .12s, box-shadow .12s; }
 .msk-cb svg.lucide { width: 13px; height: 13px; stroke-width: 3; }
 .msk-ingat input:checked + .msk-cb { background: var(--ink); box-shadow: none; color: #fff; }
 .msk-ingat input:focus-visible + .msk-cb { outline: 2px solid var(--acc); outline-offset: 2px; }
-.msk-go { width: 100%; height: 50px; justify-content: center; margin-top: 4px; font-size: 15px; }
+.msk-go { width: 100%; height: 50px; justify-content: center; margin-top: 4px; font-size: 16px; }
 
 /* Akun demo: blok lekuk di bawah form. */
 .msk-demo { margin-top: 24px; padding: 16px; border-radius: 20px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); }
 .msk-dh { display: flex; gap: 12px; }
 .msk-di { width: 34px; height: 34px; border-radius: 11px; flex: none; display: grid; place-items: center; background: var(--acc-s); color: var(--acc-d); }
 .msk-di svg.lucide { width: 18px; height: 18px; }
-.msk-dh h2 { font-size: 14.5px; line-height: 20px; font-weight: 600; }
-.msk-dh p { margin-top: 2px; font-size: 12.5px; line-height: 18px; color: var(--ink2); }
+.msk-dh h2 { font-size: 14px; line-height: 20px; font-weight: 600; }
+.msk-dh p { margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--ink2); }
 .msk-dl { display: grid; gap: 6px; margin-top: 14px; }
 .msk-dl > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; padding: 6px 6px 6px 12px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
-.msk-dl dt { font-size: 12.5px; color: var(--ink3); font-weight: 500; }
+.msk-dl dt { font-size: 12px; color: var(--ink3); font-weight: 500; }
 .msk-dl dd { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .msk-dl code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--ink); }
-.msk-cp { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--ink2); flex: none; transition: background .12s, color .12s; }
+.msk-cp { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--ink2); flex: none; transition: background .12s, color .12s; }
 .msk-cp:hover { background: var(--sunk); color: var(--ink); }
 .msk-cp svg.lucide { width: 15px; height: 15px; }
 .msk-cp:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
@@ -120,7 +120,7 @@
     .msk-bot .bot { --bs: 196px !important; }
     .msk-bayang { width: 160px; margin-top: 14px; }
     .msk-uc { margin-bottom: 12px; translate: 80px 0; }
-    .msk-isi h2 { font-size: 38px; line-height: 44px; }
+    .msk-isi h2 { font-size: 40px; line-height: 44px; }
     .msk-isi p { display: none; }
     .msk-k { padding: 24px 28px; }
     .msk-form { margin-top: 18px; gap: 12px; }
@@ -143,7 +143,7 @@
     .msk-p { grid-template-columns: minmax(0, 1fr) minmax(360px, 400px); gap: 28px; padding: 28px 32px; }
     .msk-bot .bot { --bs: 200px !important; }
     .msk-uc { translate: 60px 0; max-width: 240px; }
-    .msk-isi h2 { font-size: 38px; line-height: 44px; }
+    .msk-isi h2 { font-size: 40px; line-height: 44px; }
 }
 /* Tablet dan HP: logo, maskot + ucapan, kalimat Takar, lalu kartu form. Paragrafnya hanya di layar lebar. */
 @media (max-width: 899.98px) {
@@ -162,18 +162,18 @@
     .msk-f { grid-area: f; }
     .msk-k { max-width: 480px; }
     .msk-isi { grid-area: isi; justify-self: center; max-width: 24rem; margin-bottom: 4px; text-align: center; }
-    .msk-isi h2 { font-size: 30px; line-height: 36px; letter-spacing: -.035em; }
+    .msk-isi h2 { font-size: 32px; line-height: 36px; letter-spacing: -.035em; }
     .msk-isi p { display: none; }
 }
 @media (max-width: 479.98px) {
     .msk { padding: 0; }
     .msk-p { min-height: 100dvh; border-radius: 0; padding: 20px 12px 28px; gap: 16px; }
     .msk-bot .bot { --bs: 88px !important; }
-    .msk-uc { width: 200px; max-width: 200px; min-height: 77px; font-size: 13.5px; line-height: 19px; padding: 10px 13px; } /* 77 = tiga baris, ucapan terpanjang */
+    .msk-uc { width: 200px; max-width: 200px; min-height: 77px; font-size: 13px; line-height: 19px; padding: 10px 13px; } /* 77 = tiga baris, ucapan terpanjang */
     .msk-k { padding: 22px 18px; border-radius: 24px; }
     .msk-k h1 { font-size: 26px; line-height: 32px; }
     .msk-isi { max-width: 18rem; }
-    .msk-isi h2 { font-size: 25px; line-height: 31px; letter-spacing: -.03em; }
+    .msk-isi h2 { font-size: 26px; line-height: 31px; letter-spacing: -.03em; }
     .msk-dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 6px 6px 12px; }
 }
 
@@ -181,10 +181,10 @@
 .msk-atau { display: flex; align-items: center; gap: 12px; margin: 20px 0 16px; color: var(--ink3); font-size: 12px; }
 .msk-atau::before, .msk-atau::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .msk-coba .btn { width: 100%; }
-.msk-coba p { font-size: 12.5px; color: var(--ink3); text-align: center; margin: 8px 0 0; }
+.msk-coba p { font-size: 12px; color: var(--ink3); text-align: center; margin: 8px 0 0; }
 .msk-coba .msk-gal { color: var(--warn-t); }
-.msk-daftar { text-align: center; font-size: 13.5px; color: var(--ink2); margin: 18px 0 0; }
+.msk-daftar { text-align: center; font-size: 14px; color: var(--ink2); margin: 18px 0 0; }
 
 /* Baris "Tetap masuk" dan "Lupa kata sandi?" */
 .msk-baris { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.msk-lupa { font-size: 13.5px; font-weight: 500; }
+.msk-lupa { font-size: 14px; font-weight: 500; }

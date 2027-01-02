@@ -6,7 +6,7 @@ import { Konfirmasi } from '@/Components/Takar/Lembar';
 import SuratJalan from '@/Components/Takar/SuratJalan';
 import { GagalSimpan, Kolom, PilihTanggal, PilihToko, Stepper } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Persiapan } from '@/Components/Takar/Halaman';
-import { ribuan, rupiah, tanggalPendek, usePanggil } from '@/lib/format';
+import { ribuan, rupiah, tanggalPendek } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
 
 /**
@@ -14,7 +14,6 @@ import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
  * surat jalan di kanan terisi saat angka berubah (total pcs, nilai setor). Satu tombol utama "Simpan kiriman".
  */
 export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAwal, awal }) {
-    const panggil = usePanggil();
     const { aplikasi } = usePage().props;
     const hariIni = aplikasi.hariIni.iso;
     const ubah = Boolean(kiriman);
@@ -84,7 +83,7 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
     return (
         <TakarLayout halaman="kiriman" judul={ubah ? 'Ubah draf kiriman' : 'Catat kiriman'}>
             <KepalaHalaman judul={ubah ? 'Ubah draf kiriman' : 'Catat kiriman'} atas={<KembaliKeKiriman />}>
-                {ubah ? `${kiriman.kode}. Draf bisa diubah sampai barangnya berangkat.` : `Isi jumlah tiap produk yang dibawa ke toko. Surat jalannya terisi sambil ${panggil} mengisi.`}
+                {ubah ? kiriman.kode : null}
             </KepalaHalaman>
 
             <form className="kf" onSubmit={simpan} noValidate>
@@ -96,7 +95,6 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
                             </span>
                             <div>
                                 <h2 id="kf-tujuan">Tujuan</h2>
-                                <small>Toko yang dititipi dan tanggal barang diantar</small>
                             </div>
                         </div>
                         <div className="f2 kf-t">
@@ -116,7 +114,7 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
                             </span>
                             <div>
                                 <h2 id="kf-isi">Isi kiriman</h2>
-                                <small>{pcs > 0 ? `${baris.length} produk, ${ribuan(pcs)} pcs` : 'Ketik jumlahnya, atau pakai tombol − +'}</small>
+                                {pcs > 0 && <small>{`${baris.length} produk, ${ribuan(pcs)} pcs`}</small>}
                             </div>
                             <div className="r">
                                 {lalu && !samaDenganLalu && (
@@ -174,7 +172,7 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
                             toko={tokoDipilih}
                             tanggal={d.tanggal}
                             baris={baris}
-                            kosong={`Jumlah produk yang ${panggil} isi muncul di sini.`}
+                            kosong={'Belum ada isi.'}
                         />
                     </div>
 
@@ -190,7 +188,6 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
                                     type="button"
                                     role="radio"
                                     aria-checked={d.status === v}
-                                    aria-selected={d.status === v}
                                     disabled={v === 'dikirim' && nanti}
                                     onClick={() => (form.setData('status', v), hapusGalat('status', 'tanggal'))}
                                 >
@@ -201,10 +198,10 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
                         </div>
                         <p className="fh">
                             {nanti
-                                ? `Tanggal kirim ${tanggalPendek(d.tanggal)} belum tiba, jadi disimpan sebagai draf.`
+                                ? `Tanggal kirimnya belum tiba, jadi disimpan sebagai draf.`
                                 : d.status === 'draf'
-                                  ? 'Draf bisa diubah lagi dan belum dihitung di tagihan.'
-                                  : 'Jumlah ini jadi dasar hitungan stok dan tagihan toko. Setelah disimpan tidak bisa diubah.'}
+                                  ? 'Masih bisa diubah, belum dihitung di tagihan.'
+                                  : 'Dihitung di stok dan tagihan. Setelah disimpan tidak bisa diubah.'}
                         </p>
                         {e.status && <p className="fe">{e.status}</p>}
                     </div>
@@ -227,7 +224,7 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
                 <div className="kf-dock">
                     <span className="t">
                         <b>{pcs > 0 ? `${ribuan(pcs)} pcs` : 'Belum ada isi'}</b>
-                        {pcs > 0 ? rupiah(nilai) : tokoDipilih?.nama ?? 'Pilih toko dan isi jumlah'}
+                        {pcs > 0 ? rupiah(nilai) : tokoDipilih?.nama ?? 'Pilih toko dulu'}
                     </span>
                     <button type="submit" className="btn acc" disabled={form.processing}>
                         {form.processing ? 'Menyimpan…' : 'Simpan kiriman'}

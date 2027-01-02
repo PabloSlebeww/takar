@@ -117,4 +117,53 @@ class OrientasiTest extends TestCase
         // Akun demo tidak pernah melewati orientasi.
         $this->actingAs(User::factory()->create(['is_demo' => true]))->get('/beranda')->assertOk();
     }
+
+    public function test_kembali_mengubah_data_yang_sama_bukan_menambah(): void
+    {
+        $u = $this->daftar();
+        $this->get(route('orientasi.index', ['langkah' => 'toko']))->assertInertia(fn ($p) => $p->where('langkah', 'usaha')->where('sebelumnya', null));
+        $this->post(route('orientasi.usaha'), ['usaha' => 'Kue Bu Rina', 'nama' => 'Rina Marlina', 'sapaan' => 'ibu', 'wa' => '0812 1111 2222']);
+        $produk = ['nama' => 'Keripik pedas', 'namaPendek' => 'Keripik', 'ikon' => 'flame', 'hargaSetor' => 8000, 'masaSimpanHari' => 45];
+        $this->post(route('orientasi.produk'), $produk);
+        $pid = Gudang::untuk($u)->produkPertama();
+
+        // Dari langkah toko kembali ke produk: isian lama muncul, disimpan dengan nama yang sama.
+        $this->get(route('orientasi.index', ['langkah' => 'produk']))
+            ->assertInertia(fn ($p) => $p->where('langkah', 'produk')->where('sebelumnya', 'usaha')->where('isian.produk.nama', 'Keripik pedas')->where('isian.produk.masaSimpanHari', 45));
+        $this->post(route('orientasi.produk'), ['hargaSetor' => 9000] + $produk)->assertSessionHasNoErrors()->assertRedirect(route('orientasi.index'));
+        $this->assertCount(1, Gudang::untuk($u)->semua()['produk']);
+        $this->assertSame(9000, Gudang::untuk($u)->cariProduk($pid)['hargaSetor']);
+
+        $toko = ['nama' => 'Warung Dago', 'area' => 'Dago', 'alamat' => 'Jl. Dago Barat No. 7', 'tipe' => 'warung', 'wa' => '0812 3333 4444', 'saldoAwal' => [$pid => 12]];
+        $this->post(route('orientasi.toko'), $toko);
+        $this->get(route('orientasi.index', ['langkah' => 'toko']))
+            ->assertInertia(fn ($p) => $p->where('isian.toko.nama', 'Warung Dago')->where("isian.toko.saldo.{$pid}", 12));
+        $this->post(route('orientasi.toko'), ['saldoAwal' => [$pid => 20]] + $toko)->assertSessionHasNoErrors()->assertRedirect(route('orientasi.index'));
+        $semua = array_values(Gudang::untuk($u)->semua()['toko']);
+        $this->assertCount(1, $semua);
+        $this->assertSame(20, $semua[0]['saldoAwal']['item'][$pid]);
+
+        // Dari Selesai mundur ke usaha: Lanjut maju satu per satu, tidak melompat ke akhir.
+        $this->post(route('orientasi.usaha'), ['usaha' => 'Kue Rina', 'nama' => 'Rina', 'sapaan' => 'ibu', 'wa' => '0812 1111 2222'])
+            ->assertRedirect(route('orientasi.index', ['langkah' => 'produk']));
+        $this->post(route('orientasi.produk'), $produk)->assertRedirect(route('orientasi.index', ['langkah' => 'toko']));
+        $this->langkah('selesai');
+        $this->post(route('orientasi.selesai'))->assertRedirect(route('dashboard'));
+    }
+
+    public function test_tab_lama_setelah_selesai_tidak_menimpa_data(): void
+    {
+        $u = $this->daftar();
+        $this->post(route('orientasi.usaha'), ['usaha' => 'Kue Bu Rina', 'nama' => 'Rina', 'sapaan' => 'ibu', 'wa' => '0812 1111 2222']);
+        $this->post(route('orientasi.produk'), ['nama' => 'Keripik pedas', 'namaPendek' => 'Keripik', 'ikon' => 'flame', 'hargaSetor' => 8000, 'masaSimpanHari' => 30]);
+        $this->post(route('orientasi.toko'), ['nama' => 'Warung Dago', 'area' => 'Dago', 'alamat' => 'Jl. Dago 7', 'tipe' => 'warung', 'wa' => '0812 3333 4444']);
+        $this->post(route('orientasi.selesai'));
+        $data = fn () => array_intersect_key(Gudang::untuk($u)->semua(), array_flip(['pengaturan', 'produk', 'toko']));
+        $sebelum = $data();
+
+        $this->post(route('orientasi.usaha'), ['usaha' => 'Lain', 'nama' => 'Lain', 'sapaan' => 'bapak', 'wa' => '0812 9999 9999'])->assertRedirect(route('dashboard'));
+        $this->post(route('orientasi.produk'), ['nama' => 'Lain', 'namaPendek' => 'Lain', 'ikon' => 'flame', 'hargaSetor' => 1000, 'masaSimpanHari' => 1])->assertRedirect(route('dashboard'));
+        $this->post(route('orientasi.toko'), ['nama' => 'Lain', 'area' => 'Lain', 'alamat' => 'Lain', 'tipe' => 'warung', 'wa' => '0812 9999 9999'])->assertRedirect(route('dashboard'));
+        $this->assertEquals($sebelum, $data());
+    }
 }

@@ -15,7 +15,7 @@ import { usePanggil } from '@/lib/format';
 export default function AkunEdit({ akun }) {
     return (
         <TakarLayout halaman="akun" judul="Akun">
-            <KepalaHalaman judul="Akun">Email dan kata sandi untuk masuk ke Takar.</KepalaHalaman>
+            <KepalaHalaman judul="Akun" />
             <div className="grid ak">
                 <div className="c7 ak-kiri">
                     <KartuEmail akun={akun} />
@@ -39,7 +39,7 @@ function KepalaKartu({ ikon, id, judul, children, bahaya = false }) {
             </span>
             <div>
                 <h2 id={id}>{judul}</h2>
-                <small>{children}</small>
+                {children && <small>{children}</small>}
             </div>
         </div>
     );
@@ -57,9 +57,7 @@ function KartuEmail({ akun }) {
     };
     return (
         <form className="card" aria-labelledby="ak-e" onSubmit={simpan} noValidate>
-            <KepalaKartu ikon="mail" id="ak-e" judul="Email">
-                Dipakai untuk masuk dan untuk tautan atur ulang kata sandi.
-            </KepalaKartu>
+            <KepalaKartu ikon="mail" id="ak-e" judul="Email" />
             <GagalSimpan jenis={gagal} onCobaLagi={simpan} />
             <Kolom
                 label="Alamat email"
@@ -83,7 +81,7 @@ function KartuEmail({ akun }) {
                 )}
             </Kolom>
             {!akun.demo && berubah && (
-                <Kolom label="Kata sandi sekarang" galat={form.errors.current_password} petunjuk="Untuk memastikan yang mengganti email adalah pemilik akun.">
+                <Kolom label="Kata sandi sekarang" galat={form.errors.current_password} >
                     {(a) => (
                         <MasukanSandi
                             {...a}
@@ -120,9 +118,7 @@ function KartuSandi() {
     const lengkap = form.data.current_password && form.data.password && form.data.password_confirmation;
     return (
         <form className="card" aria-labelledby="ak-s" onSubmit={simpan} noValidate>
-            <KepalaKartu ikon="key-round" id="ak-s" judul="Kata sandi">
-                Ganti bila kata sandi pernah dipakai di tempat lain atau diketahui orang.
-            </KepalaKartu>
+            <KepalaKartu ikon="key-round" id="ak-s" judul="Kata sandi" />
             <GagalSimpan jenis={gagal} onCobaLagi={simpan} />
             <Kolom label="Kata sandi sekarang" galat={form.errors.current_password}>
                 {(a) => (
@@ -163,8 +159,7 @@ function KartuDemo() {
     return (
         <section className="card" aria-labelledby="ak-d">
             <KepalaKartu ikon="sparkles" id="ak-d" judul="Akun demo">
-                Kata sandi akun demo dibuat acak dan tidak dipakai. Akun ini terhapus otomatis 7 hari setelah dibuat. Untuk mengembalikan data contoh, pilih
-                Mulai ulang data demo di menu akun.
+                Terhapus otomatis 7 hari setelah dibuat. Untuk mengembalikan data contoh, pilih Mulai ulang data demo di menu akun.
             </KepalaKartu>
         </section>
     );
@@ -175,7 +170,7 @@ function KartuHapus() {
     return (
         <section className="card" aria-labelledby="ak-h">
             <KepalaKartu ikon="trash-2" id="ak-h" judul="Hapus akun" bahaya>
-                Semua produk, toko, kiriman, laporan sisa, tagihan, foto nota, dan riwayat ikut terhapus. Tidak bisa dibatalkan.
+                Semua data usaha dan foto nota ikut terhapus. Tidak bisa dibatalkan.
             </KepalaKartu>
             <div className="ak-a">
                 <button type="button" className="btn w ak-hb" onClick={() => setBuka(true)}>

@@ -317,7 +317,7 @@ final class Siklus
                     [$n, $alasan, $arah] = match (true) {
                         $sepi => [0, 'Laku di bawah 30% tiga bulan berturut-turut', 'berhenti'],
                         $laku > 0.85 => [(int) ceil($dasar * 1.2), 'Laku '.self::persen($laku).', hampir habis. Tambah 20%'.$ket, 'naik'],
-                        $laku >= 0.4 => [$dasar, 'Laku '.self::persen($laku).($dariSaldo ? ', jumlah sama dengan titipan awal' : ', jumlah tetap'), 'tetap'],
+                        $laku >= 0.4 => [$dasar, 'Laku '.self::persen($laku).($dariSaldo ? ', sama dengan titipan awal' : ', tetap'), 'tetap'],
                         default => [(int) floor($dasar * 0.8), 'Laku '.self::persen($laku).', banyak sisa. Kurangi 20%'.$ket, 'turun'],
                     };
                     if ($n === 0 && ! $sepi && $b['sisa'] === 0) {

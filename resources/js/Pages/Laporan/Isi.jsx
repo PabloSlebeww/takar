@@ -123,7 +123,7 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
                     <span className="tile"><Ikon nama="clipboard-list" /></span>
                     <div>
                         <h2 id="lk-j">Sisa dan retur per produk</h2>
-                        <small>Stok = sisa {periode.lalu} + kiriman {periode.bulan}. Retur = barang ditarik (rusak atau kedaluwarsa).</small>
+                        <small>Retur = barang rusak atau kedaluwarsa</small>
                     </div>
                 </div>
                 <div className="lk-tbl" role="table" aria-label="Isian laporan sisa">
@@ -182,10 +182,10 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
                         <>
                             <p className="lk-note" role="status">
                                 {!lengkap
-                                    ? `${belum} produk belum diisi. Ketik 0 atau tekan Habis untuk yang terjual semua.`
+                                    ? `${belum} produk belum diisi. Tekan Habis kalau terjual semua.`
                                     : hasil.janggal
-                                      ? 'Ada sisa + retur yang lebih dari stok. Boleh disimpan, tapi tagihannya ditahan sampai dicek.'
-                                      : 'Semua produk terisi. Periksa sekali lagi, lalu konfirmasi.'}
+                                      ? 'Sisa + retur lebih dari stok. Tagihannya ditahan sampai dicek.'
+                                      : 'Semua produk terisi.'}
                             </p>
                             <button type="submit" className="btn ink lk-go" disabled={!lengkap || form.processing}>
                                 <Ikon nama="check" />
@@ -221,7 +221,6 @@ function Manual({ toko, periode, baris, laporan, berikut, hanyaBaca = false }) {
 
 /** Unggah foto nota atau rak: seret ke area, atau pilih/ambil foto. JPG/PNG maks 5 MB. */
 function Unggah({ toko, periode }) {
-    const panggil = usePanggil();
     const masuk = useRef(null);
     const [berkas, setBerkas] = useState(null);
     const [pratinjau, setPratinjau] = useState(null);
@@ -258,7 +257,6 @@ function Unggah({ toko, periode }) {
                 <span className="tile"><Ikon nama="camera" /></span>
                 <div>
                     <h2 id="lk-u">Foto nota atau rak {toko.nama}</h2>
-                    <small>Foto nota dari toko, atau foto raknya langsung.</small>
                 </div>
             </div>
             <div className="lk-upg">
@@ -297,7 +295,7 @@ function Unggah({ toko, periode }) {
                     <button type="button" className="lk-dz" onClick={() => masuk.current?.click()}>
                         <span className="kos-i"><Ikon nama="image-up" /></span>
                         <b>Seret foto ke sini, atau pilih dari galeri</b>
-                        <small>Di HP, kamera langsung terbuka. JPG atau PNG, maksimal 5 MB.</small>
+                        <small>JPG atau PNG, maksimal 5 MB</small>
                         <span className="btn w sm" aria-hidden="true"><Ikon nama="upload" />Pilih foto</span>
                     </button>
                 )}
@@ -308,15 +306,15 @@ function Unggah({ toko, periode }) {
                 <ul>
                     <li>
                         <Ikon nama="image" />
-                        <span><b>Semua baris masuk bingkai.</b> Nama produk dan angka sisanya terlihat dalam satu foto.</span>
+                        <span><b>Semua baris masuk bingkai</b></span>
                     </li>
                     <li>
                         <Ikon nama="zoom-in" />
-                        <span><b>Tegak dan tidak buram.</b> Foto di tempat terang, tahan HP sebentar sebelum memotret.</span>
+                        <span><b>Tegak, terang, dan tidak buram</b></span>
                     </li>
                     <li>
                         <Ikon nama="scan-text" />
-                        <span><b>{panggil} tetap memeriksa.</b> Angka yang ragu ditandai, dan semuanya bisa diubah sebelum disimpan.</span>
+                        <span><b>Angkanya bisa diubah sebelum disimpan</b></span>
                     </li>
                 </ul>
             </aside>

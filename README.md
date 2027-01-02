@@ -72,7 +72,8 @@ Ringkasan bulan yang sedang ditagih: nilai yang siap ditagih, untung kotor, bara
 |---|---|
 | **Rekap dan tagih** | Menyuruh agen merekap semua toko dan membuat draf tagihan. |
 | **Isi laporan sisa** | Membuka halaman Laporan sisa. |
-| **Belum lapor / Janggal / Telat bayar** | Menyaring kartu Perlu tindakan. |
+| **Kirim tagihan / Catat kiriman** | Menggantikan **Rekap dan tagih** saat langkah berikutnya adalah mengirim tagihan yang sudah disetujui atau mencatat kiriman. |
+| **Belum dikirim / Belum lapor / Janggal / Telat bayar** | Menyaring kartu Perlu tindakan. |
 | Panah di tiap kartu | Membuka tempat masalah itu dibereskan. |
 | **Buka persetujuan** | Membuka draf yang sudah disiapkan agen. |
 | **Perintah baru** | Membuka halaman Agen untuk menulis perintah lain. |
@@ -95,7 +96,7 @@ Papan ini menunjukkan toko yang sudah beres, perlu dicek, dan belum lapor. Tabel
 
 ![Mengisi laporan sisa satu toko](docs/gambar/isi-laporan.png)
 
-Saat mengisi, stok tiap produk sudah terhitung dan jumlah terjual muncul sendiri. **Habis** berarti sisanya 0. **Konfirmasi laporan** baru aktif setelah semua produk terisi. Laporan yang janggal tetap bisa disimpan, tetapi tagihannya ditahan. Setelah tagihan disetujui, laporannya terkunci.
+Saat mengisi, stok tiap produk sudah terhitung dan jumlah terjual muncul sendiri. **Habis** berarti sisanya 0. **Konfirmasi laporan** baru aktif setelah semua produk terisi. Laporan yang janggal tetap bisa disimpan, tetapi tagihannya ditahan. Setelah tagihan disetujui, laporannya terkunci. Kuncinya terbuka lagi kalau persetujuannya dibatalkan.
 
 Pilihan **Dari foto** menerima JPG atau PNG sampai 5 MB; di HP kamera langsung terbuka. AI menyalin angka di nota, lalu pemilik mencocokkannya dengan foto. Angka yang kurang jelas ditandai, produk yang tidak dikenali dipilih sendiri, dan semuanya bisa diubah sebelum **Simpan laporan**. Kalau fotonya gagal dibaca, ada **Baca ulang** dan **Isi manual**.
 
@@ -131,6 +132,7 @@ Antrean draf ada di kiri. Nota dan pratinjau pesan WhatsApp untuk toko yang dipi
 | Tanda silang | Menolak tagihan dengan alasan. Draf dibuat ulang setelah laporannya diperbaiki. |
 | **Setujui 12 tagihan** | Menyetujui semua yang dicentang. Angkanya mengikuti pilihan. |
 | **Kirim lewat WA** | Membuka WhatsApp dengan pesan yang sudah terisi. Muncul setelah tagihan disetujui. |
+| **Batal setuju** | Mengembalikan tagihan yang sudah disetujui menjadi draf. Hanya bisa selama belum ditandai terkirim. |
 | Ikon printer | Mencetak nota. |
 
 Pesan tetap dikirim oleh pemilik dari WhatsApp. Sesudahnya Takar bertanya apakah pesannya sudah terkirim. Kalau **Sudah terkirim** ditekan, jatuh tempo mulai dihitung hari itu; kalau **Belum**, tagihannya tetap berstatus disetujui.

@@ -93,6 +93,7 @@ Route::middleware(['auth', PerluOrientasi::class, 'verified'])->group(function (
         Route::get('/', 'index')->name('index');
         Route::post('/setujui', 'setujui')->name('setujui');
         Route::post('/{toko}/tolak', 'tolak')->whereNumber('toko')->name('tolak');
+        Route::post('/{toko}/batal', 'batal')->whereNumber('toko')->name('batal');
     });
 
     Route::controller(TagihanController::class)->prefix('tagihan')->name('tagihan.')->group(function () {

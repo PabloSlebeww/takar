@@ -223,7 +223,6 @@ export function Persiapan({ siap }) {
             <div className="ch">
                 <div>
                     <h2>Sebelum mencatat kiriman</h2>
-                    <small>Kiriman butuh toko tujuan dan produk yang dibawa.</small>
                 </div>
             </div>
             <ol className="prep-l">

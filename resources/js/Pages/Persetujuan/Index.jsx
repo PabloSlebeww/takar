@@ -23,7 +23,7 @@ const ALASAN = [
  * Persetujuan ("meja nota"). Kiri: antrean dengan kotak centang. Kanan: nota bertumpuk dengan stempel.
  * Aksi utama: dock "Setujui n tagihan". Menyetujui dari nota: stempel jatuh, kertas bergeser, nota berikutnya maju.
  */
-export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perintah, awal, pilihPeriode }) {
+export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perintah, awal, pilihPeriode, belumDikirimLain = [] }) {
     const kp = useKueriPeriode();
     const panggil = usePanggil();
     const siapIds = toko.filter((t) => t.status === 'siap' && t.tagihan).map((t) => t.id);
@@ -37,6 +37,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
     const [stempelJatuh, setStempelJatuh] = useState(false);
     const [flash, setFlash] = useState('');
     const [tolak, setTolak] = useState(null);
+    const [batal, setBatal] = useState(null);
     const [cetak, portalCetak] = useCetakNota();
     const nota = useRef(null);
     const ftimer = useRef(0);
@@ -57,7 +58,10 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
     const pilihSiap = siapIds.filter((id) => dipilih.has(id));
     const totalPilih = toko.filter((t) => pilihSiap.includes(t.id)).reduce((a, t) => a + t.tagihan.total, 0);
     const diputuskan = hitung((t) => ['ok', 'kirim', 'lunas', 'tolak'].includes(t.status));
-    const dockPunyaUtama = siapIds.length > 0;
+    // Sudah disetujui, pesannya belum dikirim. Yang dikirim berikutnya: toko yang sedang dibuka, atau yang pertama di daftar.
+    const belumKirim = toko.filter((t) => t.status === 'ok');
+    const kirimNanti = belumKirim.find((t) => t.id === sel) ?? belumKirim[0];
+    const dockPunyaUtama = siapIds.length > 0 || belumKirim.length > 0;
     const berikutnya = (id) => {
         const s = siapIds.filter((k) => k !== id);
         const i = toko.findIndex((t) => t.id === id);
@@ -86,7 +90,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
             kirim().then(() => {
                 setSibuk(false);
                 if (dariNota && nx != null) setSel(nx);
-                if (dariNota) kabar(nx != null ? `${satu.nama} disetujui. Ini tagihan berikutnya.` : `${satu.nama} disetujui. Semua tagihan sudah diputuskan.`);
+                if (dariNota) kabar(nx != null ? `${satu.nama} disetujui. Ini tagihan berikutnya.` : `${satu.nama} disetujui. Semua sudah diputuskan, tinggal dikirim.`);
                 fokusNanti();
             });
             return;
@@ -107,7 +111,7 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                 setTimeout(() => setGeser(''), 360);
             } else setGeser('');
             setSibuk(false);
-            kabar(nx != null ? `${satu.nama} disetujui. Ini tagihan berikutnya.` : `${satu.nama} disetujui. Semua tagihan sudah diputuskan.`);
+            kabar(nx != null ? `${satu.nama} disetujui. Ini tagihan berikutnya.` : `${satu.nama} disetujui. Semua sudah diputuskan, tinggal dikirim.`);
             fokusNanti();
         });
     };
@@ -140,21 +144,39 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
     const campur = pilihSiap.length > 0 && !semua;
 
     if (!adaDraf) {
+        // Tombol utama = langkah yang bisa dikerjakan sekarang: catat kiriman, isi laporan, atau minta agen merekap.
+        const adaSiap = toko.some((t) => t.status === 'siap');
         return (
             <TakarLayout halaman="persetujuan" judul="Persetujuan">
-                <KepalaHalaman judul="Persetujuan tagihan" atas={<PilihPeriode pilih={pilihPeriode} nama="persetujuan.index" />}>Tidak ada tagihan yang terkirim sebelum {panggil} menyetujuinya.</KepalaHalaman>
+                <KepalaHalaman judul="Persetujuan tagihan" atas={<PilihPeriode pilih={pilihPeriode} nama="persetujuan.index" />}>{periode.nama}</KepalaHalaman>
                 <div className="card ps-kos">
+                    <BelumDikirimLain daftar={belumDikirimLain} />
                     <AgentMascot size={58} state="idle" />
                     <b>Belum ada draf tagihan {periode.bulan}</b>
-                    <p>Agen membuat draf dari laporan sisa yang sudah masuk. Setelah itu tagihannya muncul di sini untuk {panggil} periksa.</p>
+                    <p>
+                        {toko.length === 0
+                            ? `Belum ada kiriman ${periode.bulan}. Catat kirimannya dulu.`
+                            : adaSiap
+                              ? `Agen membuat drafnya dari laporan yang sudah masuk, lalu ${panggil} periksa di sini.`
+                              : 'Belum ada laporan sisa yang bisa direkap. Setelah laporannya masuk, agen bisa membuat draf tagihannya.'}
+                    </p>
                     <div className="kos-a">
-                        <button type="button" className="btn ink" onClick={() => router.post(route('agen.store'), { instruksi: perintah })}>
-                            <Ikon nama="play" />
-                            {perintah}
-                        </button>
-                        <Link href={route('laporan.index')} className="btn w">
-                            Cek laporan sisa
-                        </Link>
+                        {adaSiap && (
+                            <button type="button" className="btn ink" onClick={() => router.post(route('agen.store'), { instruksi: perintah })}>
+                                <Ikon nama="play" />
+                                Rekap dan tagih
+                            </button>
+                        )}
+                        {toko.length === 0 ? (
+                            <Link href={route('kiriman.create')} className="btn ink">
+                                <Ikon nama="motorbike" />
+                                Catat kiriman
+                            </Link>
+                        ) : (
+                            <Link href={route('laporan.index', kp)} className={`btn ${adaSiap ? 'w' : 'ink'}`}>
+                                Cek laporan sisa
+                            </Link>
+                        )}
                     </div>
                 </div>
             </TakarLayout>
@@ -245,8 +267,10 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                         />
                     }
                 >
-                    Tidak ada tagihan yang terkirim sebelum {panggil} menyetujuinya. Tagihan {periode.nama}.
+                    {periode.nama}. Tidak ada yang terkirim sebelum {panggil} setuju.
                 </KepalaHalaman>
+
+                <BelumDikirimLain daftar={belumDikirimLain} />
 
                 <div className="grid ps">
                     <section className="card c5 qcard" aria-label="Antrean tagihan">
@@ -324,6 +348,12 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                                     </>
                                 )}
                                 {x.status === 'ok' && (
+                                    <button type="button" className="btn gh" onClick={() => setBatal(x)}>
+                                        <Ikon nama="undo-2" />
+                                        Batal setuju
+                                    </button>
+                                )}
+                                {x.status === 'ok' && (
                                     <a className={`btn ${dockPunyaUtama ? 'w' : 'acc'} grow`} data-wa href={x.waKirim} target="_blank" rel="noopener noreferrer" onClick={() => tandaiTerkirim(x)}>
                                         <Ikon nama="message-circle" />
                                         Kirim lewat WA
@@ -366,10 +396,10 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                                 )}
                             </div>
                         )}
-                        {x?.status === 'tolak' && <p className="rnote">Alasan: {x.tagihan.alasanTolak || '-'}. Draf dibuat ulang setelah laporannya diperbaiki.</p>}
+                        {x?.status === 'tolak' && <p className="rnote">Alasan: {x.tagihan.alasanTolak || '-'}. Perbaiki laporannya untuk membuat draf baru.</p>}
                         {x?.status === 'kirim' && (
                             <p className="rnote">
-                                Pesan WA sudah dibuka. Tagihan menunggu dibayar, pantau di{' '}
+                                Menunggu dibayar, pantau di{' '}
                                 <Link href={route('tagihan.index', { periode: periode.kode, toko: x.id })} className="lnk">
                                     Tagihan
                                 </Link>
@@ -396,12 +426,29 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                     ) : (
                         <>
                             <span className="t">
-                                <b>Semua diputuskan</b>
-                                Kirim lewat WA dari daftar
+                                <b>{belumKirim.length ? `${belumKirim.length} tagihan belum dikirim` : 'Semua sudah diputuskan'}</b>
+                                {belumKirim.length ? `Berikutnya ${kirimNanti.nama}` : 'Tidak ada yang perlu dikirim'}
                             </span>
-                            <Link className="btn w" href={route('dashboard')}>
-                                Ke Beranda
-                            </Link>
+                            {kirimNanti ? (
+                                <a
+                                    className="btn acc lg"
+                                    href={kirimNanti.waKirim}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Kirim tagihan ${kirimNanti.nama} lewat WA`}
+                                    onClick={() => {
+                                        setSel(kirimNanti.id);
+                                        tandaiTerkirim(kirimNanti);
+                                    }}
+                                >
+                                    <Ikon nama="message-circle" />
+                                    <span>Kirim<span className="h-m"> lewat WA</span></span>
+                                </a>
+                            ) : (
+                                <Link className="btn w" href={route('dashboard')}>
+                                    Ke Beranda
+                                </Link>
+                            )}
                         </>
                     )}
                 </div>
@@ -413,10 +460,71 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                 kabar(`${t.nama} ditolak, tercatat di riwayat.${sel === t.id && nx != null ? ' Ini tagihan berikutnya.' : ''}`);
                 fokusNanti();
             }} />
-            <KonfirmasiTerkirim t={terkirim} onTutup={() => setTerkirim(null)} />
+            <KonfirmasiBatal t={batal} onTutup={() => setBatal(null)} onSelesai={(t) => kabar(`Persetujuan ${t.nama} dibatalkan. Tagihannya kembali jadi draf.`)} />
+            <KonfirmasiTerkirim
+                t={terkirim}
+                onTutup={() => setTerkirim(null)}
+                onSelesai={(t) => {
+                    const nx = siapIds.length ? null : belumKirim.find((k) => k.id !== t.id);
+                    if (nx) setSel(nx.id);
+                    kabar(`${t.nama} ditandai terkirim.${nx ? ` Berikutnya ${nx.nama}.` : ''}`);
+                }}
+            />
             {portalCetak}
         </TakarLayout>
     );
+}
+
+/** Batal setuju hanya untuk yang belum terkirim. Pesan WA mungkin sudah sempat dibuka, jadi akibat ke tautan notanya disebut. */
+function KonfirmasiBatal({ t, onTutup, onSelesai }) {
+    const kp = useKueriPeriode();
+    const [sibuk, setSibuk] = useState(false);
+    // Simpan isi terakhir supaya dialog tidak kosong selama animasi menutup.
+    const [isi, setIsi] = useState(t);
+    if (t && t !== isi) setIsi(t);
+    return (
+        <Konfirmasi
+            buka={!!t}
+            onTutup={onTutup}
+            ikon="undo-2"
+            judul={`Batalkan persetujuan ${isi?.nama ?? ''}?`}
+            batal="Tetap disetujui"
+            aksi="Batal setuju"
+            sibuk={sibuk}
+            onAksi={() =>
+                router.post(route('persetujuan.batal', { toko: t.id, ...kp }), {}, {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onStart: () => setSibuk(true),
+                    onSuccess: () => onSelesai(t),
+                    onFinish: () => {
+                        setSibuk(false);
+                        onTutup();
+                    },
+                })
+            }
+        >
+            <p>Tagihannya kembali jadi draf dan laporannya bisa diperbaiki. Kalau pesannya sudah terlanjur dikirim, tautan nota di pesan itu tidak bisa dibuka sampai tagihannya disetujui lagi.</p>
+        </Konfirmasi>
+    );
+}
+
+/** Tagihan bulan lain yang sudah disetujui tapi belum dikirim: tetap terlihat walau bulan aktif sudah berganti. */
+function BelumDikirimLain({ daftar }) {
+    return daftar.map((k) => (
+        <div key={k.periode} className="ps-kirim" role="status">
+            <Ikon nama="send" />
+            <p>
+                <b>
+                    {k.jumlah} tagihan {k.bulan} belum dikirim
+                </b>
+                {rupiah(k.total)}, sudah disetujui.
+            </p>
+            <Link href={route('persetujuan.index', { periode: k.periode })} className="btn ink sm">
+                Buka {k.bulan}
+            </Link>
+        </div>
+    ));
 }
 
 function Centang() {
@@ -549,7 +657,7 @@ function PratinjauWa({ x }) {
                 ) : (
                     <>
                         {awal && <p>{awal}</p>}
-                        <button type="button" className="psw-l" onClick={sorotNota} aria-label={`Tautan nota ${x.tagihan.kode}, ${n} produk. Sorot notanya`}>
+                        <button type="button" className="psw-l" onClick={sorotNota}>
                             <span className="psw-li" aria-hidden="true">
                                 <Ikon nama="file-text" />
                             </span>
@@ -571,7 +679,7 @@ function PratinjauWa({ x }) {
             <div className="psw-f">
                 <small>{status}</small>
                 <button type="button" className="lnk" aria-expanded={penuh} onClick={() => setPenuh(!penuh)}>
-                    {penuh ? 'Ringkas' : 'Lihat pesan lengkap'}
+                    {penuh ? 'Ringkas' : 'Lihat lengkap'}
                 </button>
                 <Link className="lnk" href={`${route('pengaturan.edit')}#pg-p`}>
                     Ubah templat

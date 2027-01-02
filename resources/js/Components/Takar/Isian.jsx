@@ -68,7 +68,7 @@ export function KolomLokasi({ value, onChange, galat }) {
                         </a>
                     </span>
                 ) : (
-                    'Di Google Maps, buka tokonya, ketuk Bagikan, salin tautannya, lalu tempel di sini.'
+                    'Di Google Maps: Bagikan, salin tautan, tempel di sini.'
                 )
             }
         >

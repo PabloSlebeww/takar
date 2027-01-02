@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Ikon from '@/Components/Takar/Ikon';
 import HapusAkun from '@/Components/Takar/HapusAkun';
@@ -15,11 +15,18 @@ const LANGKAH = [
 ];
 
 /**
+ * Isian yang belum disimpan saat menekan Kembali. Disimpan selama tab terbuka saja, supaya maju lagi tidak mengetik ulang.
+ * Dipisah per akun: keluar lalu masuk dengan akun lain di tab yang sama tidak membawa isian orang sebelumnya.
+ */
+const simpanan = {};
+const useDraf = () => (simpanan[usePage().props.auth.user.id] ??= {});
+
+/**
  * Orientasi akun baru (/mulai): satu kolom, satu kartu per langkah. Langkah aktif dihitung server dari data yang
  * sudah ada, jadi halaman ini bisa ditinggal dan dilanjutkan kapan saja. Tanpa sidebar: halaman lain baru terbuka
  * setelah selesai.
  */
-export default function Orientasi({ langkah, pengaturan, produk, toko, ikonPilihan, tipeToko, bulan }) {
+export default function Orientasi({ langkah, sebelumnya, isian, pengaturan, produk, toko, ikonPilihan, tipeToko, bulan }) {
     const ke = LANGKAH.findIndex(([k]) => k === langkah);
     const [hapus, setHapus] = useState(false);
 
@@ -53,11 +60,20 @@ export default function Orientasi({ langkah, pengaturan, produk, toko, ikonPilih
                 </ol>
 
                 {langkah === 'usaha' && <Usaha pengaturan={pengaturan} />}
-                {langkah === 'produk' && <Produk ikonPilihan={ikonPilihan} />}
-                {langkah === 'toko' && <Toko produk={produk} tipeToko={tipeToko} bulan={bulan} />}
-                {langkah === 'selesai' && <Selesai pengaturan={pengaturan} produk={produk} toko={toko} />}
+                {langkah === 'produk' && <Produk ikonPilihan={ikonPilihan} isi={isian.produk} sebelumnya={sebelumnya} />}
+                {langkah === 'toko' && <Toko produk={produk} tipeToko={tipeToko} bulan={bulan} isi={isian.toko} sebelumnya={sebelumnya} />}
+                {langkah === 'selesai' && <Selesai pengaturan={pengaturan} produk={produk} toko={toko} sebelumnya={sebelumnya} />}
             </div>
         </main>
+    );
+}
+
+function Kembali({ ke, onSimpan }) {
+    return (
+        <Link href={route('orientasi.index', { langkah: ke })} className="btn w lg" onClick={onSimpan}>
+            <Ikon nama="arrow-left" />
+            Kembali
+        </Link>
     );
 }
 
@@ -116,7 +132,7 @@ function Usaha({ pengaturan }) {
                 <span>Takar menyapa Anda dengan</span>
                 <Segmented label="Sapaan" value={d.sapaan} onChange={(v) => form.setData('sapaan', v)} options={PILIHAN_SAPAAN} />
             </div>
-            <Kolom label="WhatsApp pemilik" galat={e.wa} petunjuk="Toko yang membalas pesan tagihan akan menghubungi nomor ini.">
+            <Kolom label="WhatsApp pemilik" galat={e.wa} petunjuk="Nomor yang dihubungi toko.">
                 {(a) => (
                     <Masukan
                         {...a}
@@ -133,12 +149,15 @@ function Usaha({ pengaturan }) {
     );
 }
 
-function Produk({ ikonPilihan }) {
-    const form = useForm({ nama: '', namaPendek: '', ikon: 'package', hargaSetor: '', hargaModal: '', masaSimpanHari: 30 });
+function Produk({ ikonPilihan, isi, sebelumnya }) {
+    const draf = useDraf();
+    const form = useForm(
+        draf.produk ?? { nama: '', namaPendek: '', ikon: 'package', hargaSetor: '', masaSimpanHari: 30, ...isi, hargaModal: isi?.hargaModal ?? '' },
+    );
     const { data: d, errors: e } = form;
     const simpan = () => {
         form.transform((x) => ({ ...x, namaPendek: x.nama.trim().slice(0, 14) }));
-        form.post(route('orientasi.produk'));
+        form.post(route('orientasi.produk'), { onSuccess: () => delete draf.produk });
     };
 
     return (
@@ -148,6 +167,7 @@ function Produk({ ikonPilihan }) {
             tombol="Lanjut"
             proses={form.processing}
             onSubmit={simpan}
+            sisi={<Kembali ke={sebelumnya} onSimpan={() => (draf.produk = d)} />}
         >
             <Kolom label="Nama produk" galat={e.nama || e.namaPendek}>
                 {(a) => (
@@ -191,8 +211,20 @@ function Produk({ ikonPilihan }) {
     );
 }
 
-function Toko({ produk, tipeToko, bulan }) {
-    const form = useForm({ nama: '', tipe: 'warung', area: '', alamat: '', wa: '', lokasi: '', saldoAwal: {} });
+function Toko({ produk, tipeToko, bulan, isi, sebelumnya }) {
+    const draf = useDraf();
+    const form = useForm(
+        draf.toko ?? {
+            nama: isi?.nama ?? '',
+            namaPemilik: isi?.namaPemilik ?? '',
+            tipe: isi?.tipe ?? 'warung',
+            area: isi?.area ?? '',
+            alamat: isi?.alamat ?? '',
+            wa: isi?.wa ?? '',
+            lokasi: isi?.lat != null ? `${isi.lat}, ${isi.lng}` : (isi?.tautanMaps ?? ''),
+            saldoAwal: isi?.saldo ?? {},
+        },
+    );
     const { data: d, errors: e } = form;
     const [, m] = bulan.split('-').map(Number);
     const lewati = d.saldoAwal === null;
@@ -210,8 +242,9 @@ function Toko({ produk, tipeToko, bulan }) {
                     return;
                 }
                 form.transform(({ lokasi, ...x }) => ({ ...x, ...titik, saldoAwal: x.saldoAwal ?? {} }));
-                form.post(route('orientasi.toko'));
+                form.post(route('orientasi.toko'), { onSuccess: () => delete draf.toko });
             }}
+            sisi={<Kembali ke={sebelumnya} onSimpan={() => (draf.toko = d)} />}
         >
             <Kolom label="Nama toko" galat={e.nama}>
                 {(a) => (
@@ -260,7 +293,7 @@ function Toko({ produk, tipeToko, bulan }) {
                 </Kolom>
             </div>
 
-            <Kolom label="Alamat" galat={e.alamat} petunjuk="Dipakai kurir saat mengantar dan tertulis di surat jalan.">
+            <Kolom label="Alamat" galat={e.alamat} petunjuk="Tertulis di surat jalan.">
                 {(a) => (
                     <Masukan
                         {...a}
@@ -284,7 +317,7 @@ function Toko({ produk, tipeToko, bulan }) {
                 <div className="ori-titip-h">
                     <div>
                         <h2 id="ori-titip-j">Titipan awal</h2>
-                        <p>Barang yang sudah ada di rak toko ini sebelum dicatat di Takar. Jadi stok awal {BULAN[m - 1]}.</p>
+                        <p>Barang yang sudah ada di rak toko ini. Jadi stok awal {BULAN[m - 1]}.</p>
                     </div>
                     <button type="button" className="btn gh sm" onClick={() => form.setData('saldoAwal', lewati ? {} : null)}>
                         {lewati ? 'Isi titipan awal' : 'Lewati dulu'}
@@ -315,7 +348,7 @@ function Toko({ produk, tipeToko, bulan }) {
     );
 }
 
-function Selesai({ pengaturan, produk, toko }) {
+function Selesai({ pengaturan, produk, toko, sebelumnya }) {
     const form = useForm({});
 
     return (
@@ -325,6 +358,7 @@ function Selesai({ pengaturan, produk, toko }) {
             tombol="Buka Beranda"
             proses={form.processing}
             onSubmit={() => form.post(route('orientasi.selesai'))}
+            sisi={<Kembali ke={sebelumnya} />}
         >
             <dl className="ori-sum">
                 <div>

@@ -47,7 +47,7 @@ export function NotaTelat({ telat }) {
                                 <>
                                     <small>Nota tagihan</small>
                                     <b>{t.nama}</b>
-                                    <span className="jm-v">{rupiah(t.bayar.totalTerbuka)}</span>
+                                    <span className={`jm-v ${t.bayar.totalTerbuka >= 1e8 ? 'pj' : ''}`}>{rupiah(t.bayar.totalTerbuka)}</span>
                                     <span className="stamp telat">Telat {t.bayar.telatHari} hari</span>
                                 </>
                             ) : (
@@ -190,6 +190,7 @@ export function HitungMundur({ hariIni, tanggal, muatan, tujuan = [] }) {
                                 style={{ zIndex: 5 - i }}
                                 data-tip={`${t.nama}, ${ribuan(t.pcs)} pcs`}
                                 tabIndex={0}
+                                role="img"
                                 aria-label={`${t.nama}, ${ribuan(t.pcs)} pcs`}
                             >
                                 <Ikon nama="store" />
@@ -256,6 +257,7 @@ export function PetaUntung({ produk, total, bulan }) {
                             className={`tm-i ${i === 0 ? 'top' : ''} ${luas < 0.09 || k.w < 75 ? 'kecil' : k.h < 38 ? 'baris' : ''}`}
                             style={{ left: `${k.x / 1.7}%`, top: `${k.y}%`, width: `${k.w / 1.7}%`, height: `${k.h}%` }}
                             data-tip={teks}
+                            role="img"
                             aria-label={teks}
                             tabIndex={0}
                         >

@@ -41,7 +41,8 @@ class ProdukRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $v) {
-            $id = $this->route('id');
+            // Orientasi menyimpan ulang produk pertama: namanya sendiri bukan nama kembar.
+            $id = $this->routeIs('orientasi.produk') ? app(Gudang::class)->produkPertama() : $this->route('id');
             $nama = mb_strtolower($this->input('nama'));
             foreach (app(Gudang::class)->produk(false) as $p) {
                 if ((int) $p['id'] !== (int) $id && mb_strtolower($p['nama']) === $nama) {

@@ -88,9 +88,7 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                         </button>
                     </>
                 }
-            >
-                Harga setor di sini dipakai untuk menghitung tagihan setiap toko.
-            </KepalaHalaman>
+            />
 
             {aktif.length > 0 && (
                 <SorotanProduk
@@ -279,7 +277,7 @@ function SorotanProduk({ aktif, bulan, onBuka, onUbah }) {
                 ikon="banknote"
                 label={`Untung ${bulan}`}
                 nilai="Belum ada"
-                ket={`Untung per produk muncul setelah toko melaporkan sisa ${bulan} dan harga modal produknya diisi.`}
+                ket={`Muncul setelah laporan sisa ${bulan} masuk dan harga modal diisi.`}
                 judulDaftar="Perlu diperhatikan"
                 daftar={daftar.slice(0, 4)}
             />
@@ -315,9 +313,9 @@ function BarisProduk({ p, skalaHari, onBuka, onUbah, onArsip, onPulihkan }) {
 
     return (
         <div className={`tr ${p.diarsipkan ? 'off' : ''}`} role="row">
-            {/* Seluruh baris bisa diklik; tombol tersembunyi ini jalur keyboard dan pembaca layar. */}
-            <button type="button" className="tr-hit" onClick={onBuka} aria-label={`Lihat ${p.nama}`} />
             <span className="who" role="cell">
+                {/* Seluruh baris bisa diklik; tombol tersembunyi ini jalur keyboard dan pembaca layar. */}
+                <button type="button" className="tr-hit" onClick={onBuka} aria-label={`Lihat ${p.nama}`} />
                 <span className="tile pt" aria-hidden="true">
                     <Ikon nama={p.ikon} />
                 </span>
@@ -590,7 +588,7 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
                 onSubmit={simpan}
                 label={produk ? `Ubah ${produk.nama}` : 'Tambah produk'}
                 judul={produk ? 'Ubah produk' : 'Tambah produk'}
-                sub={produk ? produk.nama : 'Produk baru langsung bisa dipilih di kiriman'}
+                sub={produk?.nama}
                 kepala={
                     <span className="tile pt lg" aria-hidden="true">
                         <Ikon nama={d.ikon} />
@@ -615,7 +613,7 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
                 }
             >
                 <div className="fgrid">
-                    <Kolom label="Nama produk" galat={e.nama} petunjuk="Seperti yang tertulis di kemasan.">
+                    <Kolom label="Nama produk" galat={e.nama} >
                         {(a) => (
                             <Masukan
                                 {...a}
@@ -630,7 +628,7 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
                     <Kolom
                         label="Nama pendek"
                         galat={e.namaPendek}
-                        petunjuk="Dipakai di grafik, laporan sisa, dan surat jalan."
+                        petunjuk="Untuk grafik dan laporan."
                         aksi={<span className="fl-c">{d.namaPendek.length}/14</span>}
                     >
                         {(a) => <Masukan {...a} value={d.namaPendek} onChange={(x) => isi('namaPendek', x.target.value)} maxLength={14} placeholder="Balado" />}
@@ -685,7 +683,7 @@ function FormProduk({ buka, produk, ikonPilihan, onTutup, onArsip }) {
                     </div>
                     <RantaiHarga modal={d.hargaModal} setor={d.hargaSetor} jual={d.hargaJualSaran} />
 
-                    <Kolom label="Masa simpan" galat={e.masaSimpanHari} petunjuk="Berapa hari produk masih layak dijual sejak dikirim.">
+                    <Kolom label="Masa simpan" galat={e.masaSimpanHari} petunjuk="Layak dijual sejak dikirim.">
                         {(a) => (
                             <div className="fl-row">
                                 <MasukanAngka
@@ -789,11 +787,10 @@ function RantaiHarga({ modal, setor, jual }) {
             {rugi && (
                 <p className="rh-w">
                     <Ikon nama="triangle-alert" />
-                    Harga modal lebih tinggi dari harga setor. {panggil} rugi {rupiah(modal - setor)} per pcs.
+                    Rugi {rupiah(modal - setor)} per pcs. Harga modal lebih tinggi dari harga setor.
                 </p>
             )}
-            {!adaModal && <p className="rh-n">Isi harga modal supaya Takar bisa menghitung untung {panggil}.</p>}
-            {jual === '' && <p className="rh-n">Tanpa harga jual saran, toko menentukan harga sendiri.</p>}
+            {!adaModal && <p className="rh-n">Isi harga modal untuk melihat untungnya.</p>}
         </div>
     );
 }

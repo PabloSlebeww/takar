@@ -242,7 +242,6 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                                 type="button"
                                 role="tab"
                                 aria-selected={p.kode === periode.kode}
-                                aria-label={`${p.nama}${p.telat ? ', ada yang telat' : ''}`}
                                 tabIndex={p.kode === periode.kode ? 0 : -1}
                                 onClick={() => ganti(p.kode)}
                                 onKeyDown={(e) => {
@@ -255,13 +254,14 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                             >
                                 <i className={`mj ${p.telat ? 't' : ''}`} style={{ '--f': p.persen.toFixed(2) }} aria-hidden="true" />
                                 {p.pendek}
+                                <span className="sr-only">
+                                    {` ${p.nama.split(' ')[1] ?? ''}${p.telat ? ', ada yang telat' : ''}`}
+                                </span>
                             </button>
                         ))}
                     </div>
                 }
-            >
-                Uang titipan yang sudah masuk dan yang masih ditunggu.
-            </KepalaHalaman>
+            />
 
             <div className="tgx">
                 <section className="card tgx-sum" aria-labelledby="tgx-h">
@@ -273,7 +273,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                                     <b>{draf.length} tagihan</b> masih draf
                                 </p>
                                 <p className="tgx-sub">
-                                    {rupiah(draf.reduce((a, v) => a + v.total, 0))} menunggu persetujuan {panggil}. Tagihan baru masuk kaleng setelah disetujui.
+                                    {rupiah(draf.reduce((a, v) => a + v.total, 0))} menunggu persetujuan {panggil}.
                                 </p>
                                 <div className="tgx-act">
                                     <Link className="btn acc" href={route('persetujuan.index')}>
@@ -287,7 +287,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                                 <p className="tgx-big">
                                     <b>Belum ada tagihan</b>
                                 </p>
-                                <p className="tgx-sub">Tagihan bulan ini belum dibuat. Minta agen merekap setelah laporan sisa masuk.</p>
+                                <p className="tgx-sub">Minta agen merekap setelah laporan sisa masuk.</p>
                                 <div className="tgx-act">
                                     <Link className="btn w" href={route('agen.index')}>
                                         Buka Agen
@@ -365,7 +365,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                         </span>
                         <div>
                             <h2 id="tl-j">Daftar tagihan</h2>
-                            <small>Jatuh tempo {tempoHari} hari setelah tagihan dikirim.</small>
+                            <small>Jatuh tempo {tempoHari} hari setelah dikirim</small>
                         </div>
                     </div>
                     <p className="flash tf" role="status">
@@ -385,7 +385,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                     <div className="tgl" ref={daftarRef} onPointerLeave={() => setHover(null)}>
                         {!L.length && (
                             <p className="tfoot tg-kos">
-                                Belum ada tagihan yang disetujui bulan ini. Setelah {panggil} menyetujui draf, tagihannya muncul di sini untuk dikirim lewat WA.
+                                Belum ada tagihan yang disetujui bulan ini.
                             </p>
                         )}
                         {draf.length > 0 && L.length > 0 && (
@@ -500,7 +500,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                 label="Ingatkan toko yang telat"
                 lebar={440}
             >
-                <p className="tgx-ik">Tiap tombol membuka WA dengan pesan pengingat yang sudah terisi. Kirim satu per satu.</p>
+                <p className="tgx-ik">Pesannya sudah terisi. Kirim satu per satu.</p>
                 <ul className="tgx-il">
                     {telat.map((v) => (
                         <li key={v.id}>
@@ -769,7 +769,7 @@ function Jejak({ v, tgl, hariIni }) {
                     {tgl(v.jatuhTempo)}
                 </li>
                 <li className="t">
-                    <b>Telat {v.telatHari} hari</b>sampai hari ini
+                    <b>Telat {v.telatHari} hari</b>hari ini
                 </li>
                 <li>
                     <b>Lunas</b>&nbsp;
@@ -815,7 +815,7 @@ function UmurPiutang({ umur }) {
                 </span>
                 <div className="min-w-0">
                     <h2 id="ump-j">Umur piutang</h2>
-                    <small>Semua bulan, dihitung dari jatuh tempo</small>
+                    <small>Dari semua bulan</small>
                 </div>
                 <div className="ump-t">
                     <b className="num">{rupiah(umur.total)}</b>
@@ -845,8 +845,12 @@ function UmurPiutang({ umur }) {
             {kosongUjung && <p className="ump-k">{kosongUjung}</p>}
             {umur.belumDikirim.jumlah > 0 && (
                 <p className="ump-k">
-                    {umur.belumDikirim.jumlah} tagihan senilai {rupiah(umur.belumDikirim.total)} sudah disetujui tapi belum dikirim, jadi belum dihitung sebagai
-                    piutang.
+                    {umur.belumDikirim.jumlah} tagihan senilai {rupiah(umur.belumDikirim.total)} belum dikirim ke tokonya.{' '}
+                    {umur.belumDikirim.bulan.map((k) => (
+                        <Link key={k.periode} className="lnk mr-2" href={route('persetujuan.index', { periode: k.periode })}>
+                            Kirim tagihan {k.bulan}
+                        </Link>
+                    ))}
                 </p>
             )}
         </section>

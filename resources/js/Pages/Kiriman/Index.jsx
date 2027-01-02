@@ -68,9 +68,7 @@ export default function KirimanIndex({ kiriman, produk, siap, bulanIni }) {
 
     return (
         <TakarLayout halaman="kiriman" judul="Kiriman">
-            <KepalaHalaman judul="Kiriman" aksi={!belumSiap && tombolCatat}>
-                Titipan yang diantar ke toko. Draf masih bisa diubah sampai barangnya berangkat.
-            </KepalaHalaman>
+            <KepalaHalaman judul="Kiriman" aksi={!belumSiap && tombolCatat} />
 
             {belumSiap ? (
                 <Persiapan siap={siap} />
@@ -100,13 +98,13 @@ export default function KirimanIndex({ kiriman, produk, siap, bulanIni }) {
                                     </Link>
                                 }
                             >
-                                Catat setiap titipan yang diantar ke toko. Jumlahnya jadi dasar hitungan laporan sisa dan tagihan.
+                                Catat titipan yang diantar ke toko. Laporan sisa dan tagihan dihitung dari sini.
                             </Kosong>
                         ) : (
                             <>
                                 <div className="tbar">
                                     <h2 className="tbar-h">Riwayat kiriman</h2>
-                                    <KotakCari value={cari} onChange={setCari} placeholder="Cari toko atau nomor surat jalan" />
+                                    <KotakCari value={cari} onChange={setCari} placeholder="Cari toko atau nomor" />
                                 </div>
 
                                 {terlihat.length === 0 ? (
@@ -227,8 +225,7 @@ function SorotanKiriman({ kiriman, draf, produkId, bulanIni, hariIni, tahunIni, 
                 nilai={`${ini.length} kiriman`}
                 ket={
                     <>
-                        Ke <b>{new Set(ini.map((k) => k.toko?.id)).size} toko</b> di bulan {nama}. Untuk melihat toko yang perlu diisi ulang, buka Kiriman
-                        berikutnya.
+                        Ke <b>{new Set(ini.map((k) => k.toko?.id)).size} toko</b> di bulan {nama}.
                     </>
                 }
             />
@@ -261,7 +258,7 @@ function SorotanKiriman({ kiriman, draf, produkId, bulanIni, hariIni, tahunIni, 
                     <b>
                         {ribuan(pcs)} pcs{bareng.length > 1 ? ` untuk ${bareng.length} toko` : ` untuk ${awal.toko?.nama}`}
                     </b>
-                    . {sudahTiba ? 'Tandai dikirim saat barangnya berangkat, supaya masuk hitungan tagihan.' : 'Masih bisa diubah sebelum berangkat.'}
+                    . {sudahTiba ? 'Tandai dikirim saat barangnya berangkat.' : 'Masih bisa diubah.'}
                 </>
             }
             aksi={
@@ -284,7 +281,7 @@ function SorotanKiriman({ kiriman, draf, produkId, bulanIni, hariIni, tahunIni, 
                 ikon: 'store',
                 nada: k.tanggal <= hariIni ? 'a' : undefined,
                 judul: k.toko?.nama ?? 'Toko dihapus',
-                ket: `${k.tanggal !== awal.tanggal ? `${tanggalSedang(k.tanggal, tahunIni)}, ` : ''}${ribuan(k.totalPcs)} pcs, nilai setor ${rupiah(k.nilai)}`,
+                ket: `${k.tanggal !== awal.tanggal ? `${tanggalSedang(k.tanggal, tahunIni)}, ` : ''}${ribuan(k.totalPcs)} pcs, ${rupiah(k.nilai)}`,
                 onClick: () => onBuka(k.id),
             }))}
         />
@@ -312,8 +309,8 @@ function IsiRingkas({ item, produkId }) {
 function BarisKiriman({ k, produkId, tahunIni, onBuka }) {
     return (
         <div className="tr" role="row">
-            <button type="button" className="tr-hit" onClick={onBuka} aria-label={`Lihat surat jalan ${k.kode}, ${k.toko?.nama}`} />
             <span className="who" role="cell">
+                <button type="button" className="tr-hit" onClick={onBuka} aria-label={`Lihat surat jalan ${k.kode}, ${k.toko?.nama}`} />
                 <AvatarToko status={k.status === 'draf' ? 'belum_lapor' : undefined} />
                 <span className="min-w-0">
                     <b>{k.toko?.nama ?? 'Toko dihapus'}</b>
@@ -413,7 +410,7 @@ function DetailKiriman({ k, produkId, hariIni, galat, onTutup, onHapus, onKirim 
                             <Ikon nama="info" />
                             {nanti
                                 ? `Dijadwalkan ${tanggalSedang(x.tanggal, Number(hariIni.slice(0, 4)))}. Tandai dikirim saat barangnya berangkat.`
-                                : 'Belum dihitung di laporan sisa dan tagihan sampai ditandai dikirim.'}
+                                : 'Belum dihitung di tagihan sampai ditandai dikirim.'}
                         </p>
                     )}
                     <SuratJalan kode={x.kode} toko={x.toko} tanggal={x.tanggal} baris={baris} status={x.status} className="cetak" />
@@ -424,8 +421,7 @@ function DetailKiriman({ k, produkId, hariIni, galat, onTutup, onHapus, onKirim 
                         </a>
                     )}
                     <p className="sj-foot">
-                        Nilai setor {singkat(x.nilai)} dihitung dari harga setor saat ini.{' '}
-                        {x.status === 'dikirim' ? 'Jumlah ini dipakai untuk menghitung stok di toko.' : ''}
+                        Nilai setor {singkat(x.nilai)} dihitung dari harga setor saat ini.
                     </p>
                 </div>
             )}

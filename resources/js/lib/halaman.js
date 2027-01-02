@@ -1,15 +1,15 @@
 /**
  * Daftar layar. `route` diisi saat layarnya sudah dibangun;
  * selama kosong, tombol menampilkan pesan "belum tersedia" (tidak ada tombol mati).
- * `grup` = kelompok di sidebar desktop (kerja, data, lain). `hp` = tampil di dock bawah HP; layar lain
+ * `grup` = kelompok di sidebar desktop (kerja, data, lain). `hp` = tampil di dock bawah HP (teks = label pendeknya); layar lain
  * di HP dibuka dari menu akun atau palet.
  */
 export const HALAMAN = [
     { key: 'beranda', label: 'Beranda', ikon: 'layout-grid', route: 'dashboard', grup: 'kerja', hp: true },
-    { key: 'laporan', label: 'Laporan sisa', ikon: 'scan-line', route: 'laporan.index', badge: 'laporan', merah: true, grup: 'kerja', hp: true },
+    { key: 'laporan', label: 'Laporan sisa', ikon: 'scan-line', route: 'laporan.index', badge: 'laporan', merah: true, grup: 'kerja', hp: 'Laporan' },
     { key: 'agen', label: 'Agen', route: 'agen.index', grup: 'kerja', hp: true },
-    { key: 'persetujuan', label: 'Persetujuan', ikon: 'stamp', route: 'persetujuan.index', badge: 'persetujuan', grup: 'kerja', hp: true },
-    { key: 'tagihan', label: 'Tagihan', ikon: 'receipt-text', route: 'tagihan.index', badge: 'tagihan', merah: true, grup: 'kerja' },
+    { key: 'persetujuan', label: 'Persetujuan', ikon: 'stamp', route: 'persetujuan.index', badge: 'persetujuan', grup: 'kerja', hp: 'Setujui' },
+    { key: 'tagihan', label: 'Tagihan', ikon: 'receipt-text', route: 'tagihan.index', badge: 'tagihan', merah: true, grup: 'kerja', hp: 'Tagihan' },
     { key: 'kiriman', label: 'Kiriman', ikon: 'motorbike', route: 'kiriman.index', grup: 'kerja', hp: true },
     { key: 'toko', label: 'Toko', ikon: 'store', route: 'toko.index', grup: 'data' },
     { key: 'produk', label: 'Produk', ikon: 'package', route: 'produk.index', grup: 'data' },

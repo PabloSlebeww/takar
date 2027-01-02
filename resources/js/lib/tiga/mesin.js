@@ -122,7 +122,7 @@ const FONT=getComputedStyle(document.body).fontFamily,bdC=document.createElement
 const bdT=new THREE.CanvasTexture(bdC);bdT.colorSpace=THREE.SRGBColorSpace;bdT.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());let bdDone=null,bdBulan='';
 function bdDraw(done){bdDone=done;const x=bdC.getContext('2d');x.fillStyle='#FBFBFD';x.fillRect(0,0,512,304);x.fillStyle='#111214';x.font=`700 40px ${FONT}`;x.fillText(`Kiriman ${bdBulan}`.trim(),32,64);
   x.font=`600 27px ${FONT}`;['Hitung usulan','Kemas peti','Muat ke motor'].forEach((s,k)=>{const y=130+k*54,on=k<2||done;x.lineWidth=3.5;x.strokeStyle=on?'#2F5BEA':'#A3A8B3';x.beginPath();x.roundRect?x.roundRect(32,y-25,28,28,6):x.rect(32,y-25,28,28);x.stroke();
-    if(on){x.beginPath();x.moveTo(39,y-11);x.lineTo(45,y-5);x.lineTo(54,y-18);x.stroke()}x.fillStyle=on?'#111214':'#737882';x.fillText(s,76,y)});bdT.needsUpdate=true}
+    if(on){x.beginPath();x.moveTo(39,y-11);x.lineTo(45,y-5);x.lineTo(54,y-18);x.stroke()}x.fillStyle=on?'#111214':'#666B75';x.fillText(s,76,y)});bdT.needsUpdate=true}
 bdDraw(false);
 {const b=new THREE.Mesh(new THREE.PlaneGeometry(7.4,4.4),new THREE.MeshStandardMaterial({map:bdT,roughness:.7}));b.position.set(2.4,8.4,ZB+.16);KS.add(b);
  qb(7.7,.15,.25,2.4,10.6,ZB+.12,inkM,false);qb(7.7,.15,.25,2.4,6.05,ZB+.12,inkM,false);qb(.15,4.7,.25,-1.45,6.05,ZB+.12,inkM,false);qb(.15,4.7,.25,6.25,6.05,ZB+.12,inkM,false)}
@@ -471,7 +471,7 @@ function gApply(mode){const sn=Tg.sn,now=performance.now(),I=mode=='inst'||reduc
 /* penggaris di kiri kaleng: angka total rupiah (dua lajur, jadi satu satuan tinggi = dua kali rupiahnya) */
 let gRT=[];
 function gRuler(lay){const el=Tg.ov.querySelector('.kk-rl'),T=lay.T;gRT=[];el.textContent='';Tg.ov.querySelector('.kk-ln.t').textContent=Tg.sn.atas||'Ditagih';if(!T)return;
-  const st=T>3.2e6?1e6:5e5;for(let v=st;v<T-st*.3;v+=st){const e=document.createElement('span');e.className='kk-t';e.textContent=gRb(v);el.append(e);gRT.push([e,gB+v/LAJUR*gK])}}
+  let st=T>3.2e6?1e6:5e5;for(let i=0;T/st>8;i++)st*=[2,2.5,2][i%3];for(let v=st;v<T-st*.3;v+=st){const e=document.createElement('span');e.className='kk-t';e.textContent=gRb(v);el.append(e);gRT.push([e,gB+v/LAJUR*gK])}}
 function gSelT(now,I){const sel=Tg.sn?.sel;gI.forEach((o,id)=>{const t=id===Tg.hv?1:id===sel?.8:0;if(I)tin(o.sel,t);else tgo(o.sel,t,now,200)})}
 function gSorot(id){id=id??-1;if(id===Tg.hv)return;Tg.hv=id;if(act!==Tg)return;gSelT(performance.now(),false);Tg.need=true;dirty=true;go()}
 const gBusy=(o,now)=>tbz(o.x,now)||tbz(o.y,now)||tbz(o.h,now)||tbz(o.sel,now)||tbz(o.sc,now)||tbz(o.pop,now)||(now>=o.land-700&&now-o.land<300)||o.out>0;

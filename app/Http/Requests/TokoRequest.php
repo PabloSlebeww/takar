@@ -54,7 +54,8 @@ class TokoRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $v) {
-            $id = $this->route('id');
+            // Orientasi menyimpan ulang toko pertama: namanya sendiri bukan nama kembar.
+            $id = $this->routeIs('orientasi.toko') ? app(Gudang::class)->tokoPertama() : $this->route('id');
             $nama = mb_strtolower($this->input('nama'));
             $produk = array_column(app(Gudang::class)->produk(), 'id');
             foreach (array_keys((array) $this->input('saldoAwal', [])) as $pid) {

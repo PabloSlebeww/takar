@@ -22,15 +22,17 @@ export default function KartuLaporanSisa({ toko, periode, sorot, setSorot, adaTu
 
     const ringkasan = toko.length === 0 ? (
         <b>Belum ada titipan bulan ini.</b>
+    ) : belum && !janggal && !periode.lapor.waktunya ? (
+        <>Laporan sisa diminta mulai {periode.lapor.mulai}. Toko yang lapor lebih awal sudah bisa diisi.</>
     ) : belum || janggal ? (
         <>
             {belum > 0 && <b>{belum} belum lapor</b>}
             {belum > 0 && janggal > 0 && ', '}
-            {janggal > 0 && <b>{janggal} janggal</b>}. Arahkan ke titik untuk melihat tokonya.
+            {janggal > 0 && <b>{janggal} janggal</b>}
         </>
     ) : (
         <>
-            <b>Semua toko sudah lapor.</b> Arahkan ke titik untuk melihat tokonya.
+            <b>Semua toko sudah lapor.</b>
         </>
     );
 
@@ -67,7 +69,7 @@ export default function KartuLaporanSisa({ toko, periode, sorot, setSorot, adaTu
                         onMouseEnter={() => setSorot(t.id)}
                         onFocus={() => setSorot(t.id)}
                         onBlur={() => setSorot(null)}
-                        onClick={() => (adaTugas(t.id) ? keTugas(t.id) : router.visit(route('persetujuan.index', { toko: t.id })))}
+                        onClick={() => (adaTugas(t.id) ? keTugas(t.id) : router.visit(route(t.status === 'belum_lapor' ? 'laporan.isi' : 'persetujuan.index', { toko: t.id })))}
                     >
                         <Store strokeWidth={2} aria-hidden="true" />
                     </button>
@@ -82,7 +84,7 @@ export default function KartuLaporanSisa({ toko, periode, sorot, setSorot, adaTu
                     ringkasan
                 )}
             </p>
-            {belum > 0 && (
+            {belum > 0 && periode.lapor.waktunya && (
                 <div className="cf">
                     <Link className="btn w sm" href={route('laporan.index')}>
                         <Ikon nama="message-circle" />

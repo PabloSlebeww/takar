@@ -124,7 +124,7 @@ export default function CommandPalette({ buka, setBuka }) {
                         </div>
                         {/* modal={false}: Dialog sudah modal, daftar hasil tidak perlu mengunci halaman lagi. */}
                         <ComboboxOptions static modal={false} className="cl" aria-label="Hasil pencarian">
-                            {hasil.length === 0 && <p className="cemp">Tidak ada yang cocok dengan “{cari}”. Coba nama toko atau area, atau tulis perintah untuk agen.</p>}
+                            {hasil.length === 0 && <p className="cemp">Tidak ada yang cocok dengan “{cari}”. Coba nama toko atau area.</p>}
                             {hasil.map(([grup, isi]) => (
                                 <div key={grup} role="group" aria-label={grup}>
                                     <p className="clh" aria-hidden="true">

@@ -1,0 +1,1 @@
+@include('errors.tata', ['kode' => 419, 'judul' => 'Halaman terlalu lama terbuka', 'isi' => 'Demi keamanan, perubahan terakhir tidak disimpan. Buka lagi halamannya, lalu ulangi.', 'tombol' => 'Buka lagi Takar'])

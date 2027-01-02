@@ -38,7 +38,7 @@ export default {
                 aplikasi: '#F2F3F5',
                 lekuk: '#F5F6F8',
                 garis: { DEFAULT: '#ECEDF0', 2: '#DFE1E6' },
-                tinta: { DEFAULT: '#111214', 2: '#50545D', 3: '#737882' },
+                tinta: { DEFAULT: '#111214', 2: '#50545D', 3: '#666B75' },
                 biru: { 1: '#EEF2FF', 2: '#CFDAFF', 3: '#9DB4FF', 4: '#5A7FF5', 5: '#2448C8' },
                 kobalt: { DEFAULT: '#2F5BEA', tua: '#2448C8', lembut: '#EAF0FF', muda: '#8FA9FF' },
                 merah: { DEFAULT: '#E5484D', lembut: '#FDEDED', teks: '#C42F34' },

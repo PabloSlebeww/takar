@@ -16,12 +16,20 @@ export default function KartuAgen({ agen, periode }) {
     const kosong = !agen.tugasId && !menunggu;
     // Laporan sudah masuk tapi draf bulan ini belum dibuat: ajak menjalankan agen.
     const rekap = agen.siapRekap > 0 && !agen.jalan;
+    // Sudah disetujui semua, tapi pesannya belum dikirim ke toko.
+    const kirim = !menunggu && !rekap && !agen.jalan ? agen.belumDikirim.jumlah : 0;
+    // Batas langkah hanya berarti selama agen bekerja. Setelah selesai, langkah yang terpakai itulah totalnya.
+    const berjalan = agen.status === 'jalan';
+    const ruas = berjalan ? agen.batasLangkah : agen.langkahTerpakai;
+    const teksLangkah = berjalan
+        ? `langkah ${agen.langkahTerpakai}, paling banyak ${agen.batasLangkah}`
+        : `${agen.langkahTerpakai} langkah, ${agen.status === 'gagal' ? 'berhenti' : 'selesai'}`;
 
     return (
         <section className="card dark col agm b-ag" aria-labelledby="judul-agen">
             <div className="ch">
                 <span className="tile" aria-hidden="true">
-                    <AgentMascot size={34} state={menunggu ? 'wait' : 'happy'} fill={agen.langkahTerpakai / agen.batasLangkah} />
+                    <AgentMascot size={34} state={menunggu ? 'wait' : 'happy'} fill={agen.langkahTerpakai / (ruas || 1)} />
                 </span>
                 <h2 id="judul-agen">Agen Takar</h2>
                 <div className="r">
@@ -43,7 +51,7 @@ export default function KartuAgen({ agen, periode }) {
                     </li>
                 ))}
             </ul>
-            <h3>{menunggu ? `Menunggu persetujuan ${panggil}` : rekap ? `${agen.siapRekap} toko siap ditagih` : kosong ? 'Belum ada tugas' : 'Semua tagihan sudah diputuskan'}</h3>
+            <h3>{menunggu ? `Menunggu persetujuan ${panggil}` : rekap ? `${agen.siapRekap} toko siap ditagih` : kirim ? `${kirim} tagihan tinggal dikirim` : kosong ? 'Belum ada tugas' : 'Semua tagihan sudah diputuskan'}</h3>
             {menunggu > 0 && pertama && (
                 <div className="agm-q">
                     <span className="agm-tum" aria-hidden="true">
@@ -58,16 +66,16 @@ export default function KartuAgen({ agen, periode }) {
                 </div>
             )}
             {rekap ? (
-                <p className="agm-k">Agen menghitung barang terjual lalu membuat draf tagihan {periode.nama}. {panggil} yang memutuskan.</p>
+                <p className="agm-k">Agen membuat drafnya, {panggil} yang memutuskan.</p>
             ) : kosong ? (
-                <p className="agm-k">Setelah laporan sisa masuk, minta agen merekap dan menyiapkan draf tagihan.</p>
+                <p className="agm-k">Agen membuat draf tagihan dari laporan sisa.</p>
             ) : (
                 <div className="agm-m">
                     <small>
-                        Tugas #{agen.tugasId} · {agen.langkahTerpakai} dari {agen.batasLangkah} langkah
+                        Tugas #{agen.tugasId} · {teksLangkah}
                     </small>
-                    <div className="bud" role="img" aria-label={`${agen.langkahTerpakai} dari ${agen.batasLangkah} langkah terpakai`}>
-                        {Array.from({ length: agen.batasLangkah }, (_, i) => (
+                    <div className="bud" role="img" aria-label={teksLangkah}>
+                        {Array.from({ length: ruas }, (_, i) => (
                             <i key={i} className={i < agen.langkahTerpakai ? 'on' : undefined} />
                         ))}
                     </div>
@@ -80,8 +88,8 @@ export default function KartuAgen({ agen, periode }) {
                     </button>
                 )}
                 {!kosong && !rekap && (
-                    <Link className="btn acc agm-go" href={menunggu ? route('persetujuan.index') : agen.href}>
-                        {menunggu ? 'Buka persetujuan' : `Lihat tugas #${agen.tugasId}`}
+                    <Link className="btn acc agm-go" href={menunggu ? route('persetujuan.index') : kirim ? route('persetujuan.index', { periode: agen.belumDikirim.periode }) : agen.href}>
+                        {menunggu ? 'Buka persetujuan' : kirim ? 'Kirim lewat WA' : `Lihat tugas #${agen.tugasId}`}
                     </Link>
                 )}
                 {agen.jalan === agen.tugasId && agen.jalan ? null : agen.jalan ? (

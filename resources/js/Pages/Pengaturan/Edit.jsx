@@ -7,7 +7,7 @@ import Segmented from '@/Components/Takar/Segmented';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
 import { GagalSimpan, Kolom, Masukan } from '@/Components/Takar/Isian';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
-import { tanggalPanjang, tanggalSedang, usePanggil, PILIHAN_SAPAAN } from '@/lib/format';
+import { tanggalPanjang, tanggalSedang, PILIHAN_SAPAAN } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
 
 const TEMPO = [3, 7, 14, 30];
@@ -23,7 +23,6 @@ const rapikanWa = (s) => {
  * Kanan: pratinjau ponsel yang berubah saat pemilik mengetik, memakai tagihan nyata terakhir sebagai contoh.
  */
 export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahanTerakhir }) {
-    const panggil = usePanggil();
     const form = useForm({
         nama: pengaturan.nama,
         sapaan: pengaturan.sapaan,
@@ -88,8 +87,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
     return (
         <TakarLayout halaman="pengaturan" judul="Pengaturan">
             <KepalaHalaman judul="Pengaturan">
-                Nama usaha, nomor WhatsApp, dan isi pesan tagihan yang dikirim ke toko.
-                {perubahanTerakhir && <> Terakhir diubah {tanggalPanjang(perubahanTerakhir.slice(0, 10))}.</>}
+                {perubahanTerakhir && <>Terakhir diubah {tanggalPanjang(perubahanTerakhir.slice(0, 10))}</>}
             </KepalaHalaman>
 
             <form className="grid pg" onSubmit={simpan} noValidate>
@@ -101,7 +99,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                             <span className="tile"><Ikon nama="store" /></span>
                             <div>
                                 <h2 id="pg-u">Usaha</h2>
-                                <small>Muncul di kepala nota, surat jalan, dan pesan tagihan.</small>
+                                <small>Tampil di nota, surat jalan, dan pesan tagihan</small>
                             </div>
                         </div>
                         <div className="pg-id">
@@ -125,7 +123,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                             />
                             {e.sapaan && <small className="err">{e.sapaan}</small>}
                         </div>
-                        <Kolom label="WhatsApp pemilik" galat={e.wa} petunjuk="Toko yang membalas pesan tagihan akan menghubungi nomor ini.">
+                        <Kolom label="WhatsApp pemilik" galat={e.wa} petunjuk="Nomor yang dihubungi toko.">
                             {(a) => <Masukan {...a} awal={<Ikon nama="phone" />} value={d.wa} onChange={(x) => ubah('wa', rapikanWa(x.target.value))} inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" />}
                         </Kolom>
                     </section>
@@ -135,7 +133,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                             <span className="tile"><Ikon nama="calendar-clock" /></span>
                             <div>
                                 <h2 id="pg-t">Jatuh tempo</h2>
-                                <small>Dihitung dari hari tagihan dikirim lewat WA. Berlaku untuk tagihan yang dikirim setelah ini.</small>
+                                <small>Sejak tagihan dikirim. Tagihan lama tidak berubah.</small>
                             </div>
                         </div>
                         <div className="pg-tempo" role="radiogroup" aria-label="Lama jatuh tempo">
@@ -160,7 +158,6 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                             <span className="tile"><Ikon nama="message-square-text" /></span>
                             <div>
                                 <h2 id="pg-p">Pesan tagihan</h2>
-                                <small>Teks yang terbuka di WhatsApp saat {panggil} menekan Kirim tagihan.</small>
                             </div>
                         </div>
                         <Kolom label="Isi pesan" galat={e.pesanTagihan} aksi={<span className="pg-hit">{d.pesanTagihan.length}/1000</span>}>
@@ -189,7 +186,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                         {!dipakai.has('total') && !e.pesanTagihan && (
                             <p className="pg-warn">
                                 <Ikon nama="triangle-alert" />
-                                Pesan belum memuat Total bayar. Toko perlu tahu jumlah yang harus dibayar.
+                                Pesan belum memuat Total bayar.
                             </p>
                         )}
                         <button
@@ -214,7 +211,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                                 <small>pratinjau, belum terkirim</small>
                             </div>
                         </div>
-                        <div className="hp-c">
+                        <div className="hp-c" role="region" aria-label="Pratinjau pesan tagihan" tabIndex={0}>
                             <span className="hp-day">Hari ini</span>
                             <div className="hp-m">
                                 <p>{potongan}</p>
@@ -228,7 +225,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                     </div>
                     <p className="pg-cat">
                         <Ikon nama="info" />
-                        {contoh ? `Contoh memakai tagihan ${contoh.toko} ${contoh.periode}. Teks berwarna diisi otomatis untuk tiap toko.` : 'Teks berwarna diisi otomatis untuk tiap toko.'}
+                        Teks berwarna terisi otomatis untuk tiap toko.
                     </p>
                 </aside>
 

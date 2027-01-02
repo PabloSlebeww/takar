@@ -1,7 +1,7 @@
 // Format angka: uang tanpa desimal, sumbu grafik "1,2 jt" / "750 rb".
 import { usePage } from '@inertiajs/react';
 
-export const rupiah = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+export const rupiah = (n) => 'Rp\u00a0' + Math.round(n).toLocaleString('id-ID');
 
 export const ribuan = (n) => Math.round(n).toLocaleString('id-ID');
 

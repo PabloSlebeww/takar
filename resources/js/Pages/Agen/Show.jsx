@@ -234,6 +234,14 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
                     Jalankan lagi
                 </button>
             );
+        // Tidak ada yang bisa direkap sebelum kirimannya dicatat.
+        if (!serah.draf && tugas.perluKiriman)
+            return (
+                <Link className="btn acc" href={route('kiriman.create')}>
+                    <Ikon nama="motorbike" />
+                    Catat kiriman
+                </Link>
+            );
         if (tugas.jenis === 'umum') return null;
         if (tugas.jenis === 'rekomendasi')
             return (
@@ -353,11 +361,11 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
                         </span>
                         <div>
                             <h2 id="jk-j">Jejak kerja</h2>
-                            <small>Semua angka dihitung sistem, bukan AI. Buka langkah untuk melihat datanya.</small>
+                            <small>Semua angka dihitung sistem, bukan AI.</small>
                         </div>
                         <div className="r bud2">
                             <div className="s" aria-hidden="true">
-                                {Array.from({ length: tugas.batas }, (_, i) => (
+                                {Array.from({ length: running ? tugas.batas : n + (gagal ? 1 : 0) }, (_, i) => (
                                     <i
                                         key={i}
                                         className={
@@ -366,7 +374,7 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
                                     />
                                 ))}
                             </div>
-                            {done} dari {tugas.batas} langkah
+                            {running ? `Langkah ${done}, paling banyak ${tugas.batas}` : `${done} langkah, ${gagal ? 'berhenti' : 'selesai'}`}
                         </div>
                     </div>
                     <JejakKerja
@@ -649,7 +657,7 @@ function Temuan({ tugas, toko, lanes, selesai, gagal, running, lebih, onLagi }) 
             <div className="emp sm">
                 <AgentMascot size={28} state="warn" />
                 <span>
-                    Belum ada temuan. Agen berhenti sebelum selesai memeriksa.{' '}
+                    Agen berhenti sebelum selesai memeriksa.{' '}
                     <button type="button" className="ag-l2b" onClick={onLagi}>
                         Jalankan lagi
                     </button>
@@ -661,9 +669,7 @@ function Temuan({ tugas, toko, lanes, selesai, gagal, running, lebih, onLagi }) 
             <div className="emp sm">
                 <AgentMascot size={28} state={running ? 'work' : 'idle'} />
                 <span>
-                    Agen sedang memeriksa toko satu per satu.
-                    <br />
-                    Temuan muncul di sini.
+                    Agen sedang memeriksa tiap toko.
                 </span>
             </div>
         );
@@ -678,6 +684,8 @@ function Temuan({ tugas, toko, lanes, selesai, gagal, running, lebih, onLagi }) 
                         {tugas.hasil}{' '}
                         {rekom ? (
                             <Link href={route('rekomendasi.index')}>Buka usulan kiriman</Link>
+                        ) : tugas.perluKiriman ? (
+                            <Link href={route('kiriman.create')}>Catat kiriman</Link>
                         ) : (
                             <Link href={route('rekomendasi.index')}>Lihat usulan kiriman</Link>
                         )}
@@ -724,7 +732,7 @@ function Temuan({ tugas, toko, lanes, selesai, gagal, running, lebih, onLagi }) 
                     </div>
                 </>
             )}
-            {lebih > 0 && <p className="ag-lebih">{lebih} toko lain tidak tampil di peta, tapi ikut dihitung.</p>}
+            {lebih > 0 && <p className="ag-lebih">{lebih} toko lain ikut dihitung.</p>}
         </>
     );
 }
