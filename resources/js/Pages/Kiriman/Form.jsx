@@ -1,5 +1,5 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon from '@/Components/Takar/Ikon';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
@@ -8,6 +8,7 @@ import { GagalSimpan, Kolom, PilihTanggal, PilihToko, Stepper } from '@/Componen
 import { KepalaHalaman, Persiapan } from '@/Components/Takar/Halaman';
 import { ribuan, rupiah, tanggalPendek } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
+import { useLuncur } from '@/lib/luncur';
 
 /**
  * Catat kiriman: pilih toko + tanggal, isi jumlah tiap produk dengan stepper,
@@ -30,6 +31,8 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
 
     const d = form.data;
     const e = form.errors;
+    const simpanSebagai = useRef(null);
+    const luncur = useLuncur(simpanSebagai, '[aria-checked="true"]', d.status);
     const tokoDipilih = toko.find((t) => t.id === d.tokoId) ?? null;
     const lalu = d.tokoId ? terakhir[d.tokoId] : null;
     const baris = produk.filter((p) => d.qty[p.id] > 0).map((p) => ({ produk: p, qty: d.qty[p.id] }));
@@ -178,7 +181,8 @@ export default function KirimanForm({ kiriman, toko, produk, terakhir, tanggalAw
 
                     <div className="kf-s">
                         <p className="fl-l">Simpan sebagai</p>
-                        <div className="seg kf-seg" role="radiogroup" aria-label="Simpan sebagai">
+                        <div className="seg kf-seg" role="radiogroup" aria-label="Simpan sebagai" ref={simpanSebagai}>
+                            {luncur && <span className="seg-glide" aria-hidden="true" style={{ width: luncur.w, transform: `translateX(${luncur.x}px)` }} />}
                             {[
                                 ['draf', 'Draf', 'clock'],
                                 ['dikirim', 'Sudah dikirim', 'send'],

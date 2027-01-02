@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import AvatarPemilik from '@/Components/Takar/AvatarPemilik';
+import BukaTutup from '@/Components/Takar/BukaTutup';
 import Ikon from '@/Components/Takar/Ikon';
 import Segmented from '@/Components/Takar/Segmented';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
@@ -9,9 +10,20 @@ import { GagalSimpan, Kolom, Masukan } from '@/Components/Takar/Isian';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
 import { tanggalPanjang, tanggalSedang, PILIHAN_SAPAAN } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
+import { GAYA, bacaPesan, bersihkan, gayaDari, susunPesan } from '@/lib/pesanTagihan';
 
 const TEMPO = [3, 7, 14, 30];
-const LABEL_VAR = { pemilik: 'Nama pemilik toko', toko: 'Nama toko', periode: 'Bulan', usaha: 'Nama usaha', rincian: 'Rincian produk', total: 'Total bayar', jatuh_tempo: 'Jatuh tempo', tautan_nota: 'Tautan nota' };
+const KOSONG = { pembuka: '', penutup: '' };
+/** Contoh pratinjau untuk akun yang belum punya tagihan. */
+const CONTOH = {
+    pemilik: 'Bu Tini',
+    toko: 'Warung Bu Tini',
+    periode: 'bulan ini',
+    rincian: '- Keripik singkong: 5 × Rp 10.000 = Rp 50.000',
+    total: 'Rp 50.000',
+    tanggalKirim: new Date().toISOString().slice(0, 10),
+    tautan_nota: 'tautan nota toko',
+};
 const rapikanWa = (s) => {
     const d = String(s ?? '').replace(/\D/g, '');
     const n = d.startsWith('62') ? `0${d.slice(2)}` : d;
@@ -19,10 +31,11 @@ const rapikanWa = (s) => {
 };
 
 /**
- * Pengaturan usaha: identitas di nota, WA pemilik, lama jatuh tempo, dan templat pesan tagihan.
+ * Pengaturan usaha: identitas di nota, WA pemilik, lama jatuh tempo, dan pesan tagihan.
  * Kanan: pratinjau ponsel yang berubah saat pemilik mengetik, memakai tagihan nyata terakhir sebagai contoh.
  */
-export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahanTerakhir }) {
+export default function PengaturanEdit({ pengaturan, variabel, contoh: contohNyata, perubahanTerakhir }) {
+    const contoh = contohNyata ?? CONTOH;
     const form = useForm({
         nama: pengaturan.nama,
         sapaan: pengaturan.sapaan,
@@ -33,7 +46,16 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
     });
     const [kirim, gagal] = useKirimForm();
     const [tinggal, setTinggal] = useState(null);
-    const ta = useRef(null);
+    // null = pesan lama yang ditulis bebas; tetap dipakai sampai pemilik memilih gaya.
+    const tersimpan = useMemo(() => bacaPesan(pengaturan.pesanTagihan), [pengaturan.pesanTagihan]);
+    const [isi, setIsi] = useState(tersimpan);
+    const pembuka = useRef(null);
+    // Kalimat terakhir tetap terlihat selama kotaknya menutup.
+    const terakhir = useRef(KOSONG);
+    if (isi) terakhir.current = isi;
+    const tampil = terakhir.current;
+    // Tulisan sendiri diingat, supaya mencoba gaya lain tidak menghapusnya.
+    const [sendiri, setSendiri] = useState(tersimpan && gayaDari(tersimpan) === 'sendiri' ? tersimpan : null);
     const d = form.data;
     const e = form.errors;
 
@@ -44,17 +66,31 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
         form.setData(k, v);
         if (form.errors[k]) form.clearErrors(k);
     };
-    const sisip = (nama) => {
-        const el = ta.current;
-        const t = `{${nama}}`;
-        const a = el?.selectionStart ?? d.pesanTagihan.length;
-        const b = el?.selectionEnd ?? a;
-        ubah('pesanTagihan', d.pesanTagihan.slice(0, a) + t + d.pesanTagihan.slice(b));
-        requestAnimationFrame(() => {
-            el?.focus();
-            el?.setSelectionRange(a + t.length, a + t.length);
-        });
+    const pakai = (baru) => {
+        setIsi(baru);
+        ubah('pesanTagihan', baru ? susunPesan(baru) : pengaturan.pesanTagihan);
     };
+    const tulis = (k, v) => {
+        const baru = { ...isi, [k]: bersihkan(v) };
+        pakai(baru);
+        if (gayaDari(baru) === 'sendiri') setSendiri(baru);
+    };
+    const pilihGaya = (g) => {
+        pakai(g.isi);
+        if (g.kunci === 'sendiri') requestAnimationFrame(() => pembuka.current?.focus());
+    };
+    const batalkan = () => {
+        form.reset();
+        form.clearErrors();
+        setIsi(tersimpan);
+        setSendiri(tersimpan && gayaDari(tersimpan) === 'sendiri' ? tersimpan : null);
+    };
+    const gaya = isi ? gayaDari(isi) : 'lama';
+    const pilihan = [
+        ...GAYA.map((g) => ({ ...g, cuplik: g.pembuka || 'Langsung ke rincian tagihan.', isi: { pembuka: g.pembuka, penutup: g.penutup } })),
+        { kunci: 'sendiri', label: 'Tulis sendiri', cuplik: sendiri?.pembuka.trim() || sendiri?.penutup.trim() || 'Kotaknya kosong, isi dengan kalimat sendiri.', isi: sendiri ?? KOSONG },
+        !tersimpan && { kunci: 'lama', label: 'Pesan lama', cuplik: 'Pesan yang dulu ditulis sendiri.', isi: null },
+    ].filter(Boolean);
     const simpan = (ev) => {
         ev?.preventDefault();
         izin.current = true;
@@ -65,21 +101,19 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
     };
 
     const jatuh = useMemo(() => {
-        if (!contoh) return '';
         // Dihitung dalam UTC: tengah malam waktu lokal (WIB) lalu toISOString() mundur satu hari.
         const t = new Date(`${contoh.tanggalKirim}T00:00:00Z`);
         t.setUTCDate(t.getUTCDate() + Number(d.tempoHari));
         return t.toISOString().slice(0, 10);
     }, [contoh, d.tempoHari]);
-    const nilai = contoh ? { ...contoh, usaha: d.usaha || 'Nama usaha', jatuh_tempo: tanggalSedang(jatuh) } : null;
-    const dipakai = new Set([...d.pesanTagihan.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]));
+    const nilai = { ...contoh, usaha: d.usaha || 'Nama usaha', jatuh_tempo: tanggalSedang(jatuh) };
     const potongan = useMemo(
         () =>
             d.pesanTagihan.split(/(\{[a-z_]+\})/g).map((s, i) => {
                 const m = s.match(/^\{([a-z_]+)\}$/);
                 if (!m) return s;
                 if (!variabel.includes(m[1])) return <mark key={i} className="pg-asing">{s}</mark>;
-                return <span key={i} className="pg-isi">{nilai?.[m[1]] ?? s}</span>;
+                return <span key={i} className="pg-isi">{nilai[m[1]] ?? s}</span>;
             }),
         [d.pesanTagihan, nilai, variabel],
     );
@@ -158,46 +192,57 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                             <span className="tile"><Ikon nama="message-square-text" /></span>
                             <div>
                                 <h2 id="pg-p">Pesan tagihan</h2>
+                                <small>Pilih gayanya, lalu ubah kalimatnya kalau perlu</small>
                             </div>
                         </div>
-                        <Kolom label="Isi pesan" galat={e.pesanTagihan} aksi={<span className="pg-hit">{d.pesanTagihan.length}/1000</span>}>
-                            {(a) => (
-                            <textarea
-                                {...a}
-                                ref={ta}
-                                className="pg-ta"
-                                value={d.pesanTagihan}
-                                onChange={(x) => ubah('pesanTagihan', x.target.value)}
-                                maxLength={1000}
-                                rows={9}
-                                spellCheck={false}
-                            />
-                            )}
-                        </Kolom>
-                        <div className="pg-var" role="group" aria-label="Sisipkan isian otomatis">
-                            <span className="pg-vl">Sisipkan</span>
-                            {variabel.map((v) => (
-                                <button key={v} type="button" className={`pg-vb ${dipakai.has(v) ? 'on' : ''}`} onClick={() => sisip(v)} title={`Sisipkan {${v}}`}>
-                                    {dipakai.has(v) && <Ikon nama="check" />}
-                                    {LABEL_VAR[v]}
-                                </button>
+                        <div className="pg-gaya" role="radiogroup" aria-label="Gaya pesan">
+                            {pilihan.map((g) => (
+                                <label key={g.kunci} className={`pg-gc ${gaya === g.kunci ? 'on' : ''}`}>
+                                    <input type="radio" name="gaya" value={g.kunci} checked={gaya === g.kunci} onChange={() => pilihGaya(g)} />
+                                    <b>{g.label}</b>
+                                    <small>{g.cuplik}</small>
+                                </label>
                             ))}
                         </div>
-                        {!dipakai.has('total') && !e.pesanTagihan && (
-                            <p className="pg-warn">
-                                <Ikon nama="triangle-alert" />
-                                Pesan belum memuat Total bayar.
+                        {gaya === 'lama' && (
+                            <p className="pg-lama">
+                                <Ikon nama="info" />
+                                Pesan lama masih dipakai untuk semua tagihan. Untuk mengubahnya, pilih salah satu gaya.
                             </p>
                         )}
-                        <button
-                            type="button"
-                            className="btn gh sm pg-reset"
-                            disabled={d.pesanTagihan === pengaturan.pesanTagihan}
-                            onClick={() => ubah('pesanTagihan', pengaturan.pesanTagihan)}
-                        >
-                            <Ikon nama="undo-2" />
-                            Kembalikan pesan tersimpan
-                        </button>
+                        <BukaTutup buka={Boolean(isi)}>
+                            <div className="pg-susun">
+                                <Kolom label="Pembuka" opsional petunjuk="Muncul setelah sapaan.">
+                                    {(a) => <textarea {...a} ref={pembuka} spellCheck={false} className="pg-ta" value={tampil.pembuka} onChange={(x) => tulis('pembuka', x.target.value)} maxLength={250} rows={2} placeholder="Berikut tagihan titipan kami." />}
+                                </Kolom>
+                                <div className="pg-oto">
+                                    <p>
+                                        <Ikon nama="lock" />
+                                        Terisi otomatis untuk tiap toko
+                                    </p>
+                                    <dl>
+                                        {[
+                                            ['Sapaan', `Halo ${nilai.pemilik},`],
+                                            ['Tagihan', `${nilai.toko}, ${nilai.periode}`],
+                                            ['Rincian', `${nilai.rincian.split('\n').length} produk dengan jumlah dan harganya`],
+                                            ['Total', nilai.total],
+                                            ['Jatuh tempo', nilai.jatuh_tempo],
+                                            ['Nota', 'Tautan untuk membuka nota'],
+                                            ['Nama usaha', nilai.usaha],
+                                        ].map(([k, v]) => (
+                                            <div key={k}>
+                                                <dt>{k}</dt>
+                                                <dd>{v}</dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                </div>
+                                <Kolom label="Penutup" opsional petunjuk="Muncul sebelum nama usaha.">
+                                    {(a) => <textarea {...a} spellCheck={false} className="pg-ta" value={tampil.penutup} onChange={(x) => tulis('penutup', x.target.value)} maxLength={250} rows={2} placeholder="Terima kasih." />}
+                                </Kolom>
+                            </div>
+                        </BukaTutup>
+                        {e.pesanTagihan && <p className="fe" role="alert"><Ikon nama="circle-alert" />{e.pesanTagihan}</p>}
                     </section>
                 </div>
 
@@ -207,7 +252,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                             <span className="hp-bk" aria-hidden="true"><Ikon nama="chevron-left" /></span>
                             <span className="av" aria-hidden="true"><Ikon nama="store" /></span>
                             <div className="min-w-0">
-                                <b>{contoh?.toko ?? 'Toko mitra'}</b>
+                                <b>{contoh.toko}</b>
                                 <small>pratinjau, belum terkirim</small>
                             </div>
                         </div>
@@ -234,7 +279,7 @@ export default function PengaturanEdit({ pengaturan, variabel, contoh, perubahan
                         <b>Ada perubahan</b>
                         <small>Belum disimpan</small>
                     </span>
-                    <button type="button" className="btn gh dk" onClick={() => form.reset()} tabIndex={form.isDirty ? 0 : -1} disabled={form.processing}>
+                    <button type="button" className="btn gh dk" onClick={batalkan} tabIndex={form.isDirty ? 0 : -1} disabled={form.processing}>
                         Batalkan
                     </button>
                     <button type="submit" className="btn acc" tabIndex={form.isDirty ? 0 : -1} disabled={form.processing}>

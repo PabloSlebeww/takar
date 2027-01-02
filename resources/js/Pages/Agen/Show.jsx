@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
+import BukaTutup from '@/Components/Takar/BukaTutup';
 import Ikon from '@/Components/Takar/Ikon';
 import AgentMascot from '@/Components/Takar/AgentMascot';
 import { KepalaHalaman } from '@/Components/Takar/Halaman';
@@ -603,7 +604,7 @@ function JejakKerja({ tugas, done, running, agErr, kalimat, buka, setBuka, serah
                             </button>
                         )}
                     </div>
-                    {op && <pre className="json" dangerouslySetInnerHTML={{ __html: sorot({ input: l.input, output: l.output }) }} />}
+                    <BukaTutup buka={op}>{() => <pre className="json" dangerouslySetInnerHTML={{ __html: sorot({ input: l.input, output: l.output }) }} />}</BukaTutup>
                 </div>
             </div>,
         );

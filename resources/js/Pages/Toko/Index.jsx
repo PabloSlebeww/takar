@@ -3,9 +3,11 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
+import Segmented from '@/Components/Takar/Segmented';
 import { GagalSimpan, Kolom, KolomLokasi, Masukan, Stepper } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Sorotan } from '@/Components/Takar/Halaman';
 import { BULAN, GALAT_LOKASI, bacaLokasi, nomorWa, rapikanWa, rupiah, tanggalPendek, tautanLokasi, waValid, usePanggil, useTautanWa } from '@/lib/format';
+import { useTinggiHalus } from '@/lib/halus';
 import { SelLaku, TrenBesar, ketStatusLaku, nadaLaku } from '@/Components/Takar/Laku';
 import { useKirimForm } from '@/lib/kirim';
 import { NotaTelat } from '@/Components/Takar/Visual';
@@ -138,17 +140,23 @@ export default function TokoIndex({ toko, bulan, periode, jumlahProduk, tipeToko
                 <div className="tgrid">
                     <section className="card tcard" aria-label="Daftar toko" ref={kartu}>
                         <div className="tbar">
-                            <div className="seg" role="tablist" aria-label="Status toko">
-                                {[
+                            <Segmented
+                                label="Status toko"
+                                value={tab}
+                                onChange={gantiTab}
+                                options={[
                                     ['aktif', 'Aktif', aktif.length],
                                     ['berhenti', 'Berhenti', berhentiDaftar.length],
-                                ].map(([k, label, n]) => (
-                                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => gantiTab(k)}>
-                                        {label}
-                                        <span>{n}</span>
-                                    </button>
-                                ))}
-                            </div>
+                                ].map(([value, nama, n]) => ({
+                                    value,
+                                    label: (
+                                        <>
+                                            {nama}
+                                            <span>{n}</span>
+                                        </>
+                                    ),
+                                }))}
+                            />
                             <div className="r">
                                 {area && (
                                     <button type="button" className="chip on" onClick={() => setArea(null)} aria-label={`Hapus saringan area ${area}`}>
@@ -468,6 +476,7 @@ function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka, on
     }, []);
 
     const [semuaTanpa, setSemuaTanpa] = useState(false);
+    const daftarTanpa = useTinggiHalus(semuaTanpa);
     const bertitik = useMemo(() => toko.filter(adaTitik), [toko]);
     const tanpa = useMemo(() => toko.filter((t) => !tautanLokasi(t)), [toko]);
 
@@ -522,7 +531,7 @@ function PetaToko({ toko, area, setArea, areaDaftar, sorot, setSorot, onBuka, on
             {tanpa.length > 0 && (
                 <div className="pt-no">
                     <Ikon nama="map-pin-off" />
-                    <p>
+                    <p ref={daftarTanpa}>
                         <b>Belum ada lokasi:</b>{' '}
                         {(semuaTanpa ? tanpa : tanpa.slice(0, 3)).map((t, i, l) => (
                             <Fragment key={t.id}>

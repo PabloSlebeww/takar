@@ -1,12 +1,14 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
+import BukaTutup, { Kabar } from '@/Components/Takar/BukaTutup';
 import Ikon from '@/Components/Takar/Ikon';
 import Lembar from '@/Components/Takar/Lembar';
 import KonfirmasiTerkirim from '@/Components/Takar/KonfirmasiTerkirim';
 import { KepalaHalaman, SegmenTagihan } from '@/Components/Takar/Halaman';
 import NotaTagihan from '@/Components/Takar/NotaTagihan';
 import { geraknyaDikurangi, rupiah, singkat, tanggalPendek, usePanggil } from '@/lib/format';
+import { useLuncur } from '@/lib/luncur';
 import { LAJUR, namaPendek, tataKaleng } from '@/lib/toples';
 import { mesinSiap, tungguMesin } from '@/lib/tiga/muat';
 
@@ -142,6 +144,8 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
     };
     // wa.me terbuka di tab lain; status baru berubah setelah pemilik memastikan pesannya terkirim.
     const kirimWa = (v) => setTimeout(() => setKonfirmasiKirim(v), 600);
+    const bulan = useRef(null);
+    const luncur = useLuncur(bulan, '[aria-selected="true"]', periode.kode);
     const ganti = (kode) => {
         if (kode === periode.kode) return;
         setFlash(null);
@@ -175,8 +179,10 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
     const pilihRef = useRef(null);
     pilihRef.current = (id) => {
         setSel(id);
-        if (L.find((v) => v.id === id)?.keadaan === 'lunas') setBukaLunas(true);
-        setTimeout(() => keDaftar(id), 0);
+        const lunas = L.find((v) => v.id === id)?.keadaan === 'lunas';
+        const perluBuka = lunas && !bukaLunas;
+        if (lunas) setBukaLunas(true);
+        setTimeout(() => keDaftar(id), perluBuka ? 370 : 0); // tunggu grup Lunas selesai membuka, baru digulir
     };
     const stage = useRef(null);
     const api = useRef(null);
@@ -236,7 +242,8 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
             <KepalaHalaman
                 judul="Tagihan"
                 aksi={
-                    <div className="seg" role="tablist" aria-label="Periode tagihan">
+                    <div className="seg" role="tablist" aria-label="Periode tagihan" ref={bulan}>
+                        {luncur && <span className="seg-glide" aria-hidden="true" style={{ width: luncur.w, transform: `translateX(${luncur.x}px)` }} />}
                         {semuaPeriode.map((p) => (
                             <button
                                 key={p.kode}
@@ -369,8 +376,8 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                             <small>Jatuh tempo {tempoHari} hari setelah dikirim</small>
                         </div>
                     </div>
-                    <p className="flash tf" role="status">
-                        {flash && (
+                    <Kabar isi={flash} className="tf">
+                        {(flash) => (
                             <>
                                 <Ikon nama={flash.batal ? 'circle-check' : 'undo-2'} />
                                 <span>{flash.teks}</span>
@@ -382,7 +389,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                                 )}
                             </>
                         )}
-                    </p>
+                    </Kabar>
                     <div className="tgl" ref={daftarRef} onPointerLeave={() => setHover(null)}>
                         {!L.length && (
                             <p className="tfoot tg-kos">
@@ -415,6 +422,23 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                             if (!a.length) return null;
                             const bisaLipat = k === 'lunas' && !semuaLunas && a.length > 3;
                             const lipat = bisaLipat && !bukaLunas && !a.some((v) => v.id === sel);
+                            const baris = a.map((v) => (
+                                <Baris
+                                    key={v.id}
+                                    v={v}
+                                    buka={sel === v.id}
+                                    sorot={hover === v.id}
+                                    tgl={tgl}
+                                    hariIni={hariIni}
+                                    onBuka={() => setSel(sel === v.id ? null : v.id)}
+                                    onHover={() => setHover(v.id)}
+                                    sibuk={sibuk}
+                                    onLunas={() => tandaiLunas(v)}
+                                    onBatal={() => batalLunas(v)}
+                                    onNota={() => setNota(v)}
+                                    onKirim={() => kirimWa(v)}
+                                />
+                            ));
                             return (
                                 <div key={k}>
                                     <div className={`tgh ${c}`}>
@@ -426,24 +450,7 @@ export default function TagihanIndex({ periode, semuaPeriode, tagihan, tanpa, um
                                             </button>
                                         )}
                                     </div>
-                                    {!lipat &&
-                                        a.map((v) => (
-                                            <Baris
-                                                key={v.id}
-                                                v={v}
-                                                buka={sel === v.id}
-                                                sorot={hover === v.id}
-                                                tgl={tgl}
-                                                hariIni={hariIni}
-                                                onBuka={() => setSel(sel === v.id ? null : v.id)}
-                                                onHover={() => setHover(v.id)}
-                                                sibuk={sibuk}
-                                                onLunas={() => tandaiLunas(v)}
-                                                onBatal={() => batalLunas(v)}
-                                                onNota={() => setNota(v)}
-                                                onKirim={() => kirimWa(v)}
-                                            />
-                                        ))}
+                                    {bisaLipat ? <BukaTutup buka={!lipat}>{baris}</BukaTutup> : baris}
                                 </div>
                             );
                         })}
@@ -670,7 +677,7 @@ function Baris({ v, buka, sorot, sibuk, tgl, hariIni, onBuka, onHover, onLunas, 
                     <Ikon nama="chevron-down" />
                 </span>
             </div>
-            {buka && (
+            <BukaTutup buka={buka}>
                 <div className="trx">
                     <Jejak v={v} tgl={tgl} hariIni={hariIni} />
                     <div className="tact">
@@ -718,7 +725,7 @@ function Baris({ v, buka, sorot, sibuk, tgl, hariIni, onBuka, onHover, onLunas, 
                         )}
                     </div>
                 </div>
-            )}
+            </BukaTutup>
         </div>
     );
 }

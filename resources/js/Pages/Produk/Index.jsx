@@ -2,8 +2,10 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTabDaftar } from '@/lib/tabDaftar';
 import TakarLayout from '@/Layouts/TakarLayout';
+import BukaTutup from '@/Components/Takar/BukaTutup';
 import Ikon from '@/Components/Takar/Ikon';
 import Lembar, { Konfirmasi } from '@/Components/Takar/Lembar';
+import Segmented from '@/Components/Takar/Segmented';
 import { GagalSimpan, Kolom, Masukan, MasukanAngka, MasukanUang } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Kosong, KotakCari, MenuBaris, SegmenMaster, Sorotan } from '@/Components/Takar/Halaman';
 import { PetaUntung } from '@/Components/Takar/Visual';
@@ -113,17 +115,23 @@ export default function ProdukIndex({ produk, ikonPilihan, bulan }) {
                 ) : (
                     <>
                         <div className="tbar">
-                            <div className="seg" role="tablist" aria-label="Status produk">
-                                {[
+                            <Segmented
+                                label="Status produk"
+                                value={tab}
+                                onChange={gantiTab}
+                                options={[
                                     ['aktif', 'Aktif', aktif.length],
                                     ['arsip', 'Diarsipkan', diarsip.length],
-                                ].map(([k, label, n]) => (
-                                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => gantiTab(k)}>
-                                        {label}
-                                        <span>{n}</span>
-                                    </button>
-                                ))}
-                            </div>
+                                ].map(([value, nama, n]) => ({
+                                    value,
+                                    label: (
+                                        <>
+                                            {nama}
+                                            <span>{n}</span>
+                                        </>
+                                    ),
+                                }))}
+                            />
                             {produk.length > 6 && <KotakCari value={cari} onChange={setCari} placeholder="Cari produk" />}
                         </div>
 
@@ -418,7 +426,21 @@ function DetailProduk({ buka, produk, bulan, onTutup, onUbah, onArsip, onPulihka
     const l = p.laku;
     const untung = p.hargaJualSaran ? p.hargaJualSaran - p.hargaSetor : null;
     const daftar = l?.perToko ?? [];
-    const tampil = semua ? daftar : daftar.slice(0, 6);
+    const baris = (t) => (
+        <li key={t.tokoId}>
+            <Link href={route('toko.index', { lihat: t.tokoId })} className="dt-n">
+                <b>{t.nama}</b>
+                <small>{t.area}</small>
+            </Link>
+            <BilahLaku persen={t.persen} />
+            <span className="dt-v">
+                <b className={`num ${nadaLaku(t.persen)}`}>{t.persen}%</b>
+                <small>
+                    {t.terjual}/{t.stok} pcs
+                </small>
+            </span>
+        </li>
+    );
 
     return (
         <Lembar
@@ -506,23 +528,12 @@ function DetailProduk({ buka, produk, bulan, onTutup, onUbah, onArsip, onPulihka
                         Laku per toko, {bulan}
                         <small>paling laku di atas</small>
                     </h3>
-                    <ol className="dt-l">
-                        {tampil.map((t) => (
-                            <li key={t.tokoId}>
-                                <Link href={route('toko.index', { lihat: t.tokoId })} className="dt-n">
-                                    <b>{t.nama}</b>
-                                    <small>{t.area}</small>
-                                </Link>
-                                <BilahLaku persen={t.persen} />
-                                <span className="dt-v">
-                                    <b className={`num ${nadaLaku(t.persen)}`}>{t.persen}%</b>
-                                    <small>
-                                        {t.terjual}/{t.stok} pcs
-                                    </small>
-                                </span>
-                            </li>
-                        ))}
-                    </ol>
+                    <ol className="dt-l">{daftar.slice(0, 6).map(baris)}</ol>
+                    {daftar.length > 6 && (
+                        <BukaTutup buka={semua}>
+                            <ol className="dt-l">{daftar.slice(6).map(baris)}</ol>
+                        </BukaTutup>
+                    )}
                     {daftar.length > 6 && (
                         <button type="button" className="lnk sm dt-m" onClick={() => setSemua((x) => !x)} aria-expanded={semua}>
                             {semua ? 'Ringkas' : `Tampilkan ${daftar.length - 6} toko lainnya`}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import AgentMascot from '@/Components/Takar/AgentMascot';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { useSegera } from '@/Components/Takar/Feedback';
+import { KunciGulir } from '@/lib/bilahGulir';
 import { HALAMAN, namaHalaman } from '@/lib/halaman';
 import { BULAN } from '@/lib/format';
 
@@ -67,10 +68,7 @@ export default function CommandPalette({ buka, setBuka }) {
         ].filter(([, isi]) => isi.length);
     }, [cari, toko, PERINTAH]);
 
-    const tutup = () => {
-        setBuka(false);
-        setCari('');
-    };
+    const tutup = () => setBuka(false);
 
     const pilih = (o) => {
         if (!o) return;
@@ -84,7 +82,7 @@ export default function CommandPalette({ buka, setBuka }) {
             setTimeout(() => {
                 const ditangani = !window.dispatchEvent(new CustomEvent('takar:sorot-toko', { detail: o.t.id, cancelable: true }));
                 if (!ditangani) router.visit(route('toko.index', { lihat: o.t.id }));
-            }, 280);
+            }, 360);
             return;
         }
         segera(`Layar ${namaHalaman(o.halaman ?? o.id)}`);
@@ -92,6 +90,8 @@ export default function CommandPalette({ buka, setBuka }) {
 
     return (
         <Dialog open={buka} onClose={tutup}>
+            {/* Kata pencarian baru dikosongkan setelah palet hilang, supaya daftar hasilnya tidak berubah tinggi selama menutup. */}
+            <KunciGulir onLepas={() => setCari('')} />
             <DialogBackdrop transition className="cmdk-back" />
             {/* Area gelap menutup palet dalam satu klik. Tanpa ini, klik pertama hanya menutup daftar Combobox
                 (lapisan teratas) dan baru klik kedua menutup dialog. */}

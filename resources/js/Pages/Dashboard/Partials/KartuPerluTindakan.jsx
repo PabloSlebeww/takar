@@ -1,5 +1,8 @@
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
+import { usePudar } from '@/lib/halus';
+import { useLuncur } from '@/lib/luncur';
 import { Link } from '@inertiajs/react';
+import { useRef } from 'react';
 
 const FILTER = [
     { key: 'semua', label: 'Semua' },
@@ -18,6 +21,10 @@ const TITIK = { janggal: 'w', belum_lapor: 'n', telat: '' };
 export default function KartuPerluTindakan({ tugas, filter, setFilter, sorot, setSorot }) {
     const jumlah = (k) => (k === 'semua' ? tugas.length : tugas.filter((t) => t.jenis === k).length);
     const tampil = tugas.filter((t) => filter === 'semua' || t.jenis === filter);
+    const pilihan = FILTER.filter((f) => jumlah(f.key) > 0);
+    const saring = useRef(null);
+    const kartu = usePudar(filter);
+    const luncur = useLuncur(saring, '[aria-pressed="true"]', [filter, ...pilihan.map((f) => f.key)].join());
 
     return (
         <section className="card b-tk" aria-labelledby="judul-tugas">
@@ -30,18 +37,19 @@ export default function KartuPerluTindakan({ tugas, filter, setFilter, sorot, se
                     {tugas.length > 0 && <small>{`${tugas.length} hal`}</small>}
                 </div>
                 {new Set(tugas.map((t) => t.jenis)).size > 1 && (
-                    <div className="r fps" role="group" aria-label="Saring tugas">
-                        {FILTER.filter((f) => jumlah(f.key) > 0).map((f) => (
+                    <div className="r fps" role="group" aria-label="Saring tugas" ref={saring}>
+                        {luncur && <span className="fp-glide" aria-hidden="true" style={{ width: luncur.w, transform: `translate(${luncur.x}px, ${luncur.y}px)` }} />}
+                        {pilihan.map((f) => (
                             <button key={f.key} type="button" className="fp" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>
                                 {f.titik && <span className={`d ${f.titik}`} aria-hidden="true" />}
-                                {f.label}
+                                <span className="fp-t">{f.label}</span>
                             </button>
                         ))}
                     </div>
                 )}
             </div>
 
-            <div className="tks" data-n={Math.min(tampil.length, 5)}>
+            <div className="tks" ref={kartu} data-n={Math.min(tampil.length, 5)}>
                 {tampil.length === 0 && <p className="emp2">Semua beres.</p>}
                 {tampil.map((t, i) => {
                     const utama = i === 0 && filter === 'semua';

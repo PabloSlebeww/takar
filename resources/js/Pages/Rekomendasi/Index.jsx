@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
+import BukaTutup from '@/Components/Takar/BukaTutup';
 import Ikon from '@/Components/Takar/Ikon';
 import Segmented from '@/Components/Takar/Segmented';
 import { Stepper } from '@/Components/Takar/Isian';
@@ -348,13 +349,13 @@ function Usulan({ periode, produk, toko }) {
                                             <Ikon nama="chevron-down" />
                                             {tetap.length} toko tetap seperti {periode.sumber}
                                         </button>
-                                        {lebih && (
+                                        <BukaTutup buka={lebih}>
                                             <div className="rg">
                                                 {tetap.map((r) => (
                                                     <BarisToko key={r.t.id} r={r} aktif={r.t.id === aktif?.t.id} onPilih={() => pilihToko(r.t.id)} onPakai={(v) => aturPakai(r.t.id, v)} sumber={periode.sumber} />
                                                 ))}
                                             </div>
-                                        )}
+                                        </BukaTutup>
                                     </>
                                 )}
                                 {tunggu.length > 0 && (

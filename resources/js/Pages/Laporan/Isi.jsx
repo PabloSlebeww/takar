@@ -7,6 +7,7 @@ import { GagalSimpan, Stepper } from '@/Components/Takar/Isian';
 import { KepalaHalaman, Kosong, useKueriPeriode } from '@/Components/Takar/Halaman';
 import { ribuan, usePanggil } from '@/lib/format';
 import { useJagaPerubahan, useKirimForm } from '@/lib/kirim';
+import { useLuncur } from '@/lib/luncur';
 import { RingkasLaporan, hitungBaris } from './Partials/Ringkas';
 
 /**
@@ -68,6 +69,8 @@ const CARA = [
 
 /** Dua cara mengisi, sebagai segmen (radiogroup): panah kiri/kanan berpindah. */
 function PilihCara({ cara, setCara }) {
+    const wadah = useRef(null);
+    const luncur = useLuncur(wadah, '[aria-checked="true"]', cara);
     const geser = (e) => {
         if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
         e.preventDefault();
@@ -77,7 +80,8 @@ function PilihCara({ cara, setCara }) {
     };
     return (
         <div className="lk-cw">
-            <div className="seg lk-seg" role="radiogroup" aria-label="Cara mengisi laporan">
+            <div className="seg lk-seg" role="radiogroup" aria-label="Cara mengisi laporan" ref={wadah}>
+                {luncur && <span className="seg-glide" aria-hidden="true" style={{ width: luncur.w, transform: `translateX(${luncur.x}px)` }} />}
                 {CARA.map(([k, ikon, judul]) => (
                     <button key={k} type="button" role="radio" aria-checked={cara === k} tabIndex={cara === k ? 0 : -1} data-cara={k} onClick={() => setCara(k)} onKeyDown={geser}>
                         <Ikon nama={ikon} />

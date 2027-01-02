@@ -1,10 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { KepalaHalaman, Kosong, PilihPeriode, useKueriPeriode } from '@/Components/Takar/Halaman';
 import { nadaLaku } from '@/Components/Takar/Laku';
 import { ribuan, tanggalPendek, usePanggil } from '@/lib/format';
+import { useLuncur } from '@/lib/luncur';
 
 const KUNCI = { approved: 'Disetujui', sent: 'Terkirim', paid: 'Lunas' };
 const URUT = [
@@ -74,7 +75,7 @@ export default function LaporanIndex({ periode, toko, produk = [], tutup, jadwal
             ) : (
                 <>
                     <TutupBuku jadwal={jadwal} periode={periode} tutup={tutup} sudah={sudah} janggal={janggal} belum={belum} produk={produk} lihat={lihat} persetujuan={aplikasi?.badge?.persetujuan} />
-                    {rak.length > 0 && <Rak rak={rak} produk={produk} total={total} persen={persen} periode={periode} urut={urut} setUrut={setUrut} lihat={lihat} />}
+                    {rak.length > 0 && <Rak rak={rak} produk={produk} total={total} persen={persen} jumlah={sudah.length} ditahan={janggal.length} periode={periode} urut={urut} setUrut={setUrut} lihat={lihat} />}
                 </>
             )}
         </TakarLayout>
@@ -265,7 +266,9 @@ function Sel({ p, sisa, retur, stok }) {
 }
 
 /** Rak sisa: peta warna, satu baris satu toko dan satu kolom satu produk. */
-function Rak({ rak, produk, total, persen, periode, urut, setUrut, lihat }) {
+function Rak({ rak, produk, total, persen, jumlah, ditahan, periode, urut, setUrut, lihat }) {
+    const urutan = useRef(null);
+    const luncur = useLuncur(urutan, '[aria-pressed="true"]', urut);
     const gaya = { '--np': produk.length, '--npc': Math.max(produk.length, 4) };
     return (
         <section className="card lr" aria-labelledby="lr-j">
@@ -275,7 +278,8 @@ function Rak({ rak, produk, total, persen, periode, urut, setUrut, lihat }) {
                     <h2 id="lr-j">Sisa di rak toko</h2>
                     <small>Angka = pcs yang masih di toko</small>
                 </div>
-                <div className="seg lr-u" role="group" aria-label="Urutkan toko">
+                <div className="seg lr-u" role="group" aria-label="Urutkan toko" ref={urutan}>
+                    {luncur && <span className="seg-glide" aria-hidden="true" style={{ width: luncur.w, transform: `translateX(${luncur.x}px)` }} />}
                     {URUT.map(([k, label]) => (
                         <button key={k} type="button" aria-pressed={urut === k} onClick={() => setUrut(k)}>
                             {label}
@@ -329,23 +333,31 @@ function Rak({ rak, produk, total, persen, periode, urut, setUrut, lihat }) {
                     <BarisRak key={t.id} t={t} produk={produk} lit={lihat === t.id} />
                 ))}
 
+                {/* Jumlah semua toko: sengaja bukan berbentuk baris toko, dan nama produknya ditulis lagi karena kepala tabel sudah jauh di atas. */}
                 <div className="lr-r lr-ft" role="row">
                     <span role="rowheader" className="lr-w">
-                        <b>Total sisa</b>
-                        <small>tanpa yang ditahan</small>
+                        <small>
+                            Total sisa di {jumlah} toko{ditahan > 0 && `, ${ditahan} ditahan`}
+                        </small>
+                        <b className="num">{ribuan(total.sisa)} pcs</b>
                     </span>
                     {produk.map((p) => {
                         const x = total.per[p.id];
-                        return <Sel key={p.id} p={p} sisa={x?.sisa ?? 0} retur={0} stok={x?.stok ?? 0} />;
+                        return (
+                            <span key={p.id} role="cell" className="lr-tp" aria-label={`${p.nama}: total sisa ${x?.sisa ?? 0} dari stok ${x?.stok ?? 0}`} title={p.nama}>
+                                <b className="num" aria-hidden="true">
+                                    {ribuan(x?.sisa ?? 0)}
+                                </b>
+                                <small aria-hidden="true">{p.namaPendek}</small>
+                            </span>
+                        );
                     })}
                     <span role="cell" className="lr-n">
-                        {persen != null && <b className={`num ${nadaLaku(persen)}`}>{persen}%</b>}
+                        {persen != null && <b className="num">{persen}% laku</b>}
                         <small className="num">
-                            {ribuan(total.terjual)} dari {ribuan(total.stok)}
+                            {ribuan(total.terjual)} dari {ribuan(total.stok)} pcs
                         </small>
                     </span>
-                    <span className="lr-d" aria-hidden="true" />
-                    <span aria-hidden="true" />
                 </div>
             </div>
         </section>

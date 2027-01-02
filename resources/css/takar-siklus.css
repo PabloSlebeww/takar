@@ -410,8 +410,7 @@ dialog textarea[hidden]{display:none}
 @keyframes thud{50%{transform:translateY(2px) scale(.996)}}
 .nota-x{margin-top:16px;min-height:150px;border-radius:12px;background:var(--sunk);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:18px;color:var(--ink2);font-size:14px}
 .nota-x svg.lucide{width:22px;height:22px;color:var(--ink3)}
-.flash{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--acc-d);margin:-4px 2px 12px}
-.flash:empty{display:none}
+.flash{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--acc-d);margin:0 2px 8px}
 .flash svg.lucide{width:16px;height:16px;flex:none}
 .sk{display:block;background:#ECEEF1;border-radius:6px;animation:skp 1.4s ease-in-out infinite}
 @keyframes skp{50%{opacity:.5}}
@@ -497,9 +496,9 @@ button.jw svg.lucide:last-child{width:14px;height:14px;opacity:.7}
 .tgl{display:grid}
 .tgh:first-child{padding-top:12px}
 .tgh.t{color:var(--warn-t)}
-.tgh.t>span{background:var(--warn-s);color:var(--warn-t)}
+.tgh.t>span{background:var(--warn-s);color:var(--warn-t);padding:0 7px;border-radius:999px;font-size:12px;font-weight:700;line-height:18px}
 .tgh .btn{margin-left:auto}
-.trw{border-radius:16px;transition:background .15s}
+.trw{border-radius:16px;transition:background .15s,box-shadow .35s var(--ease)}
 .trw+.trw{box-shadow:0 -1px 0 var(--line)}
 .trw.on,.trw.on+.trw{box-shadow:none}
 .trw:hover,.trw.hi{background:var(--sunk)}
@@ -518,6 +517,14 @@ button.jw svg.lucide:last-child{width:14px;height:14px;opacity:.7}
 .trw.on .chev{transform:rotate(180deg)}
 .trw.rj .trh{min-height:54px}
 .trw.rj .amt{color:var(--ink3);text-decoration:line-through}
+/* Buka-tutup (BukaTutup.jsx). Buka dan tutup sama lamanya: saat pindah baris, yang satu mengecil secepat yang lain membesar, jadi tinggi daftar tidak berdenyut.
+   clip, bukan hidden: wadahnya tidak bisa ikut tergulir. Lebih 4px di kiri-kanan supaya cincin fokus tidak terpotong. */
+.bkt{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s var(--ease),opacity .35s var(--ease)}
+.bkt>div{min-width:0;min-height:0;margin:0 -4px;padding:0 4px;overflow:hidden;overflow:clip;visibility:hidden;transition:visibility 0s .35s}
+.bkt.on{grid-template-rows:1fr;opacity:1}
+.bkt.on>div{visibility:visible;transition-delay:0s}
+.bkt>div>.trw:last-child .tkn:focus-visible::after{bottom:2px}
+.dt-l:has(+.bkt.on) li:last-child{border-bottom:1px solid var(--line)}
 .trx{padding:2px 12px 16px 58px;display:grid;gap:16px}
 .jr{display:flex;list-style:none;padding:0;margin:0}
 .jr li{flex:1;position:relative;font-size:12px;line-height:16px;color:var(--ink3);padding:18px 8px 0 0;min-width:0}

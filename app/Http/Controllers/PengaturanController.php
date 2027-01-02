@@ -58,12 +58,12 @@ class PengaturanController extends Controller
             'tempoHari' => ['required', 'integer', Rule::in([3, 7, 14, 30])],
             'pesanTagihan' => ['required', 'string', 'max:1000', function ($attr, $nilai, $gagal) {
                 if (! str_contains($nilai, '{total}')) {
-                    $gagal('Pesan harus memuat {total}, supaya toko tahu jumlah yang dibayar.');
+                    $gagal('Pesan harus memuat total bayar, supaya toko tahu jumlah yang dibayar.');
                 }
                 preg_match_all('/\{([a-z_]+)\}/', $nilai, $m);
                 $asing = array_diff($m[1], self::VARIABEL);
                 if ($asing) {
-                    $gagal('Isian {'.reset($asing).'} tidak dikenal. Pakai isian dari daftar di bawah kotak pesan.');
+                    $gagal('Isian {'.reset($asing).'} tidak dikenal.');
                 }
             }],
         ], [

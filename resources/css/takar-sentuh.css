@@ -27,7 +27,7 @@ button, [role=button], [role=checkbox], [role=radio], [role=tab], .btn, .ib, .t-
 
 @media (max-width: 1099.98px) {
     .t-body { min-height: 100dvh; padding: var(--sat) var(--sar) calc(100px + var(--naik)) var(--sal); }
-    .t-bnav { left: calc(14px + var(--sal)); right: calc(14px + var(--sar)); bottom: calc(14px + var(--naik)); }
+    .t-bnav { left: calc(14px + var(--sal)); right: calc(14px + var(--sar) + var(--bilah, 0px)); bottom: calc(14px + var(--naik)); }
     .dock { bottom: calc(86px + var(--naik)); }
     .pop.sheet { bottom: max(8px, var(--sab)); }
 }

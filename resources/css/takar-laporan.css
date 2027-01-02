@@ -87,6 +87,7 @@
 .ch > .seg.lr-u { margin-left: auto; flex: none; }
 .seg > button[aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(17,18,20,.1), inset 0 -1px 0 rgba(17,18,20,.04); }
 
+.seg:has(.seg-glide) > button:is([aria-pressed=true], [aria-checked=true]) { background: none; box-shadow: none; }
 .lr-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0 0 14px; font-size: 12px; line-height: 16px; color: var(--ink2); }
 .lr-lg li { display: inline-flex; align-items: center; gap: 6px; }
 .lr-sw { width: 14px; height: 14px; border-radius: 4px; flex: none; position: relative; }
@@ -97,8 +98,8 @@
 .lr-sw.rt { background: #fff; box-shadow: inset 0 0 0 1px var(--line2); }
 .lr-sw.rt::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink2); }
 .lr-lp { display: none !important; }
-.lr-lp span { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; }
-.lr-lp svg.lucide { width: 13px; height: 13px; color: var(--ink3); }
+.lr-lp span { display: inline-flex; align-items: center; gap: 6px; }
+.lr-lp svg.lucide { width: 14px; height: 14px; color: var(--ink3); }
 
 .lr-t { --cols: minmax(190px, 1.7fr) repeat(var(--np), minmax(52px, 1fr)) 92px 104px 16px; }
 .lr-r { position: relative; display: grid; grid-template-columns: var(--cols); align-items: center; gap: 8px; padding: 8px 10px 8px 12px; }
@@ -143,18 +144,26 @@
 .lr-x { width: 16px; height: 16px; color: #B5B9C1; }
 .lr-r:hover .lr-x { color: var(--ink); }
 
-.lr-ft { margin-top: 6px; border-radius: 14px; background: var(--sunk); min-height: 58px; }
-.lr-ft .lr-c { box-shadow: inset 0 0 0 1px var(--line2); background: #fff; color: var(--ink); }
-.lr-ft .lr-c.sedang { background: #E7EAEE; box-shadow: none; }
-.lr-ft .lr-c.sepi { background: #FBD9DA; box-shadow: none; color: var(--warn-t); }
+/* Total: kartu hitam terpisah di bawah daftar, jadi tidak terbaca sebagai satu toko lagi. Kolomnya tetap lurus dengan produk di atasnya. */
+.lr-ft { margin-top: 14px; padding-top: 14px; padding-bottom: 14px; border-radius: 16px; background: var(--g-ink); box-shadow: var(--sh-3d); color: #fff; }
+.lr-ft small { color: rgba(255,255,255,.72); }
+.lr-ft .lr-w small { white-space: normal; text-wrap: balance; }
+.lr-ft .lr-w b { margin-top: 2px; font-size: 20px; line-height: 24px; letter-spacing: -.02em; }
+.lr-tp { display: grid; justify-items: center; gap: 2px; min-width: 0; text-align: center; }
+.lr-tp b { font-size: 18px; line-height: 22px; font-weight: 600; }
+.lr-tp small { width: calc(100% + 8px); margin: 0 -4px; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lr-ft .lr-n { grid-column: span 3; padding-right: 6px; }
+.lr-ft .lr-n b { font-size: 18px; line-height: 22px; }
 
 /* Tablet: kolom tanggal dilepas, kepala produk tinggal ikon (legenda ikon muncul). */
 @media (max-width: 1099.98px) {
     .lr-t { --cols: minmax(140px, 1.2fr) repeat(var(--np), minmax(40px, 1fr)) 84px 16px; }
     .lr-d { display: none; }
+    .lr-ft .lr-n { grid-column: span 2; }
     .lr-ph span { display: none; }
     .lr-ph svg.lucide { width: 16px; height: 16px; }
-    .lr-lp { display: flex !important; flex-basis: 100%; flex-wrap: wrap; gap: 4px 0; }
+    /* Arti ikon produk beda isi dari arti warna: jaraknya jauh lebih lebar daripada jarak antarbaris (6). */
+    .lr-lg .lr-lp { display: flex !important; flex-basis: 100%; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; }
 }
 
 /* HP: baris jadi kartu; produk jadi deretan sel ikon + angka. */
@@ -172,7 +181,12 @@
     .lr-c { max-width: none; height: 48px; flex-direction: column; gap: 3px; }
     .lr-c.sedikit, .lr-c.nol, .lr-c.tiada { box-shadow: inset 0 0 0 1px var(--line); }
     .lr-ci { display: block; width: 13px; height: 13px; opacity: .8; }
-    .lr-ft { padding: 14px 8px; }
+    .lr-ft { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; padding: 16px; }
+    .lr-ft .lr-w { grid-column: 1 / -1; grid-row: auto; padding: 0; }
+    .lr-ft .lr-n { grid-column: 1 / -1; grid-row: auto; display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 0; border-top: 1px solid rgba(255,255,255,.16); }
+    .lr-ft .lr-n b { font-size: 16px; }
+    .lr-tp { justify-items: start; text-align: left; }
+    .lr-tp small { width: 100%; margin: 0; }
 }
 
 /* ═══ Isi laporan ═══ */

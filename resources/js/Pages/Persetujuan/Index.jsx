@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
+import { Kabar } from '@/Components/Takar/BukaTutup';
 import Ikon, { AvatarToko } from '@/Components/Takar/Ikon';
 import { Konfirmasi } from '@/Components/Takar/Lembar';
 import KonfirmasiTerkirim from '@/Components/Takar/KonfirmasiTerkirim';
@@ -9,6 +10,7 @@ import Segmented from '@/Components/Takar/Segmented';
 import NotaTagihan, { useCetakNota } from '@/Components/Takar/NotaTagihan';
 import AgentMascot from '@/Components/Takar/AgentMascot';
 import { geraknyaDikurangi, rupiah, usePanggil } from '@/lib/format';
+import { useTinggiHalus } from '@/lib/halus';
 
 const GRUP = { janggal: 0, belum_lapor: 0, siap: 1, ok: 2, kirim: 2, lunas: 2, tolak: 2, dilewati: 3 };
 const NAMA_GRUP = ['Perlu dicek dulu', 'Siap disetujui', 'Sudah diputuskan', 'Belum dibuatkan tagihan'];
@@ -327,14 +329,14 @@ export default function PersetujuanIndex({ periode, toko, adaDraf, tugas, perint
                                 )}
                             </div>
                         </div>
-                        <p className="flash" role="status">
-                            {flash && (
+                        <Kabar isi={flash}>
+                            {(flash) => (
                                 <>
                                     <Ikon nama="circle-check" />
                                     {flash}
                                 </>
                             )}
-                        </p>
+                        </Kabar>
                         {x && <Meja x={x} toko={toko} periode={periode} berikutnya={x.status === 'siap' ? berikutnya(x.id) : undefined} geser={geser} jatuh={stempelJatuh} />}
                         {x && (
                             <div className="racts mt-3">
@@ -624,6 +626,7 @@ const keadaanKirim = (panggil) => ({
  */
 function PratinjauWa({ x }) {
     const [penuh, setPenuh] = useState(false);
+    const gelembung = useTinggiHalus(penuh);
     // Ringkas: baris berisi tautan nota diwakili kartu Tautan nota di bawah, jadi tidak diulang sebagai URL mentah.
     const tanpaTautan = (s) => s.split('\n').filter((b) => !/https?:\/\/\S+\/n\/\d+/.test(b)).join('\n');
     const [awal, akhir] = (x.pesanBagian ?? [x.pesan, '']).map((s) => tanpaTautan(s).replace(/^\n+|\n+$/g, ''));
@@ -654,7 +657,7 @@ function PratinjauWa({ x }) {
                     WhatsApp
                 </span>
             </div>
-            <div className="psw-b">
+            <div className="psw-b" ref={gelembung}>
                 {penuh ? (
                     <p>{x.pesan}</p>
                 ) : (
@@ -685,7 +688,7 @@ function PratinjauWa({ x }) {
                     {penuh ? 'Ringkas' : 'Lihat lengkap'}
                 </button>
                 <Link className="lnk" href={`${route('pengaturan.edit')}#pg-p`}>
-                    Ubah templat
+                    Ubah pesan
                 </Link>
             </div>
         </section>

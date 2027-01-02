@@ -27,7 +27,11 @@ final class Gudang
     public const IKON_PRODUK = ['package', 'flame', 'wheat', 'cookie', 'croissant', 'nut', 'disc-3', 'candy', 'cake-slice', 'donut', 'sandwich', 'coffee', 'cup-soda', 'egg', 'popcorn', 'citrus'];
 
     /** Templat pesan tagihan bawaan untuk akun baru dan data contoh. */
-    public const PESAN_BAWAAN = "Halo {pemilik}, berikut tagihan titipan {toko} untuk {periode} dari {usaha}:\n{rincian}\nTotal {total}, mohon dibayar paling lambat {jatuh_tempo}. Terima kasih.\nLihat nota: {tautan_nota}";
+    /** Pesan gaya Sopan. Susunannya sama dengan resources/js/lib/pesanTagihan.js. */
+    public const PESAN_BAWAAN = "Halo {pemilik},\nBerikut tagihan titipan kami. Mohon dicek terlebih dahulu, ya.\n\nTagihan titipan {toko}, {periode}\n{rincian}\nTotal {total}, mohon dibayar paling lambat {jatuh_tempo}.\nLihat nota: {tautan_nota}\n\nTerima kasih atas kerja samanya.\n{usaha}";
+
+    /** Bawaan sebelum ada gaya pesan. Akun yang masih memakainya persis ikut bawaan baru; pesan tulisan sendiri tidak disentuh. */
+    public const PESAN_BAWAAN_LAMA = "Halo {pemilik}, berikut tagihan titipan {toko} untuk {periode} dari {usaha}:\n{rincian}\nTotal {total}, mohon dibayar paling lambat {jatuh_tempo}. Terima kasih.\nLihat nota: {tautan_nota}";
 
     /** Tagihan yang sudah diputuskan untuk ditagih: laporan sisa bulan itu tidak bisa diubah lagi. */
     public const STATUS_TERKUNCI = ['approved', 'sent', 'paid'];
@@ -1043,7 +1047,7 @@ final class Gudang
             'usaha' => $p->usaha ?? '',
             'wa' => $p->wa ?? '',
             'tempoHari' => (int) ($p->tempo_hari ?? 7),
-            'pesanTagihan' => ($p->pesan_tagihan ?? '') !== '' ? $p->pesan_tagihan : self::PESAN_BAWAAN,
+            'pesanTagihan' => in_array($p->pesan_tagihan ?? '', ['', self::PESAN_BAWAAN_LAMA], true) ? self::PESAN_BAWAAN : $p->pesan_tagihan,
         ];
 
         $produk = [];

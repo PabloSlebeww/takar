@@ -116,20 +116,20 @@
 /* ═══ Lembar samping (panel kanan 440, HP: lembar bawah) ═══ */
 .sh-back, .dl-back { position: fixed; inset: 0; z-index: 85; background: rgba(17,18,20,.36); transition: opacity .22s; }
 .sh-back[data-closed], .dl-back[data-closed] { opacity: 0; }
-/* Lembar samping: latar ikut irama panel (masuk .42, keluar .36, kurva sama). Selama panel masih ditutup (data-closed), latar tetap 0;
+/* Lembar samping: latar ikut irama panel (masuk .42, keluar .38, kurva sama). Selama panel masih ditutup (data-closed), latar tetap 0;
    tanpa ini latar yang selesai duluan kembali gelap sekejap sebelum dialog dilepas (kedip di akhir tutup). */
 .sh-back { transition: opacity .42s var(--sh-in); }
-.sh-back[data-leave] { transition: opacity .36s var(--sh-out); }
+.sh-back[data-leave] { transition: opacity .38s var(--sh-out); }
 .sh-back:has(~ .sh-wrap .sh[data-closed]) { opacity: 0; }
 .sh-wrap { position: fixed; inset: 0; z-index: 86; display: flex; justify-content: flex-end; }
 /* Panel meluncur penuh dari luar layar (bukan geser 48px sambil memudar): masuk dengan perlambatan panjang, keluar lebih cepat
-   dengan percepatan. Hanya transform yang dianimasikan, supaya ringan. */
-.sh-wrap { --sh-in: cubic-bezier(.32, .72, 0, 1); --sh-out: cubic-bezier(.32, .72, 0, 1); }
-.sh-back { --sh-in: cubic-bezier(.32, .72, 0, 1); --sh-out: cubic-bezier(.32, .72, 0, 1); }
+   dan berangkat pelan (masuk-keluar landai), jadi tidak tersentak di awal. Hanya transform yang dianimasikan, supaya ringan. */
+.sh-wrap { --sh-in: cubic-bezier(.32, .72, 0, 1); --sh-out: cubic-bezier(.4, 0, .2, 1); }
+.sh-back { --sh-in: cubic-bezier(.32, .72, 0, 1); --sh-out: cubic-bezier(.4, 0, .2, 1); }
 .sh { width: min(var(--sh-w, 440px), 100%); height: 100%; background: var(--app); border-radius: 24px 0 0 24px; box-shadow: -30px 0 60px -30px rgba(17,18,20,.35); transition: transform .42s var(--sh-in); display: flex; }
 .sh[data-closed] { transform: translateX(calc(100% + 40px)); }
 .sh[data-enter], .sh[data-leave] { will-change: transform; }
-.sh[data-leave] { transition: transform .36s var(--sh-out); }
+.sh[data-leave] { transition: transform .38s var(--sh-out); }
 .sh-in { display: flex; flex-direction: column; width: 100%; min-height: 0; }
 .shh { display: flex; align-items: center; gap: 12px; padding: 18px 20px 14px; }
 .shh h2 { font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -.015em; }
@@ -142,7 +142,10 @@
 .dl-wrap { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; }
 .dl { width: min(420px, 100%); background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 30px 60px -20px rgba(17,18,20,.5); transition: opacity .18s var(--ease), transform .2s var(--ease); }
 .dl[data-closed] { opacity: 0; transform: scale(.97); }
-/* Latar dialog selesai sedikit lebih dulu dari kartunya; tetap 0 selama kartu masih menutup supaya tidak kedip gelap di akhir. */
+.dl[data-leave] { transition: opacity .2s cubic-bezier(.4, 0, .2, 1), transform .2s cubic-bezier(.4, 0, .2, 1); will-change: opacity, transform; }
+.dl[data-leave][data-closed] { transform: translateY(6px); }
+.dl-back[data-leave] { transition: opacity .2s cubic-bezier(.4, 0, .2, 1); }
+/* Latar tetap 0 selama kartu masih menutup supaya tidak kedip gelap di akhir. */
 .dl-back { z-index: 89; transition-duration: .18s; } /* di atas lembar samping (86), di bawah dialog (90): lembar ikut meredup */
 .dl-back:has(~ .dl-wrap .dl[data-closed]) { opacity: 0; }
 .dl-i { width: 40px; height: 40px; border-radius: 50%; background: var(--sunk); display: grid; place-items: center; }
@@ -527,7 +530,7 @@
     .kf-r { position: static; max-height: none; overflow: visible; }
     .kf-r .rcpt { max-width: 520px; width: 100%; justify-self: center; }
     .kf-b { display: none; }
-    .kf-dock { position: fixed; left: 14px; right: 14px; bottom: 90px; z-index: 29; max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 8px 0 16px; border-radius: 18px; background: var(--g-ink); color: #fff; border: 1px solid #0B0C0E; box-shadow: var(--sh-3d), 0 24px 40px -18px rgba(17,18,20,.6); }
+    .kf-dock { position: fixed; left: 14px; right: calc(14px + var(--bilah, 0px)); bottom: 90px; z-index: 29; max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 8px 0 16px; border-radius: 18px; background: var(--g-ink); color: #fff; border: 1px solid #0B0C0E; box-shadow: var(--sh-3d), 0 24px 40px -18px rgba(17,18,20,.6); }
     .kf-dock .t { flex: 1; min-width: 0; font-size: 12px; line-height: 17px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .kf-dock .t b { display: block; color: #fff; font-size: 16px; line-height: 20px; font-weight: 700; }
     .kf-dock .btn { height: 44px; border-radius: 13px; }

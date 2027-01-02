@@ -1,6 +1,7 @@
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { useRef } from 'react';
 import Ikon from '@/Components/Takar/Ikon';
+import { KunciGulir } from '@/lib/bilahGulir';
 
 /**
  * Lembar samping (panel kanan 440; HP: lembar bawah penuh). Headless UI Dialog:
@@ -17,6 +18,7 @@ export default function Lembar({ buka, onTutup, onSubmit, lebar = 440, ...isi })
 
     return (
         <Dialog open={buka} onClose={onTutup}>
+            <KunciGulir />
             <DialogBackdrop transition className="sh-back" />
             {/* Satu klik di area gelap langsung menutup, sama seperti palet perintah. */}
             <div className="sh-wrap takar" onMouseDown={(e) => e.target === e.currentTarget && onTutup()}>
@@ -63,6 +65,7 @@ export function Konfirmasi({ buka, onTutup, onAksi, batal = 'Batal', bahaya = fa
     const { ikon = 'circle-alert', judul, children, aksi } = buka ? isi : terakhir.current;
     return (
         <Dialog open={buka} onClose={onTutup}>
+            <KunciGulir />
             <DialogBackdrop transition className="dl-back" />
             <div className="dl-wrap takar" onMouseDown={(e) => e.target === e.currentTarget && onTutup()}>
                 <DialogPanel transition className="dl">

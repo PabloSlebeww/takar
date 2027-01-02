@@ -78,7 +78,7 @@ class DataUsahaTest extends TestCase
             ->where('toko.0.tipe', 'kantin')
             ->where('tipeToko.koperasi', 'Koperasi'));
         $this->get('/persetujuan')->assertInertia(fn ($page) => $page
-            ->where('toko', fn ($t) => str_starts_with(collect($t)->firstWhere('id', 1)['pesan'], 'Halo Pak Dedi, berikut tagihan titipan Kantin SMPN 3')));
+            ->where('toko', fn ($t) => str_starts_with(collect($t)->firstWhere('id', 1)['pesan'], 'Halo Pak Dedi,') && str_contains(collect($t)->firstWhere('id', 1)['pesan'], 'Tagihan titipan Kantin SMPN 3, ')));
 
         // Pemilik boleh kosong: sapaan memakai nama toko. Tipe bawaan warung.
         $this->post('/toko', ['nama' => 'Warung Baru', 'area' => 'Dago', 'alamat' => 'Jl. Dago Barat No. 7', 'wa' => '081234567890'])->assertSessionHasNoErrors();

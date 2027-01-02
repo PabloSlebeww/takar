@@ -1,12 +1,14 @@
 import { Link } from '@inertiajs/react';
 import { Fragment, useMemo, useState } from 'react';
 import TakarLayout from '@/Layouts/TakarLayout';
+import BukaTutup from '@/Components/Takar/BukaTutup';
 import Ikon from '@/Components/Takar/Ikon';
 import AgentMascot from '@/Components/Takar/AgentMascot';
 import AvatarPemilik from '@/Components/Takar/AvatarPemilik';
 import Segmented from '@/Components/Takar/Segmented';
 import { KepalaHalaman, KotakCari } from '@/Components/Takar/Halaman';
 import { tanggalPanjang, usePanggil } from '@/lib/format';
+import { bacaIsian } from '@/lib/pesanTagihan';
 
 const JENIS = [
     { k: 'tagihan', label: 'Tagihan', ikon: 'receipt-text', cocok: (r) => r.aksi.startsWith('tagihan.') },
@@ -226,20 +228,20 @@ export default function RiwayatIndex({ riwayat, hariIni, pemilik }) {
                                                             </button>
                                                         )}
                                                     </div>
-                                                    {terbuka && (
+                                                    <BukaTutup buka={terbuka}>
                                                         <dl className="rv-d">
                                                             {r.rincian.map((d, i) => (
                                                                 <Fragment key={i}>
                                                                     <dt>{d.label}</dt>
                                                                     <dd>
-                                                                        {d.sebelum != null ? <del>{d.sebelum}</del> : <span className="rv-k">kosong</span>}
+                                                                        {d.sebelum != null ? <del>{bacaIsian(d.sebelum)}</del> : <span className="rv-k">kosong</span>}
                                                                         <Ikon nama="arrow-right" />
-                                                                        {d.sesudah != null ? <ins>{d.sesudah}</ins> : <span className="rv-k">kosong</span>}
+                                                                        {d.sesudah != null ? <ins>{bacaIsian(d.sesudah)}</ins> : <span className="rv-k">kosong</span>}
                                                                     </dd>
                                                                 </Fragment>
                                                             ))}
                                                         </dl>
-                                                    )}
+                                                    </BukaTutup>
                                                 </div>
                                             </li>
                                         );

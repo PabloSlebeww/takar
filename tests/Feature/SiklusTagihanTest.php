@@ -6,6 +6,7 @@ use App\Support\AgenTakar;
 use App\Support\Gudang;
 use App\Support\Siklus;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\PakaiDataContoh;
 use Tests\PalsuAgen;
 use Tests\SegarkanDatabase;
@@ -221,6 +222,27 @@ class SiklusTagihanTest extends TestCase
         $this->get('/riwayat')->assertInertia(fn ($page) => $page
             ->where('riwayat.0.aksi', 'pengaturan.ubah')
             ->where('riwayat.0.rincian', fn ($r) => collect($r)->pluck('label')->contains('Jatuh tempo (hari)')));
+    }
+
+    public function test_pesan_bawaan_lama_ikut_gaya_sopan_dan_tulisan_sendiri_tidak_disentuh(): void
+    {
+        $u = auth()->user();
+        $simpan = fn (string $p) => DB::table('pengaturan_usaha')->where('user_id', $u->id)->update(['pesan_tagihan' => $p]);
+        $simpan(Gudang::PESAN_BAWAAN_LAMA);
+        $this->assertSame(Gudang::PESAN_BAWAAN, Gudang::untuk($u)->pengaturan()['pesanTagihan']);
+        $simpan('Pagi {pemilik}, total {total} ya.');
+        $this->assertSame('Pagi {pemilik}, total {total} ya.', Gudang::untuk($u)->pengaturan()['pesanTagihan']);
+    }
+
+    /** Halaman Pengaturan mengenali pesan bawaan sebagai gaya Sopan hanya kalau susunannya sama persis. */
+    public function test_pesan_bawaan_sama_dengan_susunan_di_halaman_pengaturan(): void
+    {
+        $js = file_get_contents(resource_path('js/lib/pesanTagihan.js'));
+        preg_match("/const SAPAAN = '(.*)';/", $js, $sapaan);
+        preg_match("/const DATA = '(.*)';/", $js, $data);
+        preg_match("/kunci: 'sopan'.*pembuka: '(.*)', penutup: '(.*)' }/", $js, $sopan);
+        $data = str_replace('\\n', "\n", $data[1]);
+        $this->assertSame("{$sapaan[1]}\n{$sopan[1]}\n\n{$data}\n\n{$sopan[2]}\n{usaha}", Gudang::PESAN_BAWAAN);
     }
 
     public function test_toko_berhenti_menghapus_draf_lama(): void

@@ -1,20 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
+import { useLuncur } from '@/lib/luncur';
 
 /** Segmen (Arc segmented-control): sorotan putih meluncur ke pilihan baru. ← → berpindah pilihan. */
 export default function Segmented({ label, value, onChange, options }) {
     const wadah = useRef(null);
-    const [glide, setGlide] = useState(null);
-
-    useLayoutEffect(() => {
-        const ukur = () => {
-            const b = wadah.current?.querySelector('[aria-selected="true"]');
-            if (b) setGlide({ x: b.offsetLeft, w: b.offsetWidth });
-        };
-        ukur();
-        const ro = new ResizeObserver(ukur);
-        ro.observe(wadah.current);
-        return () => ro.disconnect();
-    }, [value]);
+    const glide = useLuncur(wadah, '[aria-selected="true"]', value);
 
     const onKey = (e) => {
         const i = options.findIndex((o) => o.value === value);

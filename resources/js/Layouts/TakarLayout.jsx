@@ -462,6 +462,12 @@ function useSorotan(sisi, aktif) {
         const ukur = () => {
             const t = el.querySelector(`.t-nav > [data-hal="${aktif}"]`);
             const baru = t && t.offsetParent ? { y: t.offsetTop, h: t.offsetHeight } : null;
+            // Layar pendek: menu aktif yang berada di luar tepi sidebar digulir sampai terlihat utuh.
+            if (baru) {
+                const bawah = baru.y + baru.h + 20 - el.clientHeight;
+                if (el.scrollTop < bawah) el.scrollTop = bawah;
+                else if (el.scrollTop > baru.y - 16) el.scrollTop = baru.y - 16;
+            }
             setKotak((lama) => (lama && baru && lama.y === baru.y && lama.h === baru.h ? lama : baru));
         };
         ukur();
