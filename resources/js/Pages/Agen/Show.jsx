@@ -223,6 +223,13 @@ function DetailTugas({ tugas, toko, lebih, legenda, serah }) {
         return () => clearInterval(t);
     }, [tugas.status]);
 
+    // Begitu agen selesai, angka di menu dan notifikasi ikut diperbarui (jumlah tagihannya baru berubah).
+    const statusLama = useRef(tugas.status);
+    useEffect(() => {
+        if (statusLama.current === 'jalan' && tugas.status !== 'jalan') router.reload({ only: ['aplikasi'] });
+        statusLama.current = tugas.status;
+    }, [tugas.status]);
+
     const jalankanLagi = () => router.post(route('agen.store'), { instruksi: tugas.instruksi });
 
     const tombolUtama = (() => {
